@@ -75,7 +75,7 @@ Every table carries `tenantId` (multi-tenancy readiness); runtime uses
 | Domain | Key models | Purpose |
 |---|---|---|
 | **Tenancy/identity** | `Tenant`, `User`, `Role` (SUPER_ADMIN…SALES_REP), `UserRole`, `LoginAttempt` | Accounts + RBAC |
-| **Geo taxonomy** | `Region` (665 legacy rows, `areaPart` N/S/E/W/C), `Category` (a GeoCategory: `stateInit/stateDesc/cityInit/cityDesc`, `altIntros`), `CategoryRegionContent`, `CategoryRegionFeed`, `CategoryImage`, `Section` | The geo/content universe |
+| **Geo taxonomy** | `Region` (665 legacy rows, `areaPart` N/S/E/W/C), `Category` (a GeoCategory: `stateInit/stateDesc/cityInit/cityDesc`, `altIntros`), `CategoryRegionContent`, `CategoryCityIntro`, `CategoryRegionFeed`, `CategoryImage`, `Section` | The geo/content universe |
 | **Listings** | `Listing` (~40 cols incl. `freeGraceUntil/paymentGraceUntil`), `ListingTier`, `ListingCategory`, `ListingRegion` (m2m), `ExcludedCompany`, `ListingSubscription`, `Review`, `ListingLead`, `FeaturedPlacement*` | Directory inventory + commercial state |
 | **Content/localization** | `ContentTemplate` (article), `ContentVariant` (`@@unique([templateId, regionId])`), `Page`, `HeaderFooter`, `PageLayout`, `BlogTemplate`, `Menu`, `Widget`, `Snippet`, `Asset` | CMS + variant materialization |
 | **Feeds** | `Feed`, `FeedItem`, `SearchArticle` | RSS ingestion → curated public articles |
@@ -119,7 +119,7 @@ statically via ISR* (`README.md:48-50`).
    (legacy `~region~` compatibility behavior).
 2. **Category copy resolution** — `lib/directory/resolveContent.ts:1-12` (legacy §6.5e):
    - State page: `CategoryRegionContent(state,"ALL") → region.custom1 → region.custom2 → category.stateInit → category.description`
-   - City page: `CategoryRegionContent(state,areaPart) → category.cityInit → category.description`
+    - City page: exact `CategoryCityIntro(categoryId,regionId) → CategoryRegionContent(state,areaPart) → region.custom1 → region.custom2 → category.cityInit → category.description`
 3. **Articles: materialize on publish** — `lib/localization/variants.ts:44 publishVariants()`
    loops the selected regions and upserts one `ContentVariant` per region (idempotent, skips
    unchanged text). Runs inline (`admin/content/actions.ts:43,69`) or via the Inngest
@@ -230,20 +230,21 @@ indirectly through page-builder grid APIs (`app/api/content-grid/route.ts:29`).
 - `/g/*` metadata (title, description, keywords, robots, OG) is driven by the GeoCategory's
   **SEO / Advanced / Schema** fields (same `SeoFields` editor as the Page content type);
   `seoTitle`/`metaDesc` accept `{{region}}` tokens and render per region.
-- `/g/*` JSON-LD: `BreadcrumbList` + `ItemList` (state index / city list) + admin Schema-tab
-  JSON-LD, rendered server-side in the page components.
-- **Indexation gate** (`lib/directory/indexGate.ts`): a region page enters Google's index,
-  the sitemap, and the internal link graph iff it has **≥1 visible listing OR authored region
-  content** (shared tokenized fallbacks never count). Non-qualifying region + pagination pages
-  emit `noindex`; counts reuse the same visibility-gated candidate query the pages render and
-  are cached 1h per category (2 queries, not 665). Link set === index set === sitemap set;
-  excluded URLs stay generated and browsable for humans.
+- `/g/*` JSON-LD: one runtime `@graph` per page with `WebPage`, `WebSite`, `Organization`
+  (Admin → My Company, with Admin → General site title/URL/icon fallback), `BreadcrumbList`,
+  `ItemList` (state index / city list), `FAQPage`, and
+  admin Schema-tab JSON-LD, rendered server-side in the page components.
+- `/g/*` internal links: first-mention contextual links in rendered intro/description copy plus
+  a generated "Explore more" section fed by live parent/state/sibling/listing data.
+- **Indexation gate** (`lib/directory/indexGate.ts`): every generated region page is indexable,
+  sitemap-listed, and internally linked. Numbered pagination pages emit `noindex` unless the
+  visibility-gated listing count spills onto them (cached 1h per category). Link set === index
+  set === sitemap set.
 - `robots.ts`: allow-all, disallows `/admin /api /checkout /cart /wishlist`; per-page
   `robots.index` gates on `status === "LIVE"`. Reading-setting
   `searchEngineVisibility` is stored but **not wired** into `robots.ts`.
-- Sitemap (`app/sitemap.ts`): home + category + **category×region (gate-filtered: only
-  indexable regions)** + products + LIVE articles **with region variants**.
-  **No `/listing/*` URLs.**
+- Sitemap (`app/sitemap.ts`): home + category + **all generated category×region URLs** +
+  products + LIVE articles **with region variants**. **No `/listing/*` URLs.**
 - Internal links: breadcrumb + `RegionListings` cards; listing cards link **externally** to the
   company website only (`ListingCard.tsx:42-43`) — listing detail pages are effectively orphaned.
 
@@ -263,11 +264,12 @@ each with `|| true` → **non-blocking**. Scripts: `migrate:legacy` (mysql2→pg
 
 Recorded here so client-facing claims stay honest. Full detail in the referenced files.
 
-1. **`/g/*` SEO hardening**: canonicals, JSON-LD, per-GeoCategory SEO/robots controls, and the
-   **indexation gate** (noindex + sitemap + link filtering for regions without listings or
-   authored content) are **implemented** (see `geocategory-and-page-generation.md` §4 status
-   table). Remaining are non-engineering gates: Phase 2 content depth for priority regions
-   (editorial) and the Phase 3 monthly GSC monitoring checklist.
+1. **`/g/*` SEO hardening**: canonicals, JSON-LD, per-GeoCategory SEO/robots controls,
+   region-aware titles/H1s/keywords, 600-word default unique alternate intros (configurable in Admin → System Tools → General), and the **indexation gate**
+   (all region URLs indexable; pagination curated by spill-over listings) are **implemented**
+   (see `geocategory-and-page-generation.md` §4 status table). Remaining are non-engineering
+   gates: Phase 2 content depth for priority regions (editorial) and the Phase 3 monthly GSC
+   monitoring checklist.
 2. **Visibility gate reach**: enforced on region pages only; `/listing/{slug}` renders any slug.
 3. **Broken route**: `api/checkout/upgrade/route.ts` imports non-existent `next-auth`.
 4. **Dead surfaces**: listing lead form has no handler; listing cards never link to `/listing/{slug}`;

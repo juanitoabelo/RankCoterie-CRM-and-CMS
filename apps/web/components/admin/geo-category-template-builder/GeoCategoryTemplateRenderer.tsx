@@ -47,12 +47,14 @@ import { sanitizeHtml } from "@/lib/style-guide";
 import { BlogTemplateBlockRenderer } from "../blog-template-builder/BlogTemplateRenderer";
 import { SliderRegionProvider } from "../page-builder/ContentSliderFrontend";
 import type { RegionContext } from "@/lib/localization/render";
+import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import type { ContainerSettings, GeoSidebarWidget } from "@/lib/geo-category-template/types";
 import {
   resolveGeoBlockBindings,
   resolveGeoPropsBindings,
   type GeoBindingData,
 } from "@/lib/geo-category-template/geo-bindings";
+import type { GeoInternalLink } from "@/lib/seo/internalLinks";
 
 /* ── Geo Data Context ─────────────────────────────────────────────────────── */
 
@@ -61,6 +63,7 @@ export interface GeoStateLink {
   state: string;
   stateFull: string;
   url: string;
+  cities?: GeoCityLink[];
 }
 
 export interface GeoTemplateListing {
@@ -326,7 +329,13 @@ function GeoHeroRenderer({ block }: { block: Block }) {
   };
 
   const categoryTitle = geo?.category?.title ?? "Directory";
-  const heading = p.heading || categoryTitle;
+  const regionName = geo?.region?.displayName || geo?.region?.stateFull || null;
+  const heading = resolveRegionHeading(p.heading, {
+    regionName,
+    regionUrlPart: geo?.region?.slug ?? undefined,
+    categoryName: categoryTitle,
+    fallback: "{{catName}}",
+  });
   const descriptionHtml = p.subheading
     ? sanitizeHtml(p.subheading)
     : geo?.category?.description
@@ -334,7 +343,6 @@ function GeoHeroRenderer({ block }: { block: Block }) {
       : "";
   const imageSrc = p.image || geo?.heroImage || null;
   const centered = p.layout === "centered";
-  const regionName = geo?.region?.displayName || geo?.region?.stateFull || null;
   const heroScoped = scopeDynamicStyle(`${block.id}-hero`, {
     backgroundColor: p.bgColor || undefined,
     color: p.textColor || undefined,
@@ -380,7 +388,14 @@ function GeoHeroRenderer({ block }: { block: Block }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageSrc}
-                  alt={geo?.heroImageAlt || geo?.category?.title || ""}
+                  alt={
+                    geo?.heroImageAlt ||
+                    resolveRegionHeading(null, {
+                      regionName,
+                      regionUrlPart: geo?.region?.slug ?? undefined,
+                      categoryName: categoryTitle,
+                    })
+                  }
                   title={geo?.heroImageCaption || undefined}
                   className="h-full w-full object-cover"
                 />
@@ -454,18 +469,52 @@ function GeoRegionNavRenderer({ block }: { block: Block }) {
           )}
         </h2>
         <ul className={`grid grid-cols-1 gap-3 ${colClass}`}>
-          {states.map((s) => (
-            <li key={s.slug}>
-              <Link
-                href={s.url}
-                className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-4 py-3 hover:border-zinc-300"
-                data-lp-el="link"
-              >
-                <span className="font-medium text-zinc-800">{s.stateFull}</span>
-                <span className="text-sm text-zinc-400">›</span>
-              </Link>
-            </li>
-          ))}
+          {states.map((s) => {
+            const cities = s.cities ?? [];
+            return (
+              <li key={s.slug}>
+                <details className="rounded-lg border border-zinc-200 bg-white" data-lp-el="stateAccordion">
+                  <summary
+                    className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 font-medium text-zinc-800"
+                    data-lp-el="stateButton"
+                  >
+                    <span>{s.stateFull}</span>
+                    <span className="text-xs font-normal text-zinc-400">
+                      {cities.length > 0
+                        ? `${cities.length} ${cities.length === 1 ? "city" : "cities"}`
+                        : "View"}
+                    </span>
+                  </summary>
+                  <div className="border-t border-zinc-100 px-4 py-3">
+                    <Link
+                      href={s.url}
+                      className="text-sm font-medium text-blue-600 hover:underline"
+                      data-lp-el="link"
+                    >
+                      All {s.stateFull} programs ›
+                    </Link>
+                    {cities.length > 0 ? (
+                      <ul className="mt-2 space-y-1">
+                        {cities.map((city) => (
+                          <li key={city.slug}>
+                            <Link
+                              href={city.url}
+                              className="text-sm text-zinc-700 hover:text-blue-600 hover:underline"
+                              data-lp-el="link"
+                            >
+                              {city.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-xs text-zinc-400">No city pages yet</p>
+                    )}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </BlockAdvancedFrame>
@@ -918,6 +967,7 @@ export default function GeoCategoryTemplateRenderer({
   listings,
   cities,
   listingsSlot,
+  relatedLinks,
   viewport,
 }: {
   blocks: Block[];
@@ -928,6 +978,7 @@ export default function GeoCategoryTemplateRenderer({
   listings?: GeoTemplateListing[];
   cities?: GeoCityLink[];
   listingsSlot?: React.ReactNode;
+  relatedLinks?: GeoInternalLink[];
   viewport?: "desktop" | "tablet" | "mobile";
 }) {
   const outerStyle: React.CSSProperties = {
@@ -998,6 +1049,23 @@ export default function GeoCategoryTemplateRenderer({
           <div className={innerScoped.className || undefined}>
             {innerScoped.node}
             <RenderGeoBlocks blocks={blocks} />
+            {relatedLinks && relatedLinks.length > 0 && (
+              <section className="mt-8" aria-label="Related guides">
+                <h2 className="text-lg font-semibold text-zinc-900">Explore more</h2>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {relatedLinks.map((link) => (
+                    <li key={`${link.phrase}-${link.url}`}>
+                      <a
+                        href={link.url}
+                        className="inline-block rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-700 hover:border-zinc-300"
+                      >
+                        {link.phrase}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
       </SliderRegionProvider>

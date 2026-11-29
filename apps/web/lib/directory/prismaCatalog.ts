@@ -186,19 +186,43 @@ export const prismaCatalogRepo: CatalogRepo = {
     return rows.map(mapRegion);
   },
 
-  async getCategoryRegionContent({ categoryId, state }: CategoryRegionContentQuery) {
-    const rows = await prisma.categoryRegionContent.findMany({
-      where: { categoryId, ...(state ? { state } : {}) },
-    });
-    return rows.map(
-      (c): CategoryRegionContent => ({
-        categoryId: c.categoryId,
-        state: c.state,
-        areaPart: c.areaPart,
-        text: c.customText,
-        faq: (c.faq as Array<{ q: string; a: string }> | null) ?? [],
+  async getCategoryRegionContent({
+    categoryId,
+    state,
+    regionId,
+  }: CategoryRegionContentQuery) {
+    const [rows, cityRows] = await Promise.all([
+      prisma.categoryRegionContent.findMany({
+        where: { categoryId, ...(state ? { state } : {}) },
       }),
-    );
+      regionId
+        ? prisma.categoryCityIntro.findMany({
+            where: { tenantId: TENANT_ID, categoryId, regionId },
+            include: { region: { select: { state: true, areaPart: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+    return [
+      ...cityRows.map(
+        (c): CategoryRegionContent => ({
+          categoryId: c.categoryId,
+          state: c.region.state,
+          areaPart: c.region.areaPart ?? "NORTHERN",
+          regionId: c.regionId,
+          text: c.customText,
+          faq: (c.faq as Array<{ q: string; a: string }> | null) ?? [],
+        }),
+      ),
+      ...rows.map(
+        (c): CategoryRegionContent => ({
+          categoryId: c.categoryId,
+          state: c.state,
+          areaPart: c.areaPart,
+          text: c.customText,
+          faq: (c.faq as Array<{ q: string; a: string }> | null) ?? [],
+        }),
+      ),
+    ];
   },
 
   async getListingsByCategoryAndRegion(categoryId, regionId) {

@@ -1,28 +1,15 @@
 /**
  * Rank Coterie — /g/* indexation gate: THE one rule.
  *
- *   "A URL is visible to Google only at the quality level it currently earns."
+ * Every generated region page is indexable by default. Only pagination pages
+ * without spill-over listings are excluded, because /page/2/ would otherwise
+ * duplicate page 1. The same rule feeds generateMetadata robots, the sitemap,
+ * the parent state index, and city pills so link and index sets stay aligned.
  *
- * A region page is indexable iff it has ≥1 VISIBLE listing OR authored region
- * content (region.custom1/custom2, or a matching CategoryRegionContent row).
- * Category-level fallbacks (stateInit/stateDesc/description) are shared
- * boilerplate with only the place name tokenized — they NEVER count.
- *
- * The same rule feeds every surface that previously disagreed:
- *   1. generateMetadata robots on region + pagination pages
- *   2. app/sitemap.ts URL submission
- *   3. the parent state index (link set === index set)
- *   4. city pills on state pages
- *
- * Counts always run through the visibility gate (visibility.ts) with the same
- * candidate query the pages use, so the gate can never say "empty" about a page
- * that renders listings (or vice versa). Results are cached per category for
- * 1h to match `revalidate = 3600` on /g/* — one pair of queries per category
- * instead of one per region.
- *
- * Excluded pages stay generated and browsable for humans; they simply leave the
- * index and the sitemap (Google's prescribed remedy for content that hasn't
- * earned indexing: "exclude it from Search").
+ * Listing counts still run through the visibility gate (visibility.ts) with the
+ * same candidate query the pages use, so pagination can never say "empty"
+ * about a page that renders listings. Results are cached per category for 1h
+ * to match `revalidate = 3600` on /g/*.
  */
 
 import type { CatalogRegion, CategoryRegionContent, CatalogRepo } from "./catalog";
@@ -32,12 +19,10 @@ import { LISTINGS_PER_PAGE } from "./listingQuery";
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1h — aligned with /g/* revalidate
 
 const countsCache = new Map<string, { expires: number; value: Map<string, number> }>();
-const contentCache = new Map<string, { expires: number; value: CategoryRegionContent[] }>();
 
 /** Test hook — drop the per-category memoization. */
 export function clearIndexGateCache(): void {
   countsCache.clear();
-  contentCache.clear();
 }
 
 /* ------------------------------------------------------------------ Pure rule */
@@ -61,12 +46,13 @@ export function hasAuthoredRegionContent(
   );
 }
 
-/** The gate itself: indexable iff visible listings OR authored content. */
+/** The gate itself: every generated region page is indexable. */
 export function isRegionIndexable(args: {
   hasAuthoredContent: boolean;
   visibleListingCount: number;
 }): boolean {
-  return args.visibleListingCount > 0 || args.hasAuthoredContent;
+  void args;
+  return true;
 }
 
 /**
@@ -116,32 +102,16 @@ export async function resolveRegionListingCounts(
   return counts;
 }
 
-/** All CategoryRegionContent rows for a category (cached1h). */
-async function resolveRegionContents(
-  repo: CatalogRepo,
-  categoryId: string,
-): Promise<CategoryRegionContent[]> {
-  const hit = contentCache.get(categoryId);
-  if (hit && hit.expires > Date.now()) return hit.value;
-  const rows = await repo.getCategoryRegionContent({ categoryId });
-  contentCache.set(categoryId, { expires: Date.now() + CACHE_TTL_MS, value: rows });
-  return rows;
-}
-
 /** Gate decision for a single region page (robots noindex input). */
 export async function resolveRegionIndexable(
   repo: CatalogRepo,
   categoryId: string,
   region: CatalogRegion,
 ): Promise<boolean> {
-  const [counts, contents] = await Promise.all([
-    resolveRegionListingCounts(repo, categoryId),
-    resolveRegionContents(repo, categoryId),
-  ]);
-  return isRegionIndexable({
-    hasAuthoredContent: hasAuthoredRegionContent(region, contents),
-    visibleListingCount: counts.get(region.id) ?? 0,
-  });
+  void repo;
+  void categoryId;
+  void region;
+  return true;
 }
 
 /** Gate decision for /page/N/ — region gate AND listings spill onto page N. */
@@ -160,24 +130,14 @@ export async function resolveRegionPageIndexable(
 }
 
 /**
- * Filter regions down to the indexable subset. Keeps input order (priority).
- * Used by the parent state index, city pills, and the sitemap — link set and
- * index set are the same set by construction.
+ * Keep every generated region in input order (priority). Used by the parent
+ * state index, city pills, and the sitemap — link set and index set are the
+ * same set by construction.
  */
 export async function filterIndexableRegions(
-  repo: CatalogRepo,
-  categoryId: string,
+  _repo: CatalogRepo,
+  _categoryId: string,
   regions: CatalogRegion[],
 ): Promise<CatalogRegion[]> {
-  if (regions.length === 0) return [];
-  const [counts, contents] = await Promise.all([
-    resolveRegionListingCounts(repo, categoryId),
-    resolveRegionContents(repo, categoryId),
-  ]);
-  return regions.filter((region) =>
-    isRegionIndexable({
-      hasAuthoredContent: hasAuthoredRegionContent(region, contents),
-      visibleListingCount: counts.get(region.id) ?? 0,
-    }),
-  );
+  return regions;
 }

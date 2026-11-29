@@ -157,6 +157,7 @@ model Region {
   createdAt          DateTime            @default(now())
   categoryImages     CategoryImage[]
   featuredPlacements FeaturedPlacement[]
+  categoryCityIntros CategoryCityIntro[]
 
   @@index([tenantId])
   // Admin region list: tenant filter + state/city ordering + dropdown.
@@ -195,6 +196,7 @@ model Category {
   robotsFollow       Boolean                 @default(true)
   jsonSchema         String? // JSON-LD injected on /g/* pages
   regionContent      CategoryRegionContent[]
+  cityIntros         CategoryCityIntro[]
   regionFeeds        CategoryRegionFeed[]
   listingCategories  ListingCategory[]
   contentTemplates   ContentTemplate[]
@@ -219,6 +221,20 @@ model CategoryRegionContent {
   faq        Json     @default("[]") // [{q, a}] — rendered + FAQPage JSON-LD on /g/* region pages
 
   @@unique([categoryId, state, areaPart])
+}
+
+model CategoryCityIntro {
+  id         String   @id @default(cuid())
+  tenantId   String
+  categoryId String
+  regionId   String
+  customText String
+  faq        Json     @default("[]")
+  category   Category @relation(fields: [categoryId], references: [id])
+  region     Region   @relation(fields: [regionId], references: [id])
+
+  @@unique([categoryId, regionId])
+  @@index([tenantId, categoryId])
 }
 
 model CategoryRegionFeed {

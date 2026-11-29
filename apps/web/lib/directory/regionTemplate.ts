@@ -42,14 +42,15 @@ export type RegionFaqItem = GeoFaqItem;
  */
 export function resolveRegionFaqs(
   contents: CategoryRegionContent[],
-  reg: Pick<CatalogRegion, "city" | "state" | "areaPart">,
+  reg: Pick<CatalogRegion, "id" | "city" | "state" | "areaPart">,
   ctx: RegionContext,
 ): RegionFaqItem[] {
   const stateContents = contents.filter((c) => c.state === reg.state);
   const matchedFaqRow =
-    reg.city === null
+    stateContents.find((c) => c.regionId === reg.id) ??
+    (reg.city === null
       ? stateContents.find((c) => c.areaPart === "ALL")
-      : stateContents.find((c) => c.areaPart === reg.areaPart);
+      : stateContents.find((c) => c.areaPart === reg.areaPart));
   return (matchedFaqRow?.faq ?? [])
     .map((f) => ({
       q: renderLocalizedContent(f.q, ctx),
@@ -100,18 +101,37 @@ export async function resolveRegionTemplateView({
     getListingPage(repo, { categoryId: cat.id, regionId: reg.id }, { exclusions }),
   ]);
 
-  // Same index-gated state index as the parent page — feeds geoRegionNav
-  // and the sidebar's "Programs by state" widget on region pages.
-  const states = await filterIndexableRegions(
-    repo,
-    cat.id,
-    allRegions.filter((r) => r.city === null),
-  );
+  // Same state index as the parent page — feeds geoRegionNav and the sidebar's
+  // "Programs by state" widget on region pages. City children are grouped by
+  // exact state code so the accordions match the state-page city chips.
+  const [states, cities] = await Promise.all([
+    filterIndexableRegions(
+      repo,
+      cat.id,
+      allRegions.filter((r) => r.city === null),
+    ),
+    filterIndexableRegions(
+      repo,
+      cat.id,
+      allRegions.filter((r) => r.city !== null),
+    ),
+  ]);
+  const citiesByState = new Map<string, typeof cities>();
+  for (const city of cities) {
+    const siblings = citiesByState.get(city.state) ?? [];
+    siblings.push(city);
+    citiesByState.set(city.state, siblings);
+  }
   const stateLinks: GeoStateLink[] = states.map((s) => ({
     slug: s.slug,
     state: s.state,
     stateFull: s.stateFull,
     url: `/g/${cat.slug}/${s.slug}/`,
+    cities: (citiesByState.get(s.state) ?? []).map((city) => ({
+      slug: city.slug,
+      name: city.city ?? city.stateFull,
+      url: `/g/${cat.slug}/${city.slug}/`,
+    })),
   }));
 
   const listings: GeoTemplateListing[] = listingPage.visible.map((l) => ({

@@ -1,3 +1,5 @@
+import { DEFAULT_ALT_INTRO_MIN_WORDS } from "@/lib/admin/geo-category-alt-intro";
+
 export type GeneralSettings = {
   siteTitle: string;
   tagline: string;
@@ -21,6 +23,7 @@ export type GeneralSettings = {
   recaptchaSiteKey: string;
   recaptchaSecretKey: string;
   recaptchaMinScore: number;
+  altIntroMinWords: number;
 };
 
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
@@ -46,6 +49,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   recaptchaSiteKey: "",
   recaptchaSecretKey: "",
   recaptchaMinScore: 0.5,
+  altIntroMinWords: DEFAULT_ALT_INTRO_MIN_WORDS,
 };
 
 export const DATE_FORMAT_OPTIONS = [

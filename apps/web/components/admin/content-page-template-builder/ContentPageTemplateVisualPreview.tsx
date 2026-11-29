@@ -79,8 +79,24 @@ const SAMPLE_GEO: CpGeoWidget = {
   description: "<p>Sample geo category description used in the visual preview.</p>",
   url: "/g/wilderness-therapy/",
   states: [
-    { slug: "Texas-TX", stateFull: "Texas", url: "/g/wilderness-therapy/Texas-TX/" },
-    { slug: "California-CA", stateFull: "California", url: "/g/wilderness-therapy/California-CA/" },
+    {
+      slug: "Texas-TX",
+      stateFull: "Texas",
+      url: "/g/wilderness-therapy/Texas-TX/",
+      cities: [
+        { slug: "Austin-TX", name: "Austin", url: "/g/wilderness-therapy/Austin-TX/" },
+        { slug: "Dallas-TX", name: "Dallas", url: "/g/wilderness-therapy/Dallas-TX/" },
+      ],
+    },
+    {
+      slug: "California-CA",
+      stateFull: "California",
+      url: "/g/wilderness-therapy/California-CA/",
+      cities: [
+        { slug: "San-Diego-California-CA", name: "San Diego", url: "/g/wilderness-therapy/San-Diego-California-CA/" },
+        { slug: "Los-Angeles-California-CA", name: "Los Angeles", url: "/g/wilderness-therapy/Los-Angeles-California-CA/" },
+      ],
+    },
     { slug: "Utah-UT", stateFull: "Utah", url: "/g/wilderness-therapy/Utah-UT/" },
     { slug: "North-Carolina-NC", stateFull: "North Carolina", url: "/g/wilderness-therapy/North-Carolina-NC/" },
     { slug: "Florida-FL", stateFull: "Florida", url: "/g/wilderness-therapy/Florida-FL/" },

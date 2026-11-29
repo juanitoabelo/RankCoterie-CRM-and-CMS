@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
+import { clearApplicationCaches } from "@/lib/cache-purge";
+import { revalidateAllGeoPages } from "@/lib/seo/geoRevalidation";
 import { requireSection } from "@/modules/auth";
 import { TENANT_ID } from "@/modules/shared";
 
@@ -56,6 +58,8 @@ export async function saveCompanyInfo(formData: FormData): Promise<ActionResult>
       create: { tenantId: TENANT_ID, ...data },
     });
     await logAudit({ action: "COMPANY_INFO_UPDATE", entity: "Company", entityId: TENANT_ID, actorId: actor.id });
+    clearApplicationCaches();
+    revalidateAllGeoPages();
     revalidatePath("/admin/my-company");
     return { ok: true };
   } catch (e) {
@@ -93,6 +97,8 @@ export async function saveContactInfo(formData: FormData): Promise<ActionResult>
       create: { tenantId: TENANT_ID, name: "Company", contactInfo },
     });
     await logAudit({ action: "COMPANY_CONTACT_INFO_UPDATE", entity: "Company", entityId: TENANT_ID, actorId: actor.id });
+    clearApplicationCaches();
+    revalidateAllGeoPages();
     revalidatePath("/admin/my-company");
     return { ok: true };
   } catch (e) {
@@ -124,6 +130,8 @@ export async function saveSocialMedia(formData: FormData): Promise<ActionResult>
       create: { tenantId: TENANT_ID, name: "Company", socialMedia },
     });
     await logAudit({ action: "COMPANY_SOCIAL_MEDIA_UPDATE", entity: "Company", entityId: TENANT_ID, actorId: actor.id });
+    clearApplicationCaches();
+    revalidateAllGeoPages();
     revalidatePath("/admin/my-company");
     return { ok: true };
   } catch (e) {
@@ -154,6 +162,8 @@ export async function saveTracking(formData: FormData): Promise<ActionResult> {
       create: { tenantId: TENANT_ID, name: "Company", ...data },
     });
     await logAudit({ action: "COMPANY_TRACKING_UPDATE", entity: "Company", entityId: TENANT_ID, actorId: actor.id });
+    clearApplicationCaches();
+    revalidateAllGeoPages();
     revalidatePath("/admin/my-company");
     return { ok: true };
   } catch (e) {

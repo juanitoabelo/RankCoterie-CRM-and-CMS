@@ -79,6 +79,11 @@ describe("parentGeoMetadata", () => {
     const meta = parentGeoMetadata({ ...baseCategory, metaKeywords: ["wilderness", "therapy"] });
     expect(meta.keywords).toEqual(["wilderness", "therapy"]);
   });
+
+  it("strips region tokens from meta keywords", () => {
+    const meta = parentGeoMetadata({ ...baseCategory, metaKeywords: ["wilderness {{in region}}"] });
+    expect(meta.keywords).toEqual(["wilderness"]);
+  });
 });
 
 describe("regionGeoMetadata", () => {
@@ -117,6 +122,41 @@ describe("regionGeoMetadata", () => {
   it("falls back to the default title template when no seoTitle is set", () => {
     const meta = regionGeoMetadata(baseCategory, stateRegion);
     expect(meta.title).toBe("Wilderness Therapy in California");
+  });
+
+  it("makes a legacy seoTitle without a region token unique per region", () => {
+    const ca = regionGeoMetadata({ ...baseCategory, seoTitle: "Wilderness Therapy" }, stateRegion);
+    const sd = regionGeoMetadata({ ...baseCategory, seoTitle: "Wilderness Therapy" }, cityRegion);
+    expect(ca.title).toBe("Wilderness Therapy in California");
+    expect(sd.title).toBe("Wilderness Therapy in San Diego, CA");
+  });
+
+  it("makes a legacy meta description without a region token unique per region", () => {
+    const ca = regionGeoMetadata({ ...baseCategory, metaDesc: "Programs for families." }, stateRegion);
+    const sd = regionGeoMetadata({ ...baseCategory, metaDesc: "Programs for families." }, cityRegion);
+    expect(ca.description).toBe("Programs for families. Focused on California.");
+    expect(sd.description).toBe("Programs for families. Focused on San Diego, CA.");
+  });
+
+  it("renders region tokens in child meta keywords", () => {
+    const meta = regionGeoMetadata(
+      { ...baseCategory, metaKeywords: ["{{catName}} {{in region}}"] },
+      cityRegion,
+    );
+    expect(meta.keywords).toEqual(["Wilderness Therapy in San Diego, CA"]);
+  });
+
+  it("appends the region to child keywords that have no region token", () => {
+    const meta = regionGeoMetadata({ ...baseCategory, metaKeywords: ["wilderness therapy"] }, stateRegion);
+    expect(meta.keywords).toEqual(["wilderness therapy", "California"]);
+  });
+
+  it("does not duplicate a child keyword that already includes the region name", () => {
+    const meta = regionGeoMetadata(
+      { ...baseCategory, metaKeywords: ["Wilderness Therapy California"] },
+      stateRegion,
+    );
+    expect(meta.keywords).toEqual(["Wilderness Therapy California"]);
   });
 });
 

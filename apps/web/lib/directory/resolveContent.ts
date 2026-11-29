@@ -38,9 +38,11 @@ export function resolveCategoryContent(
 
   const isState = region.city === null;
   const stateContents = contents.filter((c) => c.state === region.state);
+  const exactText = stateContents.find((c) => c.regionId === region.id)?.text;
 
   if (isState) {
     const matched =
+      exactText ??
       stateContents.find((c) => c.areaPart === "ALL")?.text ??
       region.custom1 ??
       region.custom2 ??
@@ -53,8 +55,9 @@ export function resolveCategoryContent(
     };
   }
 
-  // City page: match on state-area, then fall back to city content.
+  // City page: match exact city override, then state-area, then fall back to city content.
   const matched =
+    exactText ??
     stateContents.find((c) => c.areaPart === region.areaPart)?.text ??
     region.custom1 ??
     region.custom2 ??

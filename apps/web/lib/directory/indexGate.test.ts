@@ -60,8 +60,8 @@ describe("hasAuthoredRegionContent", () => {
 });
 
 describe("isRegionIndexable", () => {
-  it("requires listings or authored content", () => {
-    expect(isRegionIndexable({ hasAuthoredContent: false, visibleListingCount: 0 })).toBe(false);
+  it("keeps every generated region page indexable", () => {
+    expect(isRegionIndexable({ hasAuthoredContent: false, visibleListingCount: 0 })).toBe(true);
     expect(isRegionIndexable({ hasAuthoredContent: true, visibleListingCount: 0 })).toBe(true);
     expect(isRegionIndexable({ hasAuthoredContent: false, visibleListingCount: 3 })).toBe(true);
     expect(isRegionIndexable({ hasAuthoredContent: true, visibleListingCount: 3 })).toBe(true);
@@ -116,27 +116,23 @@ describe("resolveRegionListingCounts (mock repo)", () => {
 });
 
 describe("resolveRegionIndexable / filterIndexableRegions (mock repo)", () => {
-  it("excludes regions with neither listings nor authored content", async () => {
+  it("keeps regions with neither listings nor authored content indexable", async () => {
     const tx = region({ id: "TX", state: "TX", slug: "Texas-TX" });
-    expect(await resolveRegionIndexable(catalogRepo, CAT, tx)).toBe(false);
+    expect(await resolveRegionIndexable(catalogRepo, CAT, tx)).toBe(true);
 
     const va = region({ id: "VA", state: "VA", slug: "Virginia-VA", custom1: "<p>x</p>" });
     expect(await resolveRegionIndexable(catalogRepo, CAT, va)).toBe(true);
   });
 
-  it("keeps listings-only regions (content not required when listings exist)", async () => {
+  it("keeps listings-only regions indexable", async () => {
     const caNoAuthored = region({ id: "CA", state: "CA", slug: "California-CA" });
     expect(await resolveRegionIndexable(catalogRepo, CAT, caNoAuthored)).toBe(true);
   });
 
-  it("filters to the indexable set in input order — link set === index set", async () => {
+  it("keeps every input region in the sitemap and internal link set", async () => {
     const regions = await catalogRepo.getRegions();
     const indexable = await filterIndexableRegions(catalogRepo, CAT, regions);
-    expect(indexable.map((r) => r.slug)).toEqual([
-      "California-CA",
-      "San-Diego-California-CA",
-      "Virginia-VA",
-    ]);
-    expect(indexable.map((r) => r.id)).not.toContain("TX");
+    expect(indexable.map((r) => r.slug)).toEqual(regions.map((r) => r.slug));
+    expect(indexable.map((r) => r.id)).toContain("TX");
   });
 });

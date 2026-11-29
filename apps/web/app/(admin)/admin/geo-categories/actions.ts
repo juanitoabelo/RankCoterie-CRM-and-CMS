@@ -4,6 +4,14 @@ import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
+import { getAltIntroMinWords } from "@/lib/admin/general-settings";
+import { revalidateGeoCategoryPages } from "@/lib/seo/geoRevalidation";
+import {
+  validateAllAlternateIntroRows,
+  validateAlternateIntroRows,
+  validateCityAlternateIntroRows,
+  validateGeoCategorySeoFields,
+} from "@/lib/admin/geo-category-content-validation";
 import { requireSection } from "@/modules/auth";
 import { TENANT_ID } from "@/modules/shared";
 import { saveCustomFieldValues } from "../custom-fields/actions";
@@ -82,6 +90,10 @@ export async function getGeoCategory(id: string) {
         orderBy: [{ state: "asc" }, { areaPart: "asc" }],
         select: { state: true, areaPart: true, customText: true },
       },
+      cityIntros: {
+        orderBy: { regionId: "asc" },
+        select: { regionId: true, customText: true },
+      },
       contentSections: { select: { id: true } },
     },
   });
@@ -107,6 +119,7 @@ export async function getGeoCategoryOptions() {
 const AREA_PARTS = ["NORTHERN", "SOUTHERN", "EASTERN", "WESTERN", "CENTRAL"] as const;
 
 type AltRow = { state: string; areaPart: (typeof AREA_PARTS)[number]; customText: string };
+type CityAltRow = { regionId: string; customText: string };
 
 type SeoFields = {
   seoTitle: string | null;
@@ -141,12 +154,17 @@ function parseSeoFields(formData: FormData): { seo: SeoFields } | { error: strin
     return { error: "SEO: meta keywords must be a valid list." };
   }
 
+  const seoTitle = String(formData.get("seoTitle") ?? "").trim() || null;
+  const metaDesc = String(formData.get("metaDesc") ?? "").trim() || null;
+  const seoValidation = validateGeoCategorySeoFields({ seoTitle, metaDesc });
+  if (!seoValidation.ok) return { error: seoValidation.error };
+
   const robotsIndexRaw = formData.get("robotsIndex");
   const robotsFollowRaw = formData.get("robotsFollow");
   return {
     seo: {
-      seoTitle: String(formData.get("seoTitle") ?? "").trim() || null,
-      metaDesc: String(formData.get("metaDesc") ?? "").trim() || null,
+      seoTitle,
+      metaDesc,
       metaKeywords: JSON.stringify(keywords),
       focusKeyphrase: String(formData.get("focusKeyphrase") ?? "").trim() || null,
       ogImage: String(formData.get("ogImage") ?? "").trim() || null,
@@ -162,7 +180,7 @@ function parseSectionIds(formData: FormData): string[] {
   return Array.from(new Set(formData.getAll("sectionIds").map((v) => String(v).trim()).filter(Boolean)));
 }
 
-function parseAltRows(formData: FormData): { rows: AltRow[]; error?: string } {
+function parseAltRows(formData: FormData, minWords: number): { rows: AltRow[]; error?: string } {
   const altCount = Number(formData.get("altCount") ?? 0) || 0;
   const rows: AltRow[] = [];
   for (let i = 0; i < altCount; i++) {
@@ -186,6 +204,8 @@ function parseAltRows(formData: FormData): { rows: AltRow[]; error?: string } {
     }
     comboKeys.add(key);
   }
+  const validation = validateAlternateIntroRows(rows, minWords);
+  if (!validation.ok) return { rows: [], error: validation.error };
   return { rows };
 }
 
@@ -200,9 +220,50 @@ async function findUnknownState(rows: AltRow[]): Promise<string | null> {
   return invalid ? `Unknown state "${invalid.state}" on an alternate intro.` : null;
 }
 
+function parseCityAltRows(formData: FormData, minWords: number): { rows: CityAltRow[]; error?: string } {
+  const cityAltCount = Number(formData.get("cityAltCount") ?? 0) || 0;
+  const rows: CityAltRow[] = [];
+  for (let i = 0; i < cityAltCount; i++) {
+    const regionId = String(formData.get(`cityAltRegion_${i}`) ?? "").trim();
+    const customText = String(formData.get(`cityAltContent_${i}`) ?? "").trim();
+    if (!regionId && !customText) continue;
+    if (!regionId || !customText) {
+      return { rows: [], error: `Complete or remove per-city alternate intro row ${i + 1}.` };
+    }
+    rows.push({ regionId, customText });
+  }
+  const regionIds = new Set<string>();
+  for (const row of rows) {
+    if (regionIds.has(row.regionId)) {
+      return { rows: [], error: `Duplicate per-city alternate intro for region ${row.regionId}.` };
+    }
+    regionIds.add(row.regionId);
+  }
+  const validation = validateCityAlternateIntroRows(rows, minWords);
+  if (!validation.ok) return { rows: [], error: validation.error };
+  return { rows };
+}
+
+async function findUnknownCityRegion(
+  rows: CityAltRow[],
+  altRows: AltRow[],
+  minWords: number,
+): Promise<string | null> {
+  const validation = validateAllAlternateIntroRows(altRows, rows, minWords);
+  if (!validation.ok) return validation.error;
+  if (!rows.length) return null;
+  const valid = await prisma.region.findMany({
+    where: { tenantId: TENANT_ID, city: { not: null }, id: { in: rows.map((r) => r.regionId) } },
+    select: { id: true },
+  });
+  const validIds = new Set(valid.map((r) => r.id));
+  const invalid = rows.find((r) => !validIds.has(r.regionId));
+  return invalid ? `Unknown city region "${invalid.regionId}" on a per-city alternate intro.` : null;
+}
+
 export async function getGeoCategoryFormOptions(categoryId?: string) {
   await requireSection("categories");
-  const [sections, stateRegions] = await Promise.all([
+  const [sections, stateRegions, cityRegions] = await Promise.all([
     prisma.section.findMany({
       where: categoryId
         ? { tenantId: TENANT_ID, OR: [{ categoryId: null }, { categoryId }] }
@@ -216,8 +277,13 @@ export async function getGeoCategoryFormOptions(categoryId?: string) {
       distinct: ["state"],
       select: { state: true, stateFull: true },
     }),
+    prisma.region.findMany({
+      where: { tenantId: TENANT_ID, city: { not: null } },
+      orderBy: [{ state: "asc" }, { city: "asc" }],
+      select: { id: true, state: true, stateFull: true, city: true, slug: true, areaPart: true },
+    }),
   ]);
-  return { sections, states: stateRegions };
+  return { sections, states: stateRegions, cityRegions };
 }
 
 export async function createGeoCategory(formData: FormData): Promise<ActionResult> {
@@ -238,9 +304,13 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
   if (!slug) return { ok: false, error: "Slug is required." };
 
   const sectionIds = parseSectionIds(formData);
-  const parsedAlt = parseAltRows(formData);
+  const altIntroMinWords = await getAltIntroMinWords();
+  const parsedAlt = parseAltRows(formData, altIntroMinWords);
   if (parsedAlt.error) return { ok: false, error: parsedAlt.error };
   const altRows = parsedAlt.rows;
+  const parsedCity = parseCityAltRows(formData, altIntroMinWords);
+  if (parsedCity.error) return { ok: false, error: parsedCity.error };
+  const cityRows = parsedCity.rows;
 
   const parsedSeo = parseSeoFields(formData);
   if ("error" in parsedSeo) return { ok: false, error: parsedSeo.error };
@@ -248,6 +318,8 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
   try {
     const unknownState = await findUnknownState(altRows);
     if (unknownState) return { ok: false, error: unknownState };
+    const unknownCity = await findUnknownCityRegion(cityRows, altRows, altIntroMinWords);
+    if (unknownCity) return { ok: false, error: unknownCity };
 
     let eligibleSections: { id: string }[] = [];
     if (sectionIds.length) {
@@ -286,6 +358,16 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
         data: altRows.map((r) => ({ categoryId: row.id, state: r.state, areaPart: r.areaPart, customText: r.customText })),
       });
     }
+    if (cityRows.length) {
+      await prisma.categoryCityIntro.createMany({
+        data: cityRows.map((r) => ({
+          tenantId: TENANT_ID,
+          categoryId: row.id,
+          regionId: r.regionId,
+          customText: r.customText,
+        })),
+      });
+    }
 
     const images: { imageAssetId: string; position: string; isPrimary: boolean }[] = [
       { imageAssetId: parentImageAssetId, position: "PRIMARY", isPrimary: true },
@@ -309,9 +391,16 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
       action: "CATEGORY_CREATE",
       entity: "Category",
       entityId: row.id,
-      meta: { slug, title, altIntroCount: altRows.length, sectionIds: eligibleSections.map((s) => s.id) },
+      meta: {
+        slug,
+        title,
+        altIntroCount: altRows.length,
+        cityAltIntroCount: cityRows.length,
+        sectionIds: eligibleSections.map((s) => s.id),
+      },
       actorId: actor.id,
     });
+    revalidateGeoCategoryPages(slug);
     revalidatePath("/admin/geo-categories");
     return { ok: true };
   } catch (e) {
@@ -341,9 +430,13 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
   if (!slug) return { ok: false, error: "Slug is required." };
 
   const sectionIds = parseSectionIds(formData);
-  const parsedAlt = parseAltRows(formData);
+  const altIntroMinWords = await getAltIntroMinWords();
+  const parsedAlt = parseAltRows(formData, altIntroMinWords);
   if (parsedAlt.error) return { ok: false, error: parsedAlt.error };
   const altRows = parsedAlt.rows;
+  const parsedCity = parseCityAltRows(formData, altIntroMinWords);
+  if (parsedCity.error) return { ok: false, error: parsedCity.error };
+  const cityRows = parsedCity.rows;
 
   const parsedSeo = parseSeoFields(formData);
   if ("error" in parsedSeo) return { ok: false, error: parsedSeo.error };
@@ -351,6 +444,13 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
   try {
     const unknownState = await findUnknownState(altRows);
     if (unknownState) return { ok: false, error: unknownState };
+    const unknownCity = await findUnknownCityRegion(cityRows, altRows, altIntroMinWords);
+    if (unknownCity) return { ok: false, error: unknownCity };
+
+    const existing = await prisma.category.findFirst({
+      where: { id, tenantId: TENANT_ID },
+      select: { slug: true },
+    });
 
     let eligibleSectionIds: string[] = [];
     if (sectionIds.length) {
@@ -412,6 +512,30 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
       await prisma.categoryRegionContent.deleteMany({ where: { id: { in: altIdsToDelete } } });
     }
 
+    const keepCityRegionIds = new Set(cityRows.map((r) => r.regionId));
+    const existingCity = await prisma.categoryCityIntro.findMany({
+      where: { categoryId: id },
+      select: { id: true, regionId: true },
+    });
+    for (const row of cityRows) {
+      await prisma.categoryCityIntro.upsert({
+        where: { categoryId_regionId: { categoryId: id, regionId: row.regionId } },
+        create: {
+          tenantId: TENANT_ID,
+          categoryId: id,
+          regionId: row.regionId,
+          customText: row.customText,
+        },
+        update: { customText: row.customText },
+      });
+    }
+    const cityIdsToDelete = existingCity
+      .filter((e) => !keepCityRegionIds.has(e.regionId))
+      .map((e) => e.id);
+    if (cityIdsToDelete.length) {
+      await prisma.categoryCityIntro.deleteMany({ where: { id: { in: cityIdsToDelete } } });
+    }
+
     const currentlyAssigned = await prisma.section.findMany({
       where: { categoryId: id, tenantId: TENANT_ID },
       select: { id: true },
@@ -436,9 +560,16 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
       action: "CATEGORY_UPDATE",
       entity: "Category",
       entityId: id,
-      meta: { slug, title, altIntroCount: altRows.length, sectionIds },
+      meta: {
+        slug,
+        title,
+        altIntroCount: altRows.length,
+        cityAltIntroCount: cityRows.length,
+        sectionIds,
+      },
       actorId: actor.id,
     });
+    revalidateGeoCategoryPages([existing?.slug, slug].filter((value): value is string => Boolean(value)));
     revalidatePath("/admin/geo-categories");
     revalidatePath(`/admin/geo-categories/${id}/edit`);
     return { ok: true };
@@ -454,8 +585,13 @@ export async function updateGeoCategoryForm(id: string, formData: FormData): Pro
 export async function deleteGeoCategory(id: string): Promise<void> {
   await requireSection("categories");
   try {
+    const existing = await prisma.category.findFirst({
+      where: { id, tenantId: TENANT_ID },
+      select: { slug: true },
+    });
     await prisma.category.delete({ where: { id } });
     await logAudit({ action: "CATEGORY_DELETE", entity: "Category", entityId: id });
+    if (existing?.slug) revalidateGeoCategoryPages(existing.slug);
     revalidatePath("/admin/geo-categories");
   } catch { /* category may have relations */ }
 }

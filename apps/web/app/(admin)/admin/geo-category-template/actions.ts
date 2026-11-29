@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
+import { revalidateAllGeoPages as revalidateGeoPages } from "@/lib/seo/geoRevalidation";
 import { requireSection } from "@/modules/auth";
 import {
   listGeoCategoryTemplates as listQuery,
@@ -25,22 +26,6 @@ export type SaveResult = ActionResult & { data?: string };
 export type RestoreResult = ActionResult & { data?: string };
 
 const LIST_PATH = "/admin/geo-category-template";
-
-/** Purges every public /g/[category] page (they export revalidate = 3600).
- *  revalidatePath("/g") would only hit the literal /g path — not the route.
- *  Region + paginated region routes render the same template, so they purge too. */
-function revalidateGeoPages() {
-  for (const path of [
-    "/g/[category]",
-    "/g/[category]/[region]",
-    "/g/[category]/[region]/page/[pageNum]",
-    "/(site)/g/[category]",
-    "/(site)/g/[category]/[region]",
-    "/(site)/g/[category]/[region]/page/[pageNum]",
-  ]) {
-    revalidatePath(path, "page");
-  }
-}
 
 /* ── LIST ─────────────────────────────────────────────────────────────── */
 
@@ -230,7 +215,8 @@ export async function createGeoCategoryTemplateForm(formData: FormData): Promise
   await createGeoCategoryTemplateAction(name, layout);
 }
 
-export async function deleteGeoCategoryTemplateForm(id: string, _formData: FormData): Promise<void> {
+export async function deleteGeoCategoryTemplateForm(id: string, formData: FormData): Promise<void> {
+  void formData;
   await deleteGeoCategoryTemplateAction(id);
 }
 

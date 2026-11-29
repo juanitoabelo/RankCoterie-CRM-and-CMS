@@ -7,7 +7,11 @@
 import { prisma } from "@/modules/shared";
 import { TENANT_ID } from "@/modules/shared";
 import type { Block } from "@/lib/page-builder/types";
-import type { ContainerSettings, ContentPageKind } from "@/lib/content-page-template/types";
+import type {
+  ContainerSettings,
+  ContentPageKind,
+  ContentPageTemplateBlock,
+} from "@/lib/content-page-template/types";
 import {
   DEFAULT_CONTAINER_SETTINGS,
   defaultFullwidthBlocks,
@@ -69,7 +73,7 @@ export function parseContentPageTemplateData(data: string | null): ContentPageTe
 
 /** Serialize blocks and container settings to JSON string. */
 export function serializeContentPageTemplateData(
-  blocks: Block[],
+  blocks: ContentPageTemplateBlock[] | Block[],
   containerSettings: ContainerSettings,
 ): string {
   return JSON.stringify({ blocks, containerSettings });

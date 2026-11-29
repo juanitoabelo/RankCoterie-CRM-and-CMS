@@ -84,6 +84,56 @@ function block(type: string, props: Record<string, unknown> = {}) {
   return { ...created, props: { ...created.props, ...props } } as unknown as Block;
 }
 
+describe("GeoHeroRenderer", () => {
+  it("makes the default H1 region-specific", () => {
+    const el = render({ blocks: [block("geoHero")], geo: GEO });
+    expect(el.querySelector("h1")?.textContent).toContain("Texas");
+  });
+
+  it("renders heading tokens into a region-specific H1", () => {
+    const el = render({
+      blocks: [block("geoHero", { heading: "Programs {{in region}}" })],
+      geo: GEO,
+    });
+    expect(el.querySelector("h1")?.textContent).toBe("Programs in Texas");
+  });
+
+  it("uses a region-specific hero image alt when none is authored", () => {
+    const el = render({
+      blocks: [block("geoHero")],
+      geo: { ...GEO, heroImage: "/hero.jpg" },
+    });
+    expect(el.querySelector("img")?.getAttribute("alt")).toBe(
+      "Wilderness Therapy Programs in Texas",
+    );
+  });
+});
+
+describe("related internal links", () => {
+  it("renders generated contextual links for template pages", () => {
+    const el = render({
+      blocks: [block("geoHero")],
+      geo: GEO,
+      relatedLinks: [
+        { phrase: "Texas programs", url: "/g/wilderness-therapy/Texas-TX/" },
+        { phrase: "Dallas programs", url: "/g/wilderness-therapy/Dallas-TX/" },
+      ],
+    });
+
+    const section = el.querySelector('section[aria-label="Related guides"]')!;
+    expect(section.textContent).toContain("Explore more");
+    expect(Array.from(section.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
+      "/g/wilderness-therapy/Texas-TX/",
+      "/g/wilderness-therapy/Dallas-TX/",
+    ]);
+  });
+
+  it("renders nothing when no related links are supplied", () => {
+    const el = render({ blocks: [block("geoHero")], geo: GEO });
+    expect(el.textContent).not.toContain("Explore more");
+  });
+});
+
 describe("GeoRegionChipsRenderer", () => {
   it("renders the auto heading and city links from context", () => {
     const el = render({
@@ -195,12 +245,26 @@ describe("GeoListingsRenderer", () => {
 
 describe("GeoRegionNavRenderer", () => {
   const states: GeoStateLink[] = [
-    { slug: "Texas-TX", state: "TX", stateFull: "Texas", url: "/g/wilderness-therapy/Texas-TX/" },
+    {
+      slug: "Texas-TX",
+      state: "TX",
+      stateFull: "Texas",
+      url: "/g/wilderness-therapy/Texas-TX/",
+      cities: [
+        { slug: "Austin-TX", name: "Austin", url: "/g/wilderness-therapy/Austin-TX/" },
+      ],
+    },
   ];
 
-  it("renders state links when states are present", () => {
+  it("renders state accordions with city links when states are present", () => {
     const el = render({ blocks: [block("geoRegionNav")], states });
-    expect(el.querySelector("a")?.getAttribute("href")).toBe("/g/wilderness-therapy/Texas-TX/");
+    const details = el.querySelector("details[data-lp-el='stateAccordion']");
+    expect(details).not.toBeNull();
+    expect(details?.querySelector("summary")?.textContent).toContain("Texas");
+    const hrefs = Array.from(details?.querySelectorAll("a") ?? []).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/g/wilderness-therapy/Texas-TX/");
+    expect(hrefs).toContain("/g/wilderness-therapy/Austin-TX/");
+    expect(details?.textContent).toContain("Austin");
   });
 
   it("shows the empty message instead of hiding when configured", () => {

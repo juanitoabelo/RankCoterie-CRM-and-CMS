@@ -55,10 +55,17 @@ export interface CpSectionItem {
   content: string;
 }
 
+export interface CpGeoCityLink {
+  slug: string;
+  name: string;
+  url: string;
+}
+
 export interface CpGeoStateLink {
   slug: string;
   stateFull: string;
   url: string;
+  cities?: CpGeoCityLink[];
 }
 
 export interface CpGeoWidget {

@@ -4,7 +4,10 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateGeoCategory, deleteGeoCategory, deleteGeoCategoryImageForm, type ActionResult } from "../../actions";
-import { generateAlternateIntroWithAi } from "../../ai-actions";
+import {
+  generateAlternateIntroWithAi,
+  generateCityAlternateIntroWithAi,
+} from "../../ai-actions";
 import RichTextarea from "@/components/admin/RichTextarea";
 import ImageUploader from "@/components/admin/ImageUploader";
 import SeoFields, { type SeoData } from "@/components/admin/SeoFields";
@@ -14,8 +17,8 @@ import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEdi
 import GeoCategoryTokenHelp from "@/components/admin/geo-category/GeoCategoryTokenHelp";
 import {
   countWordsFromHtml,
+  DEFAULT_ALT_INTRO_MIN_WORDS,
   generateAlternateIntro,
-  MIN_ALT_INTRO_WORDS,
 } from "@/lib/admin/geo-category-alt-intro";
 
 function parseKeywords(raw: string | null | undefined): string[] {
@@ -40,10 +43,23 @@ interface AltIntro {
   customText: string;
 }
 
+interface CityIntro {
+  regionId: string;
+  customText: string;
+}
+
 interface AltRow {
   key: number;
   state: string;
   area: string;
+  content: string;
+  revision: number;
+  wordCount?: number;
+}
+
+interface CityAltRow {
+  key: number;
+  regionId: string;
   content: string;
   revision: number;
   wordCount?: number;
@@ -69,6 +85,7 @@ interface GeoCategory {
   jsonSchema?: string | null;
   images: GeoCategoryImage[];
   regionContent: AltIntro[];
+  cityIntros: CityIntro[];
   contentSections: { id: string }[];
 }
 
@@ -81,6 +98,15 @@ interface SectionOption {
 interface StateOption {
   state: string;
   stateFull: string;
+}
+
+interface CityRegionOption {
+  id: string;
+  state: string;
+  stateFull: string;
+  city: string | null;
+  slug: string;
+  areaPart: string | null;
 }
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
@@ -97,14 +123,18 @@ export default function EditGeoCategoryForm({
   category,
   sections,
   states,
+  cityRegions,
   geoTemplates = [],
   assignedTemplateId = null,
+  altIntroMinWords = DEFAULT_ALT_INTRO_MIN_WORDS,
 }: {
   category: GeoCategory;
   sections: SectionOption[];
   states: StateOption[];
+  cityRegions: CityRegionOption[];
   geoTemplates?: Array<{ id: string; name: string; layout: string; isDefault: boolean }>;
   assignedTemplateId?: string | null;
+  altIntroMinWords?: number;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -127,6 +157,18 @@ export default function EditGeoCategoryForm({
     })),
   );
   const nextRowId = useRef(category.regionContent.length);
+  const [cityAltRows, setCityAltRows] = useState<CityAltRow[]>(() =>
+    category.cityIntros.map((r, i) => ({
+      key: i,
+      regionId: r.regionId,
+      content: r.customText ?? "",
+      revision: 0,
+      wordCount: countWordsFromHtml(r.customText),
+    })),
+  );
+  const nextCityRowId = useRef(category.cityIntros.length);
+  const [cityAiPending, setCityAiPending] = useState(false);
+  const [cityAiError, setCityAiError] = useState<string | null>(null);
   const [slug, setSlug] = useState(category.slug);
   const [seoData, setSeoData] = useState<SeoData>({
     seoTitle: category.seoTitle ?? "",
@@ -224,6 +266,7 @@ export default function EditGeoCategoryForm({
       stateStaticHtml: stateDesc,
       cityIntroHtml: cityInit,
       cityStaticHtml: cityDesc,
+      minWords: altIntroMinWords,
     });
     updateAltRow(key, {
       content: result.html,
@@ -265,6 +308,80 @@ export default function EditGeoCategoryForm({
     });
   }
 
+  function addCityAltRow() {
+    setCityAltRows((rows) => [
+      ...rows,
+      { key: nextCityRowId.current, regionId: "", content: "", revision: 0, wordCount: 0 },
+    ]);
+    nextCityRowId.current += 1;
+  }
+
+  function removeCityAltRow(key: number) {
+    setCityAltRows((rows) => rows.filter((r) => r.key !== key));
+  }
+
+  function updateCityAltRow(key: number, patch: Partial<CityAltRow>) {
+    setCityAltRows((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
+  function generateCityAltIntro(key: number) {
+    const row = cityAltRows.find((r) => r.key === key);
+    const region = cityRegions.find((r) => r.id === row?.regionId);
+    if (!row || !region || !hasAltIntroSource) return;
+    const stateName = states.find((s) => s.state === region.state)?.stateFull ?? region.stateFull;
+    const result = generateAlternateIntro({
+      areaPart: region.areaPart ?? "",
+      cityName: region.city ?? region.slug,
+      stateName,
+      parentContentHtml: parentContent,
+      stateIntroHtml: stateInit,
+      stateStaticHtml: stateDesc,
+      cityIntroHtml: cityInit,
+      cityStaticHtml: cityDesc,
+      minWords: altIntroMinWords,
+    });
+    updateCityAltRow(key, {
+      content: result.html,
+      wordCount: result.wordCount,
+      revision: row.revision + 1,
+    });
+  }
+
+  function generateCityAiAltIntro(key: number) {
+    const row = cityAltRows.find((r) => r.key === key);
+    const region = cityRegions.find((r) => r.id === row?.regionId);
+    if (!row || !region || !hasAltIntroSource) return;
+    setCityAiError(null);
+    setCityAiPending(true);
+    const stateName = states.find((s) => s.state === region.state)?.stateFull ?? region.stateFull;
+
+    startTransition(async () => {
+      try {
+        const result = await generateCityAlternateIntroWithAi({
+          areaPart: region.areaPart ?? "",
+          cityName: region.city ?? region.slug,
+          stateName,
+          parentContentHtml: parentContent,
+          stateIntroHtml: stateInit,
+          stateStaticHtml: stateDesc,
+          cityIntroHtml: cityInit,
+          cityStaticHtml: cityDesc,
+        });
+        if (!result.ok) {
+          setCityAiError(result.error);
+          return;
+        }
+        updateCityAltRow(key, {
+          content: result.html,
+          wordCount: result.wordCount,
+          revision: row.revision + 1,
+        });
+      } finally {
+        setCityAiPending(false);
+      }
+    });
+  }
+
   return (
     <div className="mx-auto max-w-4xl">
       <p className="text-sm text-zinc-500">
@@ -273,21 +390,29 @@ export default function EditGeoCategoryForm({
       </p>
       <div className="mt-1 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold text-zinc-900">Edit GeoCategory</h1>
-        <a
-          href={`/g/${category.slug}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm font-medium text-blue-600 hover:underline"
-        >
-          View GeoCategory
-        </a>
+        <div className="flex items-center gap-4">
+          <Link
+            href={`/admin/geo-categories/${category.id}/schema-preview`}
+            className="text-sm font-medium text-blue-600 hover:underline"
+          >
+            View auto JSON-LD
+          </Link>
+          <a
+            href={`/g/${category.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium text-blue-600 hover:underline"
+          >
+            View GeoCategory
+          </a>
+        </div>
       </div>
 
       <form action={onSubmit} className="mt-8 space-y-8">
         <CustomFieldsEditor contentType="geo-category" recordId={category.id} />
         {message && (
           <p className={`text-sm ${message.ok ? "text-emerald-700" : "text-red-600"}`}>
-            {message.ok ? "Saved." : message.error}
+            {message.ok ? "Saved. Public /g/* caches revalidated." : message.error}
           </p>
         )}
 
@@ -428,7 +553,8 @@ export default function EditGeoCategoryForm({
             Alternate intros override the City Page intro for city pages of a specific state and geographical area.
             &quot;Generate unique with AI&quot; rewrites the Parent, State and City content into fresh local copy focused
             on the selected state and area. &quot;Generate from parent content&quot; is the deterministic fallback. Both
-            keep tokens intact and enforce at least {MIN_ALT_INTRO_WORDS} words; Google has no fixed word minimum.
+            keep tokens intact and enforce at least {altIntroMinWords} words with unique copy for every state/area;
+            Google has no fixed word minimum.
           </p>
           {aiError && <p className="text-xs text-red-600">{aiError}</p>}
           <input type="hidden" name="altCount" value={altRows.length} />
@@ -466,13 +592,13 @@ export default function EditGeoCategoryForm({
               {(row.wordCount ?? 0) > 0 && (
                 <p
                   className={`text-xs ${
-                    (row.wordCount ?? 0) >= MIN_ALT_INTRO_WORDS ? "text-emerald-700" : "text-amber-700"
+                    (row.wordCount ?? 0) >= altIntroMinWords ? "text-emerald-700" : "text-amber-700"
                   }`}
                 >
                   {row.wordCount} words —{" "}
-                  {(row.wordCount ?? 0) >= MIN_ALT_INTRO_WORDS
+                  {(row.wordCount ?? 0) >= altIntroMinWords
                     ? "meets the internal content target."
-                    : `below the ${MIN_ALT_INTRO_WORDS}-word internal target; add more parent/state/city content.`}
+                    : `below the ${altIntroMinWords}-word internal target; add more parent/state/city content.`}
                 </p>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
@@ -526,6 +652,99 @@ export default function EditGeoCategoryForm({
           ))}
         </div>
 
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-sm font-semibold text-zinc-900">Per-City Alternate Intros</h2>
+            <button
+              type="button"
+              onClick={addCityAltRow}
+              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              + Add Per-City Alternate Intro
+            </button>
+          </div>
+          <p className="text-xs text-zinc-500">
+            A per-city intro overrides the state/area intro for one exact city page. Each city must have unique copy of
+            at least {altIntroMinWords} words; tokens stay intact and duplicates are rejected. This is the recommended
+            way to make every city page distinct for indexing.
+          </p>
+          {cityAiError && <p className="text-xs text-red-600">{cityAiError}</p>}
+          <input type="hidden" name="cityAltCount" value={cityAltRows.length} />
+
+          {cityAltRows.map((row, index) => {
+            const region = cityRegions.find((r) => r.id === row.regionId);
+            return (
+              <div key={`city-${row.key}`} className="space-y-3 rounded-lg border border-zinc-200 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-zinc-500">Per-City Alternate Intro {index + 1}</span>
+                  <div className="flex flex-wrap items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => generateCityAiAltIntro(row.key)}
+                      disabled={!hasAltIntroSource || !region || cityAiPending}
+                      className="text-xs font-medium text-emerald-700 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400"
+                    >
+                      {cityAiPending ? "Generating with AI..." : "Generate unique with AI"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => generateCityAltIntro(row.key)}
+                      disabled={!hasAltIntroSource || !region}
+                      className="text-xs font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400"
+                    >
+                      Generate from parent content
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCityAltRow(row.key)}
+                      className="text-xs text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                {(row.wordCount ?? 0) > 0 && (
+                  <p
+                    className={`text-xs ${
+                      (row.wordCount ?? 0) >= altIntroMinWords ? "text-emerald-700" : "text-amber-700"
+                    }`}
+                  >
+                    {row.wordCount} words —{" "}
+                    {(row.wordCount ?? 0) >= altIntroMinWords
+                      ? "meets the internal content target."
+                      : `below the ${altIntroMinWords}-word internal target; add more parent/state/city content.`}
+                  </p>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-800">City Page</label>
+                  <select
+                    name={`cityAltRegion_${index}`}
+                    value={row.regionId}
+                    onChange={(e) => updateCityAltRow(row.key, { regionId: e.target.value })}
+                    className={inputCls}
+                  >
+                    <option value="" disabled>--Select City--</option>
+                    {cityRegions.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.city ?? r.slug}, {r.state} ({r.stateFull})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <RichTextarea
+                  key={`city-${row.key}-${row.revision}`}
+                  name={`cityAltContent_${index}`}
+                  label="Per-City Alternate Intro Content"
+                  value={row.content}
+                  onChange={(html) => updateCityAltRow(row.key, { content: html, wordCount: countWordsFromHtml(html) })}
+                  placeholder="Write city-specific intro content..."
+                  hint={<GeoCategoryTokenHelp summary="Per-city intro tokens" />}
+                />
+              </div>
+            );
+          })}
+        </div>
+
         {/* Section/Category Assignment */}
         <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-semibold text-zinc-900">Section/Category Assignment</h2>
@@ -565,7 +784,8 @@ export default function EditGeoCategoryForm({
         <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-semibold text-zinc-900">SEO, Advanced &amp; Schema</h2>
           <p className="text-xs text-zinc-500">
-            SEO title and meta description use the same tokens below. Canonical URL applies to the parent page only;
+            SEO title and meta description must include a region token so every child page is unique. Meta keywords use
+            the same tokens and get the region appended when missing. Canonical URL applies to the parent page only;
             region pages always self-canonicalize. JSON-LD schema does not process tokens. Robots settings apply to all
             /g/ pages of this GeoCategory.
           </p>

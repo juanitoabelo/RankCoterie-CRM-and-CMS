@@ -24,7 +24,7 @@ export type SitemapReport = {
  * Build the full sitemap plus a grouped report of it in a single pass.
  *
  * Homepage, every category, and every category × region SEO page
- * (gate-filtered — link set === index set === sitemap set), plus standalone
+ * (link set === index set === sitemap set), plus standalone
  * pages, published products, LIVE articles with their region variants, and
  * public custom post types and entries.
  * Region slugs are legacy DomainKeys (mixed case is canonical, e.g.
@@ -106,8 +106,8 @@ export async function buildSitemapReport(): Promise<SitemapReport> {
       changeFrequency: "weekly",
       priority: 0.8,
     });
-    // Index gate: only regions that earn indexing are submitted (link set ===
-    // index set === sitemap set — see lib/directory/indexGate.ts).
+    // Every generated region is submitted (link set === index set === sitemap
+    // set — see lib/directory/indexGate.ts).
     const indexableRegions = await filterIndexableRegions(repo, cat.id, regions);
     for (const region of indexableRegions) {
       const regionUrl = `${SITE_URL}/g/${cat.slug}/${region.slug}/`;

@@ -7,6 +7,7 @@ import {
   validateAiAlternateIntroInput,
   type AiAlternateIntroResult,
 } from "@/lib/admin/geo-category-alt-intro-ai";
+import { getAltIntroMinWords } from "@/lib/admin/general-settings";
 import { generateAiText } from "@/modules/ai/client";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -37,9 +38,7 @@ function isRateLimited(userId: string): boolean {
   return false;
 }
 
-export async function generateAlternateIntroWithAi(
-  input: unknown,
-): Promise<AiAlternateIntroResult> {
+async function runAlternateIntroGeneration(input: unknown): Promise<AiAlternateIntroResult> {
   const actor = await requireSection("categories");
 
   if (isRateLimited(actor.id)) {
@@ -49,7 +48,11 @@ export async function generateAlternateIntroWithAi(
   const inputValidation = validateAiAlternateIntroInput(input);
   if (!inputValidation.ok) return { ok: false, error: inputValidation.error };
 
-  const prompt = buildAiAlternateIntroPrompt(inputValidation.input);
+  const altIntroMinWords = await getAltIntroMinWords();
+  const prompt = buildAiAlternateIntroPrompt({
+    ...inputValidation.input,
+    minWords: altIntroMinWords,
+  });
 
   const request = async (revisionRequest?: string) => {
     const result = await generateAiText({
@@ -57,7 +60,7 @@ export async function generateAlternateIntroWithAi(
       user: revisionRequest
         ? `${prompt.user}\n\nRevision request: ${revisionRequest}`
         : prompt.user,
-      maxTokens: 1200,
+      maxTokens: 2400,
       timeoutMs: 60000,
     });
     return result.text;
@@ -76,7 +79,7 @@ export async function generateAlternateIntroWithAi(
     };
   }
 
-  let outputValidation = validateAiAlternateIntro(generatedText);
+  let outputValidation = validateAiAlternateIntro(generatedText, altIntroMinWords);
   if (!outputValidation.ok) {
     let revisedText: string;
     try {
@@ -84,9 +87,21 @@ export async function generateAlternateIntroWithAi(
     } catch {
       return { ok: false, error: "AI revision failed. Try again." };
     }
-    outputValidation = validateAiAlternateIntro(revisedText);
+    outputValidation = validateAiAlternateIntro(revisedText, altIntroMinWords);
   }
   if (!outputValidation.ok) return { ok: false, error: outputValidation.error };
 
   return { ok: true, html: outputValidation.output.html, wordCount: outputValidation.output.wordCount };
+}
+
+export async function generateAlternateIntroWithAi(
+  input: unknown,
+): Promise<AiAlternateIntroResult> {
+  return runAlternateIntroGeneration(input);
+}
+
+export async function generateCityAlternateIntroWithAi(
+  input: unknown,
+): Promise<AiAlternateIntroResult> {
+  return runAlternateIntroGeneration(input);
 }

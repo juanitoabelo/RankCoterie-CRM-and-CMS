@@ -22,6 +22,7 @@ The admin UI labels the four content blocks explicitly
 | State Page (Intro / Static) | `/g/{category}/{state-slug}/` pages |
 | City Page (Intro / Static) | `/g/{category}/{city-slug}/` pages |
 | Alternate Intros (per state + area) | Override the city intro for a state/area (`CategoryRegionContent`) |
+| Per-City Alternate Intros | Override the intro for one exact city page (`CategoryCityIntro`) |
 
 **Legacy origin:** migrated from the original PHP platform's MySQL tables
 (`scripts/migrate-legacy.ts:146-317`):
@@ -33,7 +34,7 @@ The admin UI labels the four content blocks explicitly
 Conceptually it is a **write-once → render-everywhere** SEO page factory:
 
 ```
-Authored once (4 text blocks + optional per-area overrides)
+Authored once (4 text blocks + optional per-area and per-city overrides)
         │
         ▼
 ~region~ / {{region}} token substitution per geography
@@ -152,50 +153,59 @@ So Google sees unique title + unique intro copy + unique listing inventory per U
 | Risk | Status | Notes |
 |---|---|---|
 | **No canonical tags on `/g/*`** | ✅ **Fixed** | Every `/g/*` page now emits a self-referencing canonical (`lib/seo/geoCategorySeo.ts`); an admin-set Canonical URL overrides the **parent** page only — region pages always self-canonicalize (they are unique content) |
-| **No JSON-LD on `/g/*`** | ✅ **Fixed** | `BreadcrumbList` on parent + region pages, `ItemList` (parent: state index; region page: city list) + admin-authored Schema-tab JSON-LD (`g/[category]/page.tsx`, `g/[category]/[region]/page.tsx`) |
+| **No JSON-LD on `/g/*`** | ✅ **Fixed** | Every parent/region/pagination page emits one runtime `@graph` with `WebPage`, `WebSite`, `Organization` (Admin → My Company, with Admin → General site title/URL/icon fallback), `BreadcrumbList`, `ItemList`, `FAQPage`, and admin-authored Schema-tab JSON-LD (`lib/seo/geoAutoSchema.ts`, `lib/seo/publicCompanyIdentity.ts`) |
+| **Weak internal link graph inside region copy** | ✅ **Fixed** | Rendered intro/description copy gets first-mention contextual links to parent/state/sibling/listing URLs; template and legacy layouts also render an "Explore more" related-links section from live page data (`lib/seo/internalLinks.ts`) |
 | **No SEO controls on GeoCategory** | ✅ **Fixed** | GeoCategory new/edit forms now have the same **SEO / Advanced / Schema** tabs as the Page content type (`SeoFields`), stored on `Category` (migration `20261005000000_add_category_seo_fields`) and honored by all `/g/*` metadata: title, meta description, keywords, robots index/follow, OG image, canonical, JSON-LD. `seoTitle`/`metaDesc` support `{{region}}` tokens so 665 region pages keep unique titles |
-| **Thin-content tail** | ✅ **Fixed (index gate)** | `lib/directory/indexGate.ts` implements THE rule: a region page is indexable iff it has **≥1 visible listing OR authored region content** (`custom1`/`custom2` or a matching `CategoryRegionContent` row — shared `stateInit`/`description` fallbacks never count). Non-qualifying pages get `noindex` in `generateMetadata`, drop out of the sitemap, and are unlinked from the parent/city indexes. Counts run through the same visibility gate + candidate query the pages render, so the gate can never disagree with what users see (cached1h, 2 queries per category — not 665) |
+| **Thin-content tail** | 🔶 **Monitor (content quality)** | `lib/directory/indexGate.ts` keeps every generated region page indexable; only pagination without spill-over listings is `noindex`. All region URLs enter the sitemap and internal link graph. Uniqueness is enforced by region-aware SEO fields/H1s/meta keywords on both template and legacy layouts, state/area and per-city alternate intros with a 600-word default minimum (Admin → System Tools → General), and duplicate/near-duplicate fingerprints at save time. Google still decides what it crawls and ranks |
 | **No FAQ/depth blocks on region pages** | ✅ **Done (Phase 2)** | `CategoryRegionContent.faq` (migration `20261006000000`) — all 36 category × region rows carry authored intros + 3 Q&A each; the page renders the matched set with `FAQPage` JSON-LD that mirrors the visible copy exactly (tokens localize per region) |
 | **Listings absent from structured data; cards don't link to detail pages** | ✅ **Fixed** | Region pages emit an `ItemList` of the *visible* listings (post-visibility-gate, mirrors what renders); `ListingCard` titles link to `/listing/[slug]/` — internal link equity flows to detail pages (route now committed) |
 | **Analytics/GSC not launch-ready** | ✅ **Ready (dev-inert)** | GA4 loader fixed (config existed without `gtag.js`), FB Pixel + `google-site-verification` meta added, all driven by Admin → My Company fields — renders nothing while unset; see launch-readiness table below |
-| **Parent-index gating exists but generation doesn't** | ✅ **Aligned (deliberately)** | Link set === index set === sitemap set, all derived from the one gate. Generation still produces every URL on purpose: excluded pages stay browsable for humans/ads/shares and flip to indexable the moment listings or authored content land (one cached lookup). Only the *index* is curated, never the *site* |
-| **Crawl budget** | ✅ **Reduced + 🔶 Monitor** | The sitemap now lists only gate-passing region URLs (parent stays at 0.8, qualifying regions at 0.6). Watch GSC coverage — see the Phase 3 checklist below |
+| **Parent-index gating exists but generation doesn't** | ✅ **Aligned (deliberately)** | Link set === index set === sitemap set: every generated region URL is linked and submitted. Generation produces every URL on purpose; only numbered pagination without spill-over listings is excluded. The *site* and the *index* expose the same region set |
+| **Crawl budget** | 🔶 **Monitor** | The sitemap lists every generated region URL (parent stays at 0.8, regions at 0.6). Watch GSC coverage for "Discovered – currently not indexed" and thin/near-duplicate copy — see the Phase 3 checklist below |
+
+**Verifying auto schema:** open **Admin → GeoCategory Pages → Edit → View auto JSON-LD**
+(`/admin/geo-categories/[id]/schema-preview`) to inspect the exact parent, state, city, and
+pagination `@graph` previews built from current data. Saving a GeoCategory, assigning/editing a
+Geo template, or saving My Company / General identity settings revalidates every public `/g/*`
+route immediately (`lib/seo/geoRevalidation.ts`), so source changes do not wait for the 1-hour
+ISR window.
 
 ### The verdict to repeat to a client
 
 > These pages are **unique-content local SEO pages**, not duplicate copies — each has its own
 > title, copy, and listing inventory. Google's concern is *thin, repetitive* pages, and our
 > defense is genuine per-region content. Canonical tags, structured data, per-GeoCategory
-> SEO/robots controls, and the **indexation gate** (only pages with listings or authored content
-> enter Google's index, sitemap, and internal link graph) are all implemented — see the §4
-> status table. What remains is editorial (Phase 2) and monitoring (Phase 3), below.
+> SEO/robots controls, region-aware titles/H1s/keywords, and uniqueness/word-count validation are all
+> implemented; every generated region URL is indexable, sitemap-listed, and internally linked.
+> What remains is editorial (Phase 2) and monitoring (Phase 3), below.
 
-### Phase 2 — content that earns the index (editorial)
+### Phase 2 — content that earns ranking (editorial)
 
-The gate decides *who enters*; content quality decides *who ranks*. Priority order:
+All generated region pages are technically indexable; content quality decides *who ranks*.
+Priority order:
 
-1. **Regions that already have listings first** — they pass the gate automatically; add depth
-   (authored intro via `custom1`/`CategoryRegionContent`, program counts, nearest-programs
-   mileage, FAQ) to move from "indexable but thin" to "genuinely rankable".
-2. **Then demand-driven picks** — search volume for `[category] + region` × business value
-   decides the next regions to author. Never blanket-fill all 665.
+1. **Start with demand-driven picks** — search volume for `[category] + region` × business value
+   decides which regions get the deepest authored intro, program counts, nearest-programs
+   mileage, and FAQ.
+2. **Meet the alternate intro internal bar** — at least the configured minimum (600 by default,
+   adjustable in Admin → System Tools → General), `{{region}}` and `{{catName}}` tokens, and a
+   unique fingerprint per state/area and per exact city. Duplicate or near-duplicate rows are rejected on save, including across the two lists.
 3. **Hard editorial rule:** *never publish a page whose only differentiation from its parent is
-   the place name.* A region that can't meet that bar (and has no listings) simply stays in the
-   excluded tier — that is discipline, not loss.
+   the place name.* SEO title/meta description/H1 all include the region automatically, so the
+   remaining work is genuine local substance.
 
 ### Phase 3 — monitoring loop (monthly)
 
 Google Search Console checklist:
 
 - **Page indexing → "Discovered – currently not indexed"** should stay flat/small. A climbing
-  ratio means either the gate is leaking or indexed pages are too thin.
-- **Indexed pages count** should track the gate-passing set (sitemap size), not the generated set.
-- **Impressions on region pages** — if an *excluded* region ever shows impressions elsewhere
-  (or a hand-picked URL performs), promote it into the Phase 2 fill list: demand is proven.
-- **Manual actions / spam policies**: expected at zero (we exclude our own thin tail), verify
-  quarterly.
-- Listings growth is the flywheel: a new sponsor in a region → cached count refreshes → page
-  flips to indexable → sitemap picks it up on next revalidate (`1h`). No manual SEO step.
+  ratio means the pages are too thin or too similar; deepen the alternate intros and FAQs.
+- **Indexed pages count** should track the generated region set (sitemap size).
+- **Impressions on region pages** — low-impression URLs go to the top of the Phase 2 fill list;
+  demand is proven by the URL already being crawlable.
+- **Manual actions / spam policies**: expected at zero; verify quarterly.
+- Listings growth is the flywheel: a new sponsor in a region adds unique inventory and depth to
+  an already indexable page; no gate flip or manual SEO step is needed.
 
 #### Phase 2 execution log (batches 1–2 — done)
 
@@ -232,9 +242,9 @@ self-reference localhost), verify the GSC property, submit the sitemap.
 #### Phase 3 status
 
 - **Done (code-side):** gate consistency is test-enforced (`indexGate.test.ts`,
-  `geoCategorySeo.test.ts`, `geoCategoryPageWiring.test.ts`) and was verified live: sitemap
-  serves exactly the gate-passing set (42 `/g/` URLs = 6 parents + 6×6 regions) and region
-  pages emit the gate's `robots` directive.
+  `geoCategorySeo.test.ts`, `geoCategoryPageWiring.test.ts`); sitemap serves every generated
+  region URL and region pages emit the gate's `robots` directive. Pagination remains curated
+  by spill-over listings.
 - **Needs account access (owner):** verify the property in Google Search Console, then run the
   monthly checklist above. GSC cannot be automated from this repo without API credentials.
 - **Before launch (owner):** flip `theme.readingSettings.searchEngineVisibility` from `hidden`
@@ -256,7 +266,7 @@ external landing-page service (Yext, Birdeye, Uberall). This platform bakes it i
 | Regional copy | Manual duplication or no localization | Write-once with `{{region}}` tokens, rendered per geography (`lib/localization/render.ts`) |
 | Region-aware articles | Not supported | Opt-in variant materialization, one stored copy per selected region (`variants.ts:44`) |
 | Listing inventory per geo | Manual | Automatic — `ListingCategory` × `ListingRegion` join decides what each page shows |
-| Geo content overrides | N/A | Per state + `areaPart` (N/S/E/W/C) alternate intros (`CategoryRegionContent`) |
+| Geo content overrides | N/A | Per state + `areaPart` (N/S/E/W/C) alternate intros (`CategoryRegionContent`) and exact city/region overrides (`CategoryCityIntro`) |
 | Consistency at scale | Drift — every global edit touches thousands of pages | One edit propagates to all 666+ pages on next ISR revalidate (`revalidate = 3600`) |
 | Compliance/quality gates | Plugin-dependent | Single visibility gate: suppressed/unpaid/expired listings never render (`lib/directory/visibility.ts`) |
 | Migration path | Rebuild | Legacy `tblRegions`/`tblSearchCategory*` imported 1:1 (`scripts/migrate-legacy.ts`) |

@@ -8,16 +8,16 @@ import { filterIndexableRegions, resolveRegionIndexable } from "@/lib/directory/
 import { renderLocalizedContent, regionContext } from "@/lib/localization/render";
 import {
   SITE_URL,
-  breadcrumbJsonLd,
-  faqJsonLd,
   geoCategoryUrl,
   geoRegionUrl,
-  itemListJsonLd,
-  jsonLdHtml,
   parseJsonSchema,
+  regionDescription,
   regionDisplayName,
   regionGeoMetadata,
 } from "@/lib/seo/geoCategorySeo";
+import { geoAutoJsonLdHtml } from "@/lib/seo/geoAutoPageSchema";
+import { buildGeoInternalLinks, injectInternalLinks, type GeoInternalLink } from "@/lib/seo/internalLinks";
+import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import { resolveGeoCategoryContainerStyle } from "@/modules/geo-category-template";
 import { resolveRegionFaqs, resolveRegionTemplateView } from "@/lib/directory/regionTemplate";
 import { hasBlockOfType } from "@/lib/page-builder/tree";
@@ -70,8 +70,14 @@ export default async function RegionPage({ params, searchParams }: Props) {
     repo.getRegionBySlug(region),
   ]);
   if (!cat || !reg) notFound();
+  const isStatePage = reg.city === null;
 
-  const ctx = regionContext(regionDisplayName(reg), reg.slug);
+  const ctx = { ...regionContext(regionDisplayName(reg), reg.slug), categoryName: cat.title };
+  const regionHeading = resolveRegionHeading(null, {
+    regionName: ctx.regionName,
+    regionUrlPart: reg.slug,
+    categoryName: cat.title,
+  });
 
   // State pages show the STATE position image, city pages the CITY one
   // (uploaded in the GeoCategory edit page; text from the Media Library).
@@ -81,55 +87,99 @@ export default async function RegionPage({ params, searchParams }: Props) {
     reg.id,
   );
 
-  // Content resolution (state/city/area-part rules) + token render.
+  const allRegions = await repo.getRegions();
+  const stateRegion =
+    reg.city === null
+      ? null
+      : allRegions.find((candidate) => candidate.city === null && candidate.state === reg.state) ?? null;
+  const siblingRegions =
+    reg.city === null
+      ? []
+      : await filterIndexableRegions(
+          repo,
+          cat.id,
+          allRegions.filter(
+            (candidate) =>
+              candidate.city !== null &&
+              candidate.state === reg.state &&
+              candidate.id !== reg.id,
+          ),
+        );
+  const internalLinkInput = {
+    categoryTitle: cat.title,
+    categorySlug: cat.slug,
+    regionName: ctx.regionName ?? "",
+    regionSlug: reg.slug,
+    stateName: stateRegion?.stateFull ?? null,
+    stateRegionSlug: stateRegion?.slug ?? null,
+    siblingRegions: siblingRegions.map((candidate) => ({
+      name: regionDisplayName(candidate),
+      slug: candidate.slug,
+    })),
+  };
+  const internalLinks = buildGeoInternalLinks(internalLinkInput);
+
   const contents = await repo.getCategoryRegionContent({
     categoryId: cat.id,
     state: reg.state,
+    regionId: reg.id,
   });
   const resolved = resolveCategoryContent(cat, reg, contents);
-  const introHtml = renderLocalizedContent(resolved.intro, ctx);
-  const descHtml = renderLocalizedContent(resolved.description, ctx);
+  const introHtml = injectInternalLinks(renderLocalizedContent(resolved.intro, ctx), internalLinks, {
+    maxLinks: 4,
+  });
+  const descHtml = injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
+    maxLinks: 2,
+  });
 
-  // FAQ blocks — same (state, areaPart) match rule as resolveContent. Tokens
-  // render per region, and the FAQPage JSON-LD below mirrors exactly this list.
   const faqs = resolveRegionFaqs(contents, reg, ctx);
 
-  // City links for a state page (child regions under this state) — same index
-  // gate: only cities that earn indexing are surfaced as links.
   let cities = reg.city === null ? await repo.getChildRegions(cat.id, reg.state) : [];
   cities = await filterIndexableRegions(repo, cat.id, cities);
 
-  const breadcrumb = breadcrumbJsonLd([
+  const breadcrumbs = [
     { name: "Home", url: `${SITE_URL}/` },
     { name: cat.title, url: geoCategoryUrl(cat.slug) },
     { name: ctx.regionName ?? reg.slug, url: geoRegionUrl(cat.slug, reg.slug) },
-  ]);
-  const cityList = cities.length
-    ? itemListJsonLd(
-        `Cities in ${ctx.regionName ?? reg.slug}`,
-        renderLocalizedContent(cat.metaDesc || cat.description, ctx),
-        cities.map((c) => ({
-          name: c.city ?? c.slug,
-          url: geoRegionUrl(cat.slug, c.slug),
-        })),
-      )
-    : null;
+  ];
+  const itemLists = cities.length
+    ? [
+        {
+          name: `Cities in ${ctx.regionName ?? reg.slug}`,
+          description: regionDescription(cat, ctx),
+          items: cities.map((city) => ({
+            name: city.city ?? city.slug,
+            url: geoRegionUrl(cat.slug, city.slug),
+          })),
+        },
+      ]
+    : [];
   const customSchema = parseJsonSchema(cat.jsonSchema);
+  const autoJsonLd = await geoAutoJsonLdHtml({
+    page: {
+      url: geoRegionUrl(cat.slug, reg.slug),
+      name: regionHeading,
+      description: regionDescription(cat, ctx),
+    },
+    breadcrumbs,
+    itemLists,
+    faqs,
+    customSchema,
+  });
 
-  const jsonLd = (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumb) }} />
-      {cityList && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(cityList) }} />
-      )}
-      {faqs.length > 0 && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(faqJsonLd(faqs)) }} />
-      )}
-      {customSchema && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(customSchema) }} />
-      )}
-    </>
-  );
+  function relatedLinks(listings: Array<{ title: string; slug: string }>): GeoInternalLink[] {
+    return buildGeoInternalLinks({
+      ...internalLinkInput,
+      siblingRegions:
+        isStatePage
+          ? cities.map((candidate) => ({
+              name: regionDisplayName(candidate),
+              slug: candidate.slug,
+            }))
+          : internalLinkInput.siblingRegions,
+      listings,
+    }).slice(0, 8);
+  }
 
   /* Custom single page template (same resolution as the parent page):
      per-category assignment → default template → null (legacy layout below).
@@ -152,10 +202,13 @@ export default async function RegionPage({ params, searchParams }: Props) {
     // they render once (in their template position) instead of twice.
     const templateHasChips = hasBlockOfType(templateView.blocks, "geoRegionChips");
     const templateHasFilter = hasBlockOfType(templateView.blocks, "geoFilterBar");
+    const contextualLinks = relatedLinks(
+      templateView.listings.map((listing) => ({ title: listing.title, slug: listing.slug })),
+    );
 
     return (
       <div>
-        {jsonLd}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
         <GeoCategoryTemplateRenderer
           blocks={templateView.blocks}
           containerSettings={templateView.containerSettings}
@@ -211,6 +264,7 @@ export default async function RegionPage({ params, searchParams }: Props) {
               />
             </>
           }
+          relatedLinks={contextualLinks}
         />
       </div>
     );
@@ -219,10 +273,11 @@ export default async function RegionPage({ params, searchParams }: Props) {
   // Legacy layout (no template / empty blocks): still honor the category's
   // container width so the page never renders edge-to-edge.
   const containerStyle = await resolveGeoCategoryContainerStyle(cat.id);
+  const legacyLinks = relatedLinks([]);
 
   return (
     <div style={containerStyle}>
-      {jsonLd}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
 
       <p className="text-sm text-zinc-500">
         <Link href="/" className="hover:text-zinc-800">
@@ -240,7 +295,7 @@ export default async function RegionPage({ params, searchParams }: Props) {
           <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
             <Image
               src={`/api/assets/${heroImage.imageAssetId}/`}
-              alt={heroImage.alt || heroImage.title || ""}
+              alt={heroImage.alt || regionHeading}
               title={heroImage.title || undefined}
               fill
               sizes="(min-width: 1024px) 768px, 100vw"
@@ -252,6 +307,10 @@ export default async function RegionPage({ params, searchParams }: Props) {
           )}
         </figure>
       )}
+
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">
+        {regionHeading}
+      </h1>
 
       <div
         className="prose-sm mt-4 max-w-3xl text-zinc-700"
@@ -294,6 +353,24 @@ export default async function RegionPage({ params, searchParams }: Props) {
             ))}
           </ul>
         </div>
+      )}
+
+      {legacyLinks.length > 0 && (
+        <section className="mt-8" aria-label="Related guides">
+          <h2 className="text-lg font-semibold text-zinc-900">Explore more</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {legacyLinks.map((link) => (
+              <li key={`${link.phrase}-${link.url}`}>
+                <a
+                  href={link.url}
+                  className="inline-block rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-700 hover:border-zinc-300"
+                >
+                  {link.phrase}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <RegionFilterBar

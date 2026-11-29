@@ -4,18 +4,19 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
+import { clearApplicationCaches } from "@/lib/cache-purge";
+import { normalizeAltIntroMinWords } from "@/lib/admin/geo-category-alt-intro";
+import { readGeneralSettings } from "@/lib/admin/general-settings";
+import { revalidateAllGeoPages } from "@/lib/seo/geoRevalidation";
 import { requireSection } from "@/modules/auth";
 import { TENANT_ID } from "@/modules/shared";
-import { invalidateThemeStylesCache } from "@/lib/theme-styles.server";
 import type { GeneralSettings, GeneralActionResult } from "./types";
 import { DEFAULT_GENERAL_SETTINGS } from "./types";
 
 /** Read the tenant's general settings. */
 export async function getGeneralSettings(): Promise<GeneralSettings> {
   await requireSection("general");
-  const tenant = await prisma.tenant.findUnique({ where: { id: TENANT_ID } });
-  const theme = (tenant?.theme ?? {}) as { generalSettings?: Partial<GeneralSettings> };
-  return { ...DEFAULT_GENERAL_SETTINGS, ...theme.generalSettings };
+  return readGeneralSettings();
 }
 
 /** Save general settings. */
@@ -58,6 +59,7 @@ export async function saveGeneralSettings(formData: FormData): Promise<GeneralAc
       const n = Number(str("recaptchaMinScore"));
       return Number.isFinite(n) && n >= 0 && n <= 1 ? n : DEFAULT_GENERAL_SETTINGS.recaptchaMinScore;
     })(),
+    altIntroMinWords: normalizeAltIntroMinWords(str("altIntroMinWords")),
   };
 
   try {
@@ -76,13 +78,14 @@ export async function saveGeneralSettings(formData: FormData): Promise<GeneralAc
         } as unknown as Prisma.InputJsonValue,
       },
     });
-    invalidateThemeStylesCache();
+    clearApplicationCaches();
     await logAudit({
       action: "GENERAL_SETTINGS_UPDATE",
       entity: "Tenant",
       entityId: TENANT_ID,
       actorId: actor.id,
     });
+    revalidateAllGeoPages();
     revalidatePath("/admin/general");
     revalidatePath("/");
     return { ok: true };

@@ -1,4 +1,8 @@
-import { GEO_AREA_LABELS, MIN_ALT_INTRO_WORDS } from "./geo-category-alt-intro";
+import {
+  DEFAULT_ALT_INTRO_MIN_WORDS,
+  GEO_AREA_LABELS,
+  normalizeAltIntroMinWords,
+} from "./geo-category-alt-intro";
 
 const FORBIDDEN_PHRASES = [
   "main geocategory page",
@@ -11,12 +15,14 @@ const REQUIRED_TOKENS = ["{{region}}", "{{catName}}"];
 
 export interface AiAlternateIntroInput {
   areaPart: string;
+  cityName?: string;
   stateName?: string;
   parentContentHtml?: string | null;
   stateIntroHtml?: string | null;
   stateStaticHtml?: string | null;
   cityIntroHtml?: string | null;
   cityStaticHtml?: string | null;
+  minWords?: number;
 }
 
 export interface AiAlternateIntroPrompt {
@@ -43,6 +49,7 @@ export type AiAlternateIntroInputValidation =
 
 const MAX_SOURCE_FIELD_LENGTH = 20000;
 const MAX_STATE_NAME_LENGTH = 120;
+const MAX_CITY_NAME_LENGTH = 120;
 
 function readSourceField(
   record: Record<string, unknown>,
@@ -60,10 +67,20 @@ export function validateAiAlternateIntroInput(value: unknown): AiAlternateIntroI
   }
 
   const record = value as Record<string, unknown>;
+  const rawCityName = record.cityName;
+  if (
+    rawCityName !== undefined &&
+    rawCityName !== null &&
+    (typeof rawCityName !== "string" || rawCityName.length > MAX_CITY_NAME_LENGTH)
+  ) {
+    return { ok: false, error: "Invalid city name." };
+  }
+  const cityName = typeof rawCityName === "string" ? rawCityName.trim() : "";
   const areaPart = record.areaPart;
   if (
     typeof areaPart !== "string" ||
-    !Object.prototype.hasOwnProperty.call(GEO_AREA_LABELS, areaPart)
+    (!Object.prototype.hasOwnProperty.call(GEO_AREA_LABELS, areaPart) &&
+      !(areaPart.trim() === "" && cityName.length > 0))
   ) {
     return { ok: false, error: "Choose a valid geographical area." };
   }
@@ -105,8 +122,10 @@ export function validateAiAlternateIntroInput(value: unknown): AiAlternateIntroI
     ok: true,
     input: {
       areaPart,
+      cityName: cityName || undefined,
       stateName: typeof rawStateName === "string" ? rawStateName.trim() : undefined,
       ...fields,
+      minWords: normalizeAltIntroMinWords(record.minWords ?? DEFAULT_ALT_INTRO_MIN_WORDS),
     },
   };
 }
@@ -149,7 +168,12 @@ function countWords(text: string): number {
 }
 
 export function buildAiAlternateIntroPrompt(input: AiAlternateIntroInput): AiAlternateIntroPrompt {
+  const minWords = normalizeAltIntroMinWords(input.minWords);
   const areaLabel = GEO_AREA_LABELS[input.areaPart] ?? input.areaPart ?? "Local";
+  const target =
+    input.cityName && input.stateName
+      ? `${input.cityName}, ${input.stateName}`
+      : input.cityName || input.stateName || "the selected state";
   const sourceText = [
     input.cityIntroHtml && `City intro:\n${htmlToPlainText(input.cityIntroHtml)}`,
     input.parentContentHtml && `Parent page content:\n${htmlToPlainText(input.parentContentHtml)}`,
@@ -165,14 +189,16 @@ export function buildAiAlternateIntroPrompt(input: AiAlternateIntroInput): AiAlt
       "You write natural, useful local landing-page copy for a directory website.",
       "Use only the ideas and facts present in the supplied source content. Do not invent facts, prices, availability, credentials, reviews, or claims.",
       "Never mention a CMS, an admin page, a parent page, a main GeoCategory page, a prompt, or that the copy was generated.",
-      `Write at least ${MIN_ALT_INTRO_WORDS} words, aiming for 180 to 260 words so it reads naturally to a person.`,
+      `Write at least ${minWords} words, aiming for ${minWords + 30} to ${minWords + 90} words so it reads naturally to a person.`,
       "Write 2 to 4 short paragraphs of plain prose. No headings, no bullet points, no markdown, no HTML.",
       "Preserve these tokens exactly wherever they fit naturally: {{region}}, {{in region}}, {{around region}}, {{near region}}, {{of region}}, {{from region}}, {{in the region area}}, {{from the region area}}, {{regionurlpart}}, {{region2inject}}, {{catName}}, {{in catName}}, {{subcat}}, {{subcattext}}.",
       "Include {{region}} and {{catName}} at least once. Do not replace tokens with hardcoded place names.",
     ].join(" "),
     user: [
-      `Write a unique alternate intro for city pages in ${input.stateName || "the selected state"} within the ${areaLabel} geographical area.`,
-      "{{region}} will be replaced with the actual city name when the page renders, so write for a generic city using tokens.",
+      input.cityName
+        ? `Write a unique alternate intro for the exact city page of ${target}. This copy belongs to that one city and must not read like generic city-page copy.`
+        : `Write a unique alternate intro for city pages in ${target} within the ${areaLabel} geographical area.`,
+      "{{region}} will be replaced with the actual city name when the page renders, so preserve the tokens and still write natural local copy.",
       "The copy must stay focused on the topic of the source content below and be useful to someone searching locally.",
       "",
       "Source content:",
@@ -187,7 +213,11 @@ export function normalizeAiAlternateIntro(rawText: string): AiAlternateIntroOutp
   return { html, wordCount: countWords(text) };
 }
 
-export function validateAiAlternateIntro(rawText: string): AiAlternateIntroValidation {
+export function validateAiAlternateIntro(
+  rawText: string,
+  minWordsInput: unknown = DEFAULT_ALT_INTRO_MIN_WORDS,
+): AiAlternateIntroValidation {
+  const minWords = normalizeAltIntroMinWords(minWordsInput);
   const text = rawText.trim();
   if (!text) return { ok: false, error: "AI returned an empty response." };
 
@@ -203,10 +233,10 @@ export function validateAiAlternateIntro(rawText: string): AiAlternateIntroValid
   }
 
   const output = normalizeAiAlternateIntro(text);
-  if (output.wordCount < MIN_ALT_INTRO_WORDS) {
+  if (output.wordCount < minWords) {
     return {
       ok: false,
-      error: `AI copy is only ${output.wordCount} words. Rewrite with at least ${MIN_ALT_INTRO_WORDS} words.`,
+      error: `AI copy is only ${output.wordCount} words. Rewrite with at least ${minWords} words.`,
     };
   }
 

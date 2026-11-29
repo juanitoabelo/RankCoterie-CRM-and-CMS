@@ -10,6 +10,11 @@ import {
   LANGUAGE_OPTIONS,
   WEEK_START_OPTIONS,
 } from "../types";
+import {
+  DEFAULT_ALT_INTRO_MIN_WORDS,
+  MAX_ALLOWED_ALT_INTRO_MIN_WORDS,
+  MIN_ALLOWED_ALT_INTRO_MIN_WORDS,
+} from "@/lib/admin/geo-category-alt-intro";
 import { saveGeneralSettings } from "../actions";
 
 export default function GeneralSettingsForm({ settings }: { settings: GeneralSettings }) {
@@ -64,6 +69,7 @@ export default function GeneralSettingsForm({ settings }: { settings: GeneralSet
     fd.set("recaptchaSiteKey", form.recaptchaSiteKey);
     fd.set("recaptchaSecretKey", form.recaptchaSecretKey);
     fd.set("recaptchaMinScore", String(form.recaptchaMinScore));
+    fd.set("altIntroMinWords", String(form.altIntroMinWords));
 
     const result = await saveGeneralSettings(fd);
     setSaving(false);
@@ -216,6 +222,35 @@ export default function GeneralSettingsForm({ settings }: { settings: GeneralSet
               your new address to confirm it. The new address will not become active until confirmed.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* ── GeoCategory Content ───────────────────────────────────── */}
+      <div className="border-x border-b border-zinc-200 bg-white px-6 py-5">
+        <h2 className="mb-4 text-base font-semibold text-zinc-900">GeoCategory Content</h2>
+        <div>
+          <label className={labelCls} htmlFor="altIntroMinWords">
+            Alternate Intro Minimum Words
+          </label>
+          <input
+            id="altIntroMinWords"
+            type="number"
+            min={MIN_ALLOWED_ALT_INTRO_MIN_WORDS}
+            max={MAX_ALLOWED_ALT_INTRO_MIN_WORDS}
+            step="10"
+            className={inputCls}
+            value={form.altIntroMinWords}
+            onChange={(e) =>
+              set(
+                "altIntroMinWords",
+                e.target.value === "" ? DEFAULT_ALT_INTRO_MIN_WORDS : Number(e.target.value),
+              )
+            }
+          />
+          <p className={hintCls}>
+            Minimum enforced when generating and saving GeoCategory state/area and per-city alternate
+            intros. Default: 600 words.
+          </p>
         </div>
       </div>
 

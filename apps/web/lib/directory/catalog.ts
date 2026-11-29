@@ -61,6 +61,7 @@ export interface CategoryRegionContent {
   categoryId: string;
   state: string;
   areaPart: "ALL" | "NORTHERN" | "SOUTHERN" | "EASTERN" | "WESTERN" | "CENTRAL";
+  regionId?: string; // exact city override; absent for state/area rows
   text: string; // tokens allowed
   faq?: Array<{ q: string; a: string }>; // [{q, a}] tokens allowed
 }
@@ -87,8 +88,10 @@ export interface CatalogListing {
 
 export interface CategoryRegionContentQuery {
   categoryId: string;
-  /** Omit to fetch every state's rows for the category (index gate batch path). */
+  /** Omit to fetch every state's rows for the category. */
   state?: string;
+  /** Include exact city/region overrides alongside the state/area rows. */
+  regionId?: string;
 }
 
 /** A candidate listing with its linked region ids (ListingRegion "Nearby Areas"). */
@@ -112,9 +115,9 @@ export interface CatalogRepo {
   ): Promise<CatalogListing[]>;
   /**
    * All candidate listings for a category with their region links, in one round
-   * trip — input for the index gate (lib/directory/indexGate.ts). Visibility is
-   * NOT applied here; the gate runs the same filterVisibleListings pipeline the
-   * pages use so counts can never disagree with what renders.
+   * trip — input for pagination index checks (lib/directory/indexGate.ts).
+   * Visibility is NOT applied here; the gate runs the same filterVisibleListings
+   * pipeline the pages use so counts can never disagree with what renders.
    */
   getCategoryListingCandidates(categoryId: string): Promise<CategoryListingCandidate[]>;
   /** Admin-managed opt-out list, fed straight into the visibility gate. */
@@ -264,6 +267,22 @@ const REGION_CONTENT: CategoryRegionContent[] = [
   },
 ];
 
+const CITY_INTRO_CONTENT: CategoryRegionContent[] = [
+  {
+    categoryId: "cat-wilderness",
+    state: "CA",
+    areaPart: "SOUTHERN",
+    regionId: "CA-San-Diego",
+    text: "<p>Unique city intro for {{catName}} in {{region}}.</p>",
+    faq: [
+      {
+        q: "What does a wilderness therapy program {{in region}} cost?",
+        a: "Cost depends on program length, clinical staffing and travel — plans typically run several months. Ask each program for a full fee schedule, what's included, and whether insurance or financial aid applies. Compare total cost of care, not just the sticker price.",
+      },
+    ],
+  },
+];
+
 const TODAY = new Date("2026-01-15T00:00:00Z");
 
 const LISTINGS: CatalogListing[] = [
@@ -349,9 +368,13 @@ export const catalogRepo: CatalogRepo = {
   async getChildRegions(_categoryId, state) {
     return REGIONS.filter((r) => r.state === state && r.city !== null);
   },
-  async getCategoryRegionContent({ categoryId, state }) {
-    return REGION_CONTENT.filter(
-      (c) => c.categoryId === categoryId && (!state || c.state === state),
+  async getCategoryRegionContent({ categoryId, state, regionId }) {
+    const rows = [...REGION_CONTENT, ...CITY_INTRO_CONTENT];
+    return rows.filter(
+      (c) =>
+        c.categoryId === categoryId &&
+        (!state || c.state === state) &&
+        (!regionId || c.regionId === regionId || !c.regionId),
     );
   },
   async getListingsByCategoryAndRegion(_categoryId, regionId) {

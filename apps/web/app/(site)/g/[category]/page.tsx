@@ -16,15 +16,13 @@ import GeoCategoryTemplateRenderer from "@/components/admin/geo-category-templat
 import type { GeoBindingData } from "@/lib/geo-category-template/geo-bindings";
 import {
   SITE_URL,
-  breadcrumbJsonLd,
-  faqJsonLd,
   geoCategoryUrl,
   geoRegionUrl,
-  itemListJsonLd,
-  jsonLdHtml,
   parentGeoMetadata,
   parseJsonSchema,
 } from "@/lib/seo/geoCategorySeo";
+import { geoAutoJsonLdHtml } from "@/lib/seo/geoAutoPageSchema";
+import { buildGeoInternalLinks, injectInternalLinks } from "@/lib/seo/internalLinks";
 
 /** True when the template tree contains a block of the given type at any depth. */
 function hasBlockOfType(value: unknown, type: string): boolean {
@@ -64,42 +62,55 @@ export default async function CategoryPage({ params }: Props) {
   // edit page; alt/title/caption come from the Media Library edit drawer).
   const heroImage = await repo.getCategoryImage(cat.id, "PRIMARY");
 
-  // "ALL" page: strip region tokens, show the state index — states that pass
-  // the index gate (link set === index set; see lib/directory/indexGate.ts).
-  const intro = renderLocalizedContent(cat.description, {});
   const allRegions = await repo.getRegions();
-  const states = await filterIndexableRegions(
-    repo,
-    cat.id,
-    allRegions.filter((r) => r.city === null),
-  );
+  const [states, cities] = await Promise.all([
+    filterIndexableRegions(
+      repo,
+      cat.id,
+      allRegions.filter((r) => r.city === null),
+    ),
+    filterIndexableRegions(
+      repo,
+      cat.id,
+      allRegions.filter((r) => r.city !== null),
+    ),
+  ]);
+  const citiesByState = new Map<string, typeof cities>();
+  for (const city of cities) {
+    const siblings = citiesByState.get(city.state) ?? [];
+    siblings.push(city);
+    citiesByState.set(city.state, siblings);
+  }
+  const internalLinks = buildGeoInternalLinks({
+    categoryTitle: cat.title,
+    categorySlug: cat.slug,
+    regionName: "",
+    regionSlug: "",
+    siblingRegions: states.map((state) => ({
+      name: state.stateFull,
+      slug: state.slug,
+    })),
+  });
+  const intro = injectInternalLinks(renderLocalizedContent(cat.description, {}), internalLinks, {
+    maxLinks: 4,
+  });
   const customSchema = parseJsonSchema(cat.jsonSchema);
-  const breadcrumb = breadcrumbJsonLd([
+  const breadcrumbs = [
     { name: "Home", url: `${SITE_URL}/` },
     { name: cat.title, url: geoCategoryUrl(cat.slug) },
-  ]);
-  const stateIndex = states.length
-    ? itemListJsonLd(
-        cat.title,
-        renderLocalizedContent(cat.metaDesc || cat.description, {}),
-        states.map((s) => ({
-          name: s.stateFull,
-          url: geoRegionUrl(cat.slug, s.slug),
-        })),
-      )
-    : null;
-
-  const scripts = (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumb) }} />
-      {stateIndex && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(stateIndex) }} />
-      )}
-      {customSchema && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(customSchema) }} />
-      )}
-    </>
-  );
+  ];
+  const itemLists = states.length
+    ? [
+        {
+          name: cat.title,
+          description: renderLocalizedContent(cat.metaDesc || cat.description, {}),
+          items: states.map((state) => ({
+            name: state.stateFull,
+            url: geoRegionUrl(cat.slug, state.slug),
+          })),
+        },
+      ]
+    : [];
 
   /* Custom single page template: per-category assignment → default template →
      null (legacy layout below). Resolution is try/catch-wrapped in the module
@@ -154,8 +165,12 @@ export default async function CategoryPage({ params }: Props) {
           // Parent page has no region ctx — strip region tokens exactly like the
           // legacy layout's `intro` above (renderLocalizedContent with {}).
           description: intro,
-          stateInit: renderLocalizedContent(cat.stateInit, {}),
-          cityInit: renderLocalizedContent(cat.cityInit, {}),
+          stateInit: injectInternalLinks(renderLocalizedContent(cat.stateInit, {}), internalLinks, {
+            maxLinks: 2,
+          }),
+          cityInit: injectInternalLinks(renderLocalizedContent(cat.cityInit, {}), internalLinks, {
+            maxLinks: 2,
+          }),
           metaDesc: cat.metaDesc,
           seoTitle: cat.seoTitle,
           focusKeyphrase: cat.focusKeyphrase,
@@ -178,17 +193,28 @@ export default async function CategoryPage({ params }: Props) {
         // In-page nav links stay relative (matches the legacy layout); the
         // absolute geoRegionUrl is reserved for JSON-LD above.
         url: `/g/${category}/${s.slug}/`,
+        cities: (citiesByState.get(s.state) ?? []).map((city) => ({
+          slug: city.slug,
+          name: city.city ?? city.stateFull,
+          url: `/g/${category}/${city.slug}/`,
+        })),
       }));
+
+      const autoJsonLd = await geoAutoJsonLdHtml({
+        page: {
+          url: geoCategoryUrl(cat.slug),
+          name: renderLocalizedContent(cat.seoTitle || cat.title, {}),
+          description: renderLocalizedContent(cat.metaDesc || cat.description, {}),
+        },
+        breadcrumbs,
+        itemLists,
+        faqs: hasBlockOfType(blocks, "geoFaq") ? faq : [],
+        customSchema,
+      });
 
       return (
         <div>
-          {scripts}
-          {faq.length > 0 && hasBlockOfType(blocks, "geoFaq") && (
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: jsonLdHtml(faqJsonLd(faq)) }}
-            />
-          )}
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
           <GeoCategoryTemplateRenderer
             blocks={blocks as unknown as Block[]}
             containerSettings={containerSettings}
@@ -205,10 +231,20 @@ export default async function CategoryPage({ params }: Props) {
   // Legacy fallback (no template / empty blocks): still honor the category's
   // container width so the page never renders edge-to-edge.
   const containerStyle = await resolveGeoCategoryContainerStyle(cat.id);
+  const autoJsonLd = await geoAutoJsonLdHtml({
+    page: {
+      url: geoCategoryUrl(cat.slug),
+      name: cat.seoTitle?.trim() || cat.title,
+      description: renderLocalizedContent(cat.metaDesc || cat.description, {}),
+    },
+    breadcrumbs,
+    itemLists,
+    customSchema,
+  });
 
   return (
     <div style={containerStyle}>
-      {scripts}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
 
       <p className="text-sm text-zinc-500">
         <Link href="/" className="hover:text-zinc-800">
@@ -248,17 +284,47 @@ export default async function CategoryPage({ params }: Props) {
         <p className="mt-4 text-zinc-500">No state guides published yet.</p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {states.map((s) => (
-            <li key={s.id}>
-              <Link
-                href={`/g/${category}/${s.slug}/`}
-                className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-4 py-3 hover:border-zinc-300"
-              >
-                <span className="font-medium text-zinc-800">{s.stateFull}</span>
-                <span className="text-sm text-zinc-400">›</span>
-              </Link>
-            </li>
-          ))}
+          {states.map((s) => {
+            const stateCities = citiesByState.get(s.state) ?? [];
+            return (
+              <li key={s.id}>
+                <details className="rounded-lg border border-zinc-200 bg-white">
+                  <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 font-medium text-zinc-800">
+                    <span>{s.stateFull}</span>
+                    <span className="text-xs font-normal text-zinc-400">
+                      {stateCities.length > 0
+                        ? `${stateCities.length} ${stateCities.length === 1 ? "city" : "cities"}`
+                        : "View"}
+                    </span>
+                  </summary>
+                  <div className="border-t border-zinc-100 px-4 py-3">
+                    <Link
+                      href={`/g/${category}/${s.slug}/`}
+                      className="text-sm font-medium text-blue-600 hover:underline"
+                    >
+                      All {s.stateFull} programs ›
+                    </Link>
+                    {stateCities.length > 0 ? (
+                      <ul className="mt-2 space-y-1">
+                        {stateCities.map((city) => (
+                          <li key={city.id}>
+                            <Link
+                              href={`/g/${category}/${city.slug}/`}
+                              className="text-sm text-zinc-700 hover:text-blue-600 hover:underline"
+                            >
+                              {city.city ?? city.stateFull}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-xs text-zinc-400">No city pages yet</p>
+                    )}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

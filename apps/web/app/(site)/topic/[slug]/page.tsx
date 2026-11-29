@@ -101,15 +101,40 @@ export default async function TopicPage({ params }: Props) {
   const sections = parseSections(topic.sections);
   const hero = topic.images[0]?.imageAsset ?? null;
 
-  let geoStates: { id: string; slug: string; stateFull: string }[] = [];
+  let geoStates: {
+    id: string;
+    slug: string;
+    stateFull: string;
+    cities: { slug: string; name: string; url: string }[];
+  }[] = [];
   if (topic.geoCategory) {
+    const geoCategorySlug = topic.geoCategory.slug;
     const repo = await getCatalogRepo();
     const allRegions = await repo.getRegions();
-    geoStates = await filterIndexableRegions(
-      repo,
-      topic.geoCategory.id,
-      allRegions.filter((r) => r.city === null),
-    );
+    const [indexableStates, indexableCities] = await Promise.all([
+      filterIndexableRegions(
+        repo,
+        topic.geoCategory.id,
+        allRegions.filter((r) => r.city === null),
+      ),
+      filterIndexableRegions(
+        repo,
+        topic.geoCategory.id,
+        allRegions.filter((r) => r.city !== null),
+      ),
+    ]);
+    geoStates = indexableStates.map((state) => ({
+      id: state.id,
+      slug: state.slug,
+      stateFull: state.stateFull,
+      cities: indexableCities
+        .filter((city) => city.state === state.state)
+        .map((city) => ({
+          slug: city.slug,
+          name: city.city ?? city.stateFull,
+          url: `/g/${geoCategorySlug}/${city.slug}/`,
+        })),
+    }));
   }
 
   const template = await resolveContentPageTemplate("topic", topic.id);
@@ -159,6 +184,7 @@ export default async function TopicPage({ params }: Props) {
               slug: s.slug,
               stateFull: s.stateFull,
               url: `/g/${topic.geoCategory!.slug}/${s.slug}/`,
+              cities: s.cities,
             })),
           }
         : null,
@@ -259,13 +285,40 @@ export default async function TopicPage({ params }: Props) {
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {geoStates.map((s) => (
                   <li key={s.id}>
-                    <Link
-                      href={`/g/${topic.geoCategory!.slug}/${s.slug}/`}
-                      className="flex items-center justify-between rounded-lg border border-zinc-200 px-4 py-3 hover:border-zinc-300"
-                    >
-                      <span className="font-medium text-zinc-800">{s.stateFull}</span>
-                      <span className="text-sm text-zinc-400">›</span>
-                    </Link>
+                    <details className="rounded-lg border border-zinc-200 bg-white">
+                      <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 font-medium text-zinc-800">
+                        <span>{s.stateFull}</span>
+                        <span className="text-xs font-normal text-zinc-400">
+                          {s.cities.length > 0
+                            ? `${s.cities.length} ${s.cities.length === 1 ? "city" : "cities"}`
+                            : "View"}
+                        </span>
+                      </summary>
+                      <div className="border-t border-zinc-100 px-4 py-3">
+                        <Link
+                          href={`/g/${topic.geoCategory!.slug}/${s.slug}/`}
+                          className="text-sm font-medium text-blue-600 hover:underline"
+                        >
+                          All {s.stateFull} programs ›
+                        </Link>
+                        {s.cities.length > 0 ? (
+                          <ul className="mt-2 space-y-1">
+                            {s.cities.map((city) => (
+                              <li key={city.slug}>
+                                <Link
+                                  href={city.url}
+                                  className="text-sm text-zinc-700 hover:text-blue-600 hover:underline"
+                                >
+                                  {city.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-1 text-xs text-zinc-400">No city pages yet</p>
+                        )}
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>

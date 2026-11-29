@@ -15,7 +15,8 @@
 
 import type { Metadata } from "next";
 import type { CatalogCategory, CatalogRegion } from "@/lib/directory/catalog";
-import { renderLocalizedContent, regionContext } from "@/lib/localization/render";
+import { renderLocalizedContent, regionContext, type RegionContext } from "@/lib/localization/render";
+import { hasGeoRegionToken } from "./geo-tokens";
 
 export const SITE_URL = (process.env.SITE_URL ?? "https://masternet.org").replace(/\/+$/, "");
 
@@ -35,16 +36,47 @@ export function regionDisplayName(reg: Pick<CatalogRegion, "city" | "state" | "s
   return reg.city ? `${reg.city}, ${reg.state}` : reg.stateFull;
 }
 
+function regionTitle(cat: CatalogCategory, ctx: RegionContext): string {
+  const configured = cat.seoTitle?.trim();
+  const template = configured
+    ? hasGeoRegionToken(configured)
+      ? configured
+      : `${configured} {{in region}}`
+    : `${cat.title} {{in region}}`;
+  return renderLocalizedContent(template, ctx);
+}
+
+export function regionDescription(cat: CatalogCategory, ctx: RegionContext): string {
+  const configured = cat.metaDesc?.trim() || cat.description;
+  const template = hasGeoRegionToken(configured)
+    ? configured
+    : `${configured} Focused on {{region}}.`;
+  return renderLocalizedContent(template, ctx);
+}
+
+function localizedKeywords(cat: CatalogCategory, ctx?: RegionContext): string[] | undefined {
+  if (cat.metaKeywords.length === 0) return undefined;
+  const renderCtx: RegionContext = { ...(ctx ?? {}), categoryName: ctx?.categoryName ?? cat.title };
+  const rendered = cat.metaKeywords.map((keyword) => renderLocalizedContent(keyword, renderCtx));
+  const regionName = ctx?.regionName?.trim();
+  if (!regionName) return rendered;
+  const alreadyLocalized =
+    cat.metaKeywords.some((keyword) => hasGeoRegionToken(keyword)) ||
+    rendered.some((keyword) => keyword.toLowerCase().includes(regionName.toLowerCase()));
+  return alreadyLocalized ? rendered : [...rendered, regionName];
+}
+
 function baseMetadata(
   cat: CatalogCategory,
   title: string,
   description: string,
   indexable = true,
+  keywords?: string[],
 ): Metadata {
   return {
     title,
     description,
-    keywords: cat.metaKeywords.length > 0 ? cat.metaKeywords : undefined,
+    keywords: keywords?.length ? keywords : undefined,
     // Index gate (lib/directory/indexGate.ts) can only force index OFF — the
     // admin's robotsIndex/robotsFollow still apply on top.
     robots: { index: indexable && cat.robotsIndex, follow: cat.robotsFollow },
@@ -59,7 +91,7 @@ export function parentGeoMetadata(cat: CatalogCategory): Metadata {
   const title = renderLocalizedContent(cat.seoTitle || cat.title, {});
   const description = renderLocalizedContent(cat.metaDesc || cat.description, {});
   return {
-    ...baseMetadata(cat, title, description),
+    ...baseMetadata(cat, title, description, true, localizedKeywords(cat)),
     alternates: { canonical: cat.canonicalUrl || geoCategoryUrl(cat.slug) },
   };
 }
@@ -71,10 +103,10 @@ export function regionGeoMetadata(
   opts: { indexable?: boolean } = {},
 ): Metadata {
   const ctx = regionContext(regionDisplayName(reg), reg.slug);
-  const title = renderLocalizedContent(cat.seoTitle || `${cat.title} {{in region}}`, ctx);
-  const description = renderLocalizedContent(cat.metaDesc || cat.description, ctx);
+  const title = regionTitle(cat, ctx);
+  const description = regionDescription(cat, ctx);
   return {
-    ...baseMetadata(cat, title, description, opts.indexable ?? true),
+    ...baseMetadata(cat, title, description, opts.indexable ?? true, localizedKeywords(cat, ctx)),
     alternates: { canonical: geoRegionUrl(cat.slug, reg.slug) },
   };
 }
@@ -87,11 +119,11 @@ export function regionPageGeoMetadata(
   opts: { indexable?: boolean } = {},
 ): Metadata {
   const ctx = regionContext(regionDisplayName(reg), reg.slug);
-  const base = renderLocalizedContent(cat.seoTitle || `${cat.title} {{in region}}`, ctx);
+  const base = regionTitle(cat, ctx);
   const title = `${base} - Page ${pageNum}`;
-  const description = renderLocalizedContent(cat.metaDesc || cat.description, ctx);
+  const description = regionDescription(cat, ctx);
   return {
-    ...baseMetadata(cat, title, description, opts.indexable ?? true),
+    ...baseMetadata(cat, title, description, opts.indexable ?? true, localizedKeywords(cat, ctx)),
     alternates: { canonical: geoRegionPageUrl(cat.slug, reg.slug, pageNum) },
   };
 }

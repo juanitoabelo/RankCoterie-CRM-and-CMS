@@ -27,8 +27,26 @@ const SAMPLE_CATEGORY: GeoPreviewData = {
 };
 
 const SAMPLE_STATES: GeoStateLink[] = [
-  { slug: "Texas-TX", state: "TX", stateFull: "Texas", url: "/g/wilderness-therapy/Texas-TX/" },
-  { slug: "California-CA", state: "CA", stateFull: "California", url: "/g/wilderness-therapy/California-CA/" },
+  {
+    slug: "Texas-TX",
+    state: "TX",
+    stateFull: "Texas",
+    url: "/g/wilderness-therapy/Texas-TX/",
+    cities: [
+      { slug: "Austin-TX", name: "Austin", url: "/g/wilderness-therapy/Austin-TX/" },
+      { slug: "Dallas-TX", name: "Dallas", url: "/g/wilderness-therapy/Dallas-TX/" },
+    ],
+  },
+  {
+    slug: "California-CA",
+    state: "CA",
+    stateFull: "California",
+    url: "/g/wilderness-therapy/California-CA/",
+    cities: [
+      { slug: "San-Diego-California-CA", name: "San Diego", url: "/g/wilderness-therapy/San-Diego-California-CA/" },
+      { slug: "Los-Angeles-California-CA", name: "Los Angeles", url: "/g/wilderness-therapy/Los-Angeles-California-CA/" },
+    ],
+  },
   { slug: "Utah-UT", state: "UT", stateFull: "Utah", url: "/g/wilderness-therapy/Utah-UT/" },
   { slug: "North-Carolina-NC", state: "NC", stateFull: "North Carolina", url: "/g/wilderness-therapy/North-Carolina-NC/" },
   { slug: "Florida-FL", state: "FL", stateFull: "Florida", url: "/g/wilderness-therapy/Florida-FL/" },

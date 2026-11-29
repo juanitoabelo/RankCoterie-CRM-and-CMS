@@ -51,6 +51,7 @@ import {
   type ContentPageBindingData,
   type CpSectionItem,
   type CpGeoWidget,
+  type CpGeoStateLink,
   type CpSubTopicItem,
   type CpTopicLink,
 } from "@/lib/content-page-template/bindings";
@@ -441,6 +442,74 @@ function CpSectionsRenderer({ block }: { block: Block }) {
   );
 }
 
+function CpGeoStateAccordionList({
+  states,
+  compact = false,
+  columns = 3,
+}: {
+  states: CpGeoStateLink[];
+  compact?: boolean;
+  columns?: 2 | 3 | 4;
+}) {
+  const colClass =
+    columns === 2
+      ? "sm:grid-cols-2"
+      : columns === 4
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-3";
+  return (
+    <ul className={compact ? "space-y-1.5" : `mt-4 grid grid-cols-1 gap-3 ${colClass}`}>
+      {states.map((s) => {
+        const cities = s.cities ?? [];
+        return (
+          <li key={s.slug}>
+            <details
+              className="rounded-lg border border-zinc-200 bg-white"
+              data-lp-el="stateAccordion"
+            >
+              <summary
+                className={`flex cursor-pointer items-center justify-between gap-2 font-medium text-zinc-800 ${compact ? "px-2 py-1.5 text-sm" : "px-4 py-3"}`}
+                data-lp-el="stateButton"
+              >
+                <span>{s.stateFull}</span>
+                <span className="text-xs font-normal text-zinc-400">
+                  {cities.length > 0 ? `${cities.length} ${cities.length === 1 ? "city" : "cities"}` : "View"}
+                </span>
+              </summary>
+              <div className={`border-t border-zinc-100 ${compact ? "px-2 py-2" : "px-4 py-3"}`}>
+                <Link
+                  href={s.url}
+                  className="text-sm font-medium text-blue-600 hover:underline"
+                  data-lp-el="link"
+                >
+                  All {s.stateFull} programs ›
+                </Link>
+                {cities.length > 0 ? (
+                  <ul className={`${compact ? "mt-1" : "mt-2"} space-y-1`}>
+                    {cities.map((city) => (
+                      <li key={city.slug}>
+                        <Link
+                          href={city.url}
+                          className={`${compact ? "text-xs" : "text-sm"} text-zinc-700 hover:text-blue-600 hover:underline`}
+                          data-lp-el="link"
+                        >
+                          {city.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-xs text-zinc-400">No city pages yet</p>
+                )}
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function CpSidebarWidgetView({ widget, kind }: { widget: CpSidebarWidget; kind: ContentPageKind }) {
   const { sections = [], subtopics = [], geo, topic } = useContext(ContentPageDataContext);
 
@@ -475,15 +544,7 @@ function CpSidebarWidgetView({ widget, kind }: { widget: CpSidebarWidget; kind: 
   } else if (widget.type === "geoStates") {
     const states = (geo?.states ?? []).slice(0, widget.limit ?? 8);
     body = states.length ? (
-      <ul className="space-y-1.5">
-        {states.map((s) => (
-          <li key={s.slug}>
-            <Link href={s.url} className="text-sm text-zinc-700 hover:text-amber-700 hover:underline">
-              {s.stateFull}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <CpGeoStateAccordionList states={states} compact />
     ) : (
       <p className="text-xs text-zinc-400">No locations yet.</p>
     );
@@ -555,13 +616,6 @@ function TopicGeoWidgetRenderer({ block }: { block: Block }) {
     );
   }
 
-  const colClass =
-    p.columns === 2
-      ? "sm:grid-cols-2"
-      : p.columns === 4
-        ? "sm:grid-cols-2 lg:grid-cols-4"
-        : "sm:grid-cols-2 lg:grid-cols-3";
-
   return (
     <BlockAdvancedFrame block={block}>
       <section className="rounded-xl border border-zinc-200 bg-white p-6" data-lp-el="container">
@@ -579,20 +633,7 @@ function TopicGeoWidgetRenderer({ block }: { block: Block }) {
           />
         )}
         {geo.states.length > 0 ? (
-          <ul className={`mt-4 grid grid-cols-1 gap-3 ${colClass}`}>
-            {geo.states.map((s) => (
-              <li key={s.slug}>
-                <Link
-                  href={s.url}
-                  className="flex items-center justify-between rounded-lg border border-zinc-200 px-4 py-3 hover:border-zinc-300"
-                  data-lp-el="link"
-                >
-                  <span className="font-medium text-zinc-800">{s.stateFull}</span>
-                  <span className="text-sm text-zinc-400">›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <CpGeoStateAccordionList states={geo.states} columns={p.columns} />
         ) : null}
         {p.showBrowseLink !== false && (
           <Link
