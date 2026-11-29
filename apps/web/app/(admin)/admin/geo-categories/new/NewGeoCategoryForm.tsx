@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createGeoCategory, type ActionResult } from "../actions";
@@ -52,6 +52,7 @@ interface AltRow {
 
 interface CityAltRow {
   id: number;
+  state: string;
   regionId: string;
   content: string;
   revision: number;
@@ -65,6 +66,59 @@ const AREA_OPTIONS: { value: string; label: string }[] = [
   { value: "WESTERN", label: "Western" },
   { value: "CENTRAL", label: "Central" },
 ];
+
+function IntroAccordion({
+  title,
+  count,
+  hint,
+  dataLpEl,
+  children,
+}: {
+  title: string;
+  count: number;
+  hint: string;
+  dataLpEl: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="rounded-xl border border-zinc-200 bg-white" data-lp-el={dataLpEl}>
+      <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-zinc-900 hover:bg-zinc-50">
+        <span className="flex min-w-0 flex-col gap-1">
+          <span>{title}</span>
+          <span className="text-xs font-normal text-zinc-500">{hint}</span>
+        </span>
+        <span className="shrink-0 text-xs font-normal text-zinc-500">
+          {count} {count === 1 ? "intro" : "intros"} <span aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div className="space-y-4 border-t border-zinc-200 px-5 py-5">{children}</div>
+    </details>
+  );
+}
+
+function IntroRowAccordion({
+  title,
+  summary,
+  dataLpEl,
+  children,
+}: {
+  title: string;
+  summary: string;
+  dataLpEl: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="rounded-lg border border-zinc-200" data-lp-el={dataLpEl}>
+      <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-xs font-medium text-zinc-800 hover:bg-zinc-50">
+        <span>{title}</span>
+        <span className="flex items-center gap-2 font-normal text-zinc-500">
+          {summary} <span aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div className="space-y-3 border-t border-zinc-200 p-4">{children}</div>
+    </details>
+  );
+}
 
 export default function NewGeoCategoryForm({
   sections,
@@ -92,7 +146,7 @@ export default function NewGeoCategoryForm({
   ]);
   const nextRowId = useRef(1);
   const [cityAltRows, setCityAltRows] = useState<CityAltRow[]>([
-    { id: 0, regionId: "", content: "", revision: 0, wordCount: 0 },
+    { id: 0, state: "", regionId: "", content: "", revision: 0, wordCount: 0 },
   ]);
   const nextCityRowId = useRef(1);
   const [cityAiPending, setCityAiPending] = useState(false);
@@ -137,6 +191,11 @@ export default function NewGeoCategoryForm({
   const hasAltIntroSource = Boolean(
     parentContent || stateInit || stateDesc || cityInit || cityDesc,
   );
+  const cityStateOptions = Array.from(
+    new Map(
+      cityRegions.map((r) => [r.state, { state: r.state, stateFull: r.stateFull }] as const),
+    ).values(),
+  ).sort((a, b) => a.stateFull.localeCompare(b.stateFull));
 
   function generateAltIntro(id: number) {
     const row = altRows.find((r) => r.id === id);
@@ -195,7 +254,7 @@ export default function NewGeoCategoryForm({
   function addCityAltRow() {
     setCityAltRows((rows) => [
       ...rows,
-      { id: nextCityRowId.current, regionId: "", content: "", revision: 0, wordCount: 0 },
+      { id: nextCityRowId.current, state: "", regionId: "", content: "", revision: 0, wordCount: 0 },
     ]);
     nextCityRowId.current += 1;
   }
@@ -371,9 +430,13 @@ export default function NewGeoCategoryForm({
           />
         </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-sm font-medium text-zinc-900">Add Alternate Intros For GeoCategory Pages</h2>
+        <IntroAccordion
+          title="Add Alternate Intros For GeoCategory Pages"
+          count={altRows.length}
+          hint="State + geographical area overrides"
+          dataLpEl="stateAlternateIntroAccordion"
+        >
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={addAltRow}
@@ -392,10 +455,18 @@ export default function NewGeoCategoryForm({
           {aiError && <p className="text-xs text-red-600">{aiError}</p>}
           <input type="hidden" name="altCount" value={altRows.length} />
 
-          {altRows.map((row, index) => (
-            <div key={row.id} className="space-y-3 rounded-lg border border-zinc-200 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-zinc-500">Alternate Intro {index + 1}</span>
+          {altRows.map((row, index) => {
+            const stateName = states.find((s) => s.state === row.state)?.stateFull ?? row.state;
+            const areaLabel = AREA_OPTIONS.find((a) => a.value === row.area)?.label ?? row.area;
+            const summaryParts = [stateName || "No state", areaLabel || "No area"];
+            if ((row.wordCount ?? 0) > 0) summaryParts.push(`${row.wordCount} words`);
+            return (
+              <IntroRowAccordion
+                key={row.id}
+                title={`Alternate Intro ${index + 1}`}
+                summary={summaryParts.join(" · ")}
+                dataLpEl="stateAlternateIntroRow"
+              >
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   <button
                     type="button"
@@ -421,7 +492,6 @@ export default function NewGeoCategoryForm({
                     Remove
                   </button>
                 </div>
-              </div>
               {(row.wordCount ?? 0) > 0 && (
                 <p
                   className={`text-xs ${
@@ -481,13 +551,18 @@ export default function NewGeoCategoryForm({
                 onChange={(html) => updateAltRow(row.id, { content: html, wordCount: countWordsFromHtml(html) })}
                 hint={<GeoCategoryTokenHelp summary="Alternate intro tokens" />}
               />
-            </div>
-          ))}
-        </div>
+              </IntroRowAccordion>
+            );
+          })}
+        </IntroAccordion>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-sm font-medium text-zinc-900">Per-City Alternate Intros</h2>
+        <IntroAccordion
+          title="Per-City Alternate Intros"
+          count={cityAltRows.length}
+          hint="Exact city overrides"
+          dataLpEl="cityAlternateIntroAccordion"
+        >
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={addCityAltRow}
@@ -506,35 +581,39 @@ export default function NewGeoCategoryForm({
 
           {cityAltRows.map((row, index) => {
             const region = cityRegions.find((r) => r.id === row.regionId);
+            const citySummaryParts = [region ? `${region.city ?? region.slug}, ${region.stateFull}` : "No city selected"];
+            if ((row.wordCount ?? 0) > 0) citySummaryParts.push(`${row.wordCount} words`);
             return (
-              <div key={`city-${row.id}`} className="space-y-3 rounded-lg border border-zinc-200 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-zinc-500">Per-City Alternate Intro {index + 1}</span>
-                  <div className="flex flex-wrap items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => generateCityAiAltIntro(row.id)}
-                      disabled={!hasAltIntroSource || !region || cityAiPending}
-                      className="text-xs font-medium text-emerald-700 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400"
-                    >
-                      {cityAiPending ? "Generating with AI..." : "Generate unique with AI"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => generateCityAltIntro(row.id)}
-                      disabled={!hasAltIntroSource || !region}
-                      className="text-xs font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400"
-                    >
-                      Generate from parent content
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeCityAltRow(row.id)}
-                      className="text-xs text-red-600 hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
+              <IntroRowAccordion
+                key={`city-${row.id}`}
+                title={`Per-City Alternate Intro ${index + 1}`}
+                summary={citySummaryParts.join(" · ")}
+                dataLpEl="cityAlternateIntroRow"
+              >
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => generateCityAiAltIntro(row.id)}
+                    disabled={!hasAltIntroSource || !region || cityAiPending}
+                    className="text-xs font-medium text-emerald-700 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400"
+                  >
+                    {cityAiPending ? "Generating with AI..." : "Generate unique with AI"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => generateCityAltIntro(row.id)}
+                    disabled={!hasAltIntroSource || !region}
+                    className="text-xs font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400"
+                  >
+                    Generate from parent content
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeCityAltRow(row.id)}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
                 </div>
                 {(row.wordCount ?? 0) > 0 && (
                   <p
@@ -548,21 +627,41 @@ export default function NewGeoCategoryForm({
                       : `below the ${altIntroMinWords}-word internal target; add more parent/state/city content.`}
                   </p>
                 )}
-                <div>
-                  <label className="block text-sm font-medium text-zinc-800">City Page</label>
-                  <select
-                    name={`cityAltRegion_${index}`}
-                    value={row.regionId}
-                    onChange={(e) => updateCityAltRow(row.id, { regionId: e.target.value })}
-                    className={inputCls}
-                  >
-                    <option value="" disabled>--Select City--</option>
-                    {cityRegions.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.city ?? r.slug}, {r.state} ({r.stateFull})
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800">Which State?</label>
+                    <select
+                      value={row.state}
+                      onChange={(e) => updateCityAltRow(row.id, { state: e.target.value, regionId: "" })}
+                      className={inputCls}
+                    >
+                      <option value="" disabled>--Select State--</option>
+                      {cityStateOptions.map((s) => (
+                        <option key={s.state} value={s.state}>
+                          {s.stateFull} ({s.state})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800">Which City/Community?</label>
+                    <select
+                      name={`cityAltRegion_${index}`}
+                      value={row.regionId}
+                      disabled={!row.state}
+                      onChange={(e) => updateCityAltRow(row.id, { regionId: e.target.value })}
+                      className={inputCls}
+                    >
+                      <option value="" disabled>--Select City--</option>
+                      {cityRegions
+                        .filter((r) => r.state === row.state)
+                        .map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.city ?? r.slug} ({r.stateFull})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
                 </div>
                 <RichTextarea
                   key={`city-${row.id}-${row.revision}`}
@@ -573,10 +672,10 @@ export default function NewGeoCategoryForm({
                   onChange={(html) => updateCityAltRow(row.id, { content: html, wordCount: countWordsFromHtml(html) })}
                   hint={<GeoCategoryTokenHelp summary="Per-city intro tokens" />}
                 />
-              </div>
+              </IntroRowAccordion>
             );
           })}
-        </div>
+        </IntroAccordion>
 
         <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-medium text-zinc-900">Section/Category Assignment</h2>
