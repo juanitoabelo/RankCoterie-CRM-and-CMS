@@ -46,7 +46,7 @@ import { BlockAdvancedFrame, DisplayConditionGate } from "../page-builder/advanc
 import { sanitizeHtml } from "@/lib/style-guide";
 import { BlogTemplateBlockRenderer } from "../blog-template-builder/BlogTemplateRenderer";
 import { SliderRegionProvider } from "../page-builder/ContentSliderFrontend";
-import type { RegionContext } from "@/lib/localization/render";
+import { renderLocalizedContent, type RegionContext } from "@/lib/localization/render";
 import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import type { ContainerSettings, GeoSidebarWidget } from "@/lib/geo-category-template/types";
 import {
@@ -522,6 +522,237 @@ function GeoRegionNavRenderer({ block }: { block: Block }) {
 }
 
 function GeoListingCard({ listing }: { listing: GeoTemplateListing }) {
+const STATES_PER_TAB = 10;
+const CITY_GROUPS = [
+  { label: "A - C", from: "A", to: "C" },
+  { label: "D - H", from: "D", to: "H" },
+  { label: "I - M", from: "I", to: "M" },
+  { label: "N - R", from: "N", to: "R" },
+  { label: "S - Z", from: "S", to: "Z" },
+] as const;
+
+function GeoStateDirectoryRenderer({ block }: { block: Block }) {
+  const { states } = useContext(GeoDataContext);
+  const p = block.props as { heading?: string; emptyMessage?: string };
+  const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabId = useId();
+
+  const sortedStates = [...(states ?? [])].sort((a, b) =>
+    a.state.localeCompare(b.state) || a.stateFull.localeCompare(b.stateFull),
+  );
+  const groups = Array.from(
+    { length: Math.ceil(sortedStates.length / STATES_PER_TAB) },
+    (_, index) => sortedStates.slice(index * STATES_PER_TAB, (index + 1) * STATES_PER_TAB),
+  );
+  const [activeGroup, setActiveGroup] = useState(0);
+
+  if (groups.length === 0) {
+    if (!p.emptyMessage) return null;
+    return (
+      <BlockAdvancedFrame block={block}>
+        <section className="py-4">
+          <h2 className="mb-4 text-3xl font-semibold tracking-tight text-zinc-900" data-lp-el="heading">
+            {p.heading || "For local resources, choose a state page below:"}
+          </h2>
+          <p className="text-sm text-zinc-500">{p.emptyMessage}</p>
+        </section>
+      </BlockAdvancedFrame>
+    );
+  }
+
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % groups.length;
+    if (event.key === "ArrowLeft") nextIndex = (index - 1 + groups.length) % groups.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = groups.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    setActiveGroup(nextIndex);
+    tabsRef.current[nextIndex]?.focus();
+  }
+
+  const currentGroup = groups[activeGroup] ?? groups[0];
+  const panelId = `${tabId}-panel-${activeGroup}`;
+
+  return (
+    <BlockAdvancedFrame block={block}>
+      <section className="py-4" aria-label="State pages">
+        <h2 className="mb-4 border-b-4 border-zinc-300 pb-4 text-3xl font-semibold tracking-tight text-zinc-900" data-lp-el="heading">
+          {p.heading || "For local resources, choose a state page below:"}
+        </h2>
+        <div className="overflow-hidden rounded-md border border-zinc-300 bg-white shadow-md">
+          <div className="grid grid-cols-2 border-b border-zinc-300 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="State groups">
+            {groups.map((group, index) => {
+              const label = `${group[0].state}-${group[group.length - 1].state}`;
+              const selected = index === activeGroup;
+              return (
+                <button
+                  key={label}
+                  ref={(element) => { tabsRef.current[index] = element; }}
+                  id={`${tabId}-tab-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`${tabId}-panel-${index}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveGroup(index)}
+                  onKeyDown={(event) => onTabKeyDown(event, index)}
+                  className={`min-h-16 border-r border-zinc-300 px-4 py-3 text-center text-lg transition ${
+                    selected
+                      ? "border-b-2 border-b-white bg-white text-zinc-800"
+                      : "bg-slate-100 text-zinc-700 hover:bg-slate-200"
+                  }`}
+                  data-lp-el={selected ? "tabActive" : "tab"}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-tab-${activeGroup}`}
+            className="min-h-72 p-6 sm:p-8"
+            data-lp-el="tabPanel"
+          >
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {currentGroup.map((state) => (
+                <li key={state.slug}>
+                  <Link
+                    href={state.url}
+                    className="text-lg text-blue-600 hover:underline"
+                    data-lp-el="link"
+                  >
+                    {state.stateFull} ({state.state})
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    </BlockAdvancedFrame>
+  );
+}
+
+function GeoCityDirectoryRenderer({ block }: { block: Block }) {
+  const { cities, geo } = useContext(GeoDataContext);
+  const p = block.props as { heading?: string; emptyMessage?: string };
+  const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabId = useId();
+  const stateName = geo?.region?.stateFull ?? geo?.region?.displayName ?? "";
+  const heading = renderLocalizedContent(
+    p.heading || `For local resources, choose a city page in {{region}}:`,
+    {
+      regionName: stateName,
+      regionUrlPart: geo?.region?.slug ?? undefined,
+      categoryName: geo?.category?.title ?? undefined,
+    },
+  );
+
+  const sortedCities = [...(cities ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const groupedCities = CITY_GROUPS.map((group) => ({
+    ...group,
+    cities: sortedCities.filter((city) => {
+      const firstLetter = city.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase();
+      return firstLetter >= group.from && firstLetter <= group.to;
+    }),
+  }));
+  const [activeGroup, setActiveGroup] = useState(0);
+
+  if (sortedCities.length === 0) {
+    if (!p.emptyMessage) return null;
+    return (
+      <BlockAdvancedFrame block={block}>
+        <section className="py-4">
+          <h2 className="mb-4 border-b-4 border-zinc-300 pb-4 text-3xl font-semibold tracking-tight text-zinc-900" data-lp-el="heading">
+            {heading}
+          </h2>
+          <p className="text-sm text-zinc-500">{p.emptyMessage}</p>
+        </section>
+      </BlockAdvancedFrame>
+    );
+  }
+
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % groupedCities.length;
+    if (event.key === "ArrowLeft") nextIndex = (index - 1 + groupedCities.length) % groupedCities.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = groupedCities.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    setActiveGroup(nextIndex);
+    tabsRef.current[nextIndex]?.focus();
+  }
+
+  const currentGroup = groupedCities[activeGroup] ?? groupedCities[0];
+  const panelId = `${tabId}-panel-${activeGroup}`;
+  const stateCode = geo?.region?.state;
+
+  return (
+    <BlockAdvancedFrame block={block}>
+      <section className="py-4" aria-label="City pages">
+        <h2 className="mb-4 border-b-4 border-zinc-300 pb-4 text-3xl font-semibold tracking-tight text-zinc-900" data-lp-el="heading">
+          {heading}
+        </h2>
+        <div className="overflow-hidden rounded-md border border-zinc-300 bg-white shadow-md">
+          <div className="grid grid-cols-2 border-b border-zinc-300 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="City groups">
+            {groupedCities.map((group, index) => {
+              const selected = index === activeGroup;
+              return (
+                <button
+                  key={group.label}
+                  ref={(element) => { tabsRef.current[index] = element; }}
+                  id={`${tabId}-tab-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`${tabId}-panel-${index}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveGroup(index)}
+                  onKeyDown={(event) => onTabKeyDown(event, index)}
+                  className={`min-h-16 border-r border-zinc-300 px-4 py-3 text-center text-lg transition ${
+                    selected
+                      ? "border-b-2 border-b-white bg-white text-zinc-800"
+                      : "bg-slate-100 text-zinc-700 hover:bg-slate-200"
+                  }`}
+                  data-lp-el={selected ? "tabActive" : "tab"}
+                >
+                  {group.label}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-tab-${activeGroup}`}
+            className="min-h-72 p-6 sm:p-8"
+            data-lp-el="tabPanel"
+          >
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {currentGroup.cities.map((city) => (
+                <li key={city.slug}>
+                  <Link
+                    href={city.url}
+                    className="text-lg text-blue-600 hover:underline"
+                    data-lp-el="link"
+                  >
+                    {city.name}{stateCode ? `, ${stateCode}` : ""}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    </BlockAdvancedFrame>
+  );
+}
+
   return (
     <a
       href={listing.href}
@@ -645,7 +876,14 @@ function GeoRegionChipsRenderer({ block }: { block: Block }) {
   if (!cities || cities.length === 0) return null;
 
   const regionName = geo?.region?.displayName || geo?.region?.stateFull || null;
-  const heading = p.heading || (regionName ? `Cities in ${regionName}` : "Nearby cities");
+  const heading = renderLocalizedContent(
+    p.heading || (regionName ? `Cities in ${regionName}` : "Nearby cities"),
+    {
+      regionName,
+      regionUrlPart: geo?.region?.slug ?? undefined,
+      categoryName: geo?.category?.title ?? undefined,
+    },
+  );
 
   return (
     <BlockAdvancedFrame block={block}>
@@ -792,6 +1030,8 @@ const GEO_BLOCK_RENDERERS: Record<string, (props: { block: Block }) => React.Rea
   geoContent: GeoContentRenderer,
   geoRegionNav: GeoRegionNavRenderer,
   geoListings: GeoListingsRenderer,
+  geoStateDirectory: GeoStateDirectoryRenderer,
+  geoCityDirectory: GeoCityDirectoryRenderer,
   geoFaq: GeoFaqRenderer,
   geoSidebar: GeoSidebarRenderer,
   geoRegionChips: GeoRegionChipsRenderer,
@@ -967,7 +1207,6 @@ export default function GeoCategoryTemplateRenderer({
   listings,
   cities,
   listingsSlot,
-  relatedLinks,
   viewport,
 }: {
   blocks: Block[];
@@ -978,7 +1217,6 @@ export default function GeoCategoryTemplateRenderer({
   listings?: GeoTemplateListing[];
   cities?: GeoCityLink[];
   listingsSlot?: React.ReactNode;
-  relatedLinks?: GeoInternalLink[];
   viewport?: "desktop" | "tablet" | "mobile";
 }) {
   const outerStyle: React.CSSProperties = {
@@ -1049,23 +1287,6 @@ export default function GeoCategoryTemplateRenderer({
           <div className={innerScoped.className || undefined}>
             {innerScoped.node}
             <RenderGeoBlocks blocks={blocks} />
-            {relatedLinks && relatedLinks.length > 0 && (
-              <section className="mt-8" aria-label="Related guides">
-                <h2 className="text-lg font-semibold text-zinc-900">Explore more</h2>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {relatedLinks.map((link) => (
-                    <li key={`${link.phrase}-${link.url}`}>
-                      <a
-                        href={link.url}
-                        className="inline-block rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-700 hover:border-zinc-300"
-                      >
-                        {link.phrase}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
           </div>
         </div>
       </SliderRegionProvider>

@@ -226,6 +226,89 @@ function GeoRegionNavEditor({ block, onChange }: EditorProps) {
 
 function GeoListingsEditor({ block, onChange }: EditorProps) {
   const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
+function GeoStateDirectoryEditor({ block, onChange }: EditorProps) {
+  const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+
+  return (
+    <div className="space-y-3">
+      <Tabs active={tab} onChange={setTab} />
+      {tab === "content" && (
+        <div className="space-y-3">
+          <p className="text-xs text-zinc-500">
+            Lists state pages alphabetically by state abbreviation, grouped into tabs.
+          </p>
+          <label className={labelCls}>
+            Heading
+            <input
+              type="text"
+              value={(p.heading as string) || ""}
+              onChange={(e) => set({ heading: e.target.value })}
+              placeholder="For local resources, choose a state page below:"
+              className={inputCls}
+            />
+          </label>
+          <label className={labelCls}>
+            Empty message
+            <textarea
+              value={(p.emptyMessage as string) || ""}
+              onChange={(e) => set({ emptyMessage: e.target.value })}
+              placeholder="Leave empty to hide this block when there are no states"
+              rows={2}
+              className={inputCls}
+            />
+          </label>
+        </div>
+      )}
+      {tab === "style" && <GeoStyleTab blockType={block.type} p={p} set={set} />}
+      {tab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
+function GeoCityDirectoryEditor({ block, onChange }: EditorProps) {
+  const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+
+  return (
+    <div className="space-y-3">
+      <Tabs active={tab} onChange={setTab} />
+      {tab === "content" && (
+        <div className="space-y-3">
+          <p className="text-xs text-zinc-500">
+            Lists the current state&apos;s city pages alphabetically in fixed letter groups.
+            The {"{{region}}"} token uses the current state name.
+          </p>
+          <label className={labelCls}>
+            Heading
+            <input
+              type="text"
+              value={(p.heading as string) || ""}
+              onChange={(e) => set({ heading: e.target.value })}
+              placeholder="For local resources, choose a city page in {{region}}:"
+              className={inputCls}
+            />
+          </label>
+          <label className={labelCls}>
+            Empty message
+            <textarea
+              value={(p.emptyMessage as string) || ""}
+              onChange={(e) => set({ emptyMessage: e.target.value })}
+              placeholder="Leave empty to hide this block when there are no city pages"
+              rows={2}
+              className={inputCls}
+            />
+          </label>
+        </div>
+      )}
+      {tab === "style" && <GeoStyleTab blockType={block.type} p={p} set={set} />}
+      {tab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
   const p = block.props as Record<string, unknown>;
   const set = createSetter(block, onChange);
 
@@ -470,6 +553,8 @@ const GEO_EDITOR_MAP: Record<string, (props: EditorProps) => React.ReactNode> = 
   geoFaq: GeoFaqEditor,
   geoSidebar: GeoSidebarEditor,
   geoRegionChips: GeoRegionChipsEditor,
+  geoStateDirectory: GeoStateDirectoryEditor,
+  geoCityDirectory: GeoCityDirectoryEditor,
   geoFilterBar: GeoFilterBarEditor,
 };
 

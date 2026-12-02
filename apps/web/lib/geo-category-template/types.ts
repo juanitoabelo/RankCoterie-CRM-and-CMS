@@ -147,6 +147,24 @@ export interface GeoListingsBlock extends BlockBase {
     heading?: string;
     limit: number;
     columnsDesktop: 1 | 2 | 3;
+export interface GeoStateDirectoryBlock extends BlockBase {
+  type: "geoStateDirectory";
+  props: GeoBlockVisibilityProps & {
+    heading?: string;
+    emptyMessage?: string;
+    style?: StyleBreakpoints;
+  };
+}
+
+export interface GeoCityDirectoryBlock extends BlockBase {
+  type: "geoCityDirectory";
+  props: GeoBlockVisibilityProps & {
+    heading?: string;
+    emptyMessage?: string;
+    style?: StyleBreakpoints;
+  };
+}
+
     showImage: boolean;
     showDescription: boolean;
     showCount?: boolean;
@@ -211,6 +229,8 @@ export type GeoCategoryTemplateBlock =
   | GeoFilterBarBlock
   | HeroBlock
   | TextBlock
+  | GeoStateDirectoryBlock
+  | GeoCityDirectoryBlock
   | ImageBlock
   | CtaBlock
   | FeaturesBlock
@@ -249,6 +269,8 @@ export const GEO_TEMPLATE_LEAF_BLOCK_TYPES: GeoCategoryTemplateBlockType[] = [
   "geoFilterBar",
   // Standard blocks
   "hero",
+  "geoStateDirectory",
+  "geoCityDirectory",
   "text",
   "image",
   "cta",
@@ -337,6 +359,26 @@ export function createGeoCategoryTemplateBlock(
           columnsDesktop: 3,
           showImage: true,
           showDescription: true,
+    case "geoStateDirectory":
+      return {
+        id: crypto.randomUUID(),
+        type: "geoStateDirectory",
+        props: {
+          showOn: "parent",
+          heading: "For local resources, choose a state page below:",
+        },
+      } as GeoStateDirectoryBlock;
+
+    case "geoCityDirectory":
+      return {
+        id: crypto.randomUUID(),
+        type: "geoCityDirectory",
+        props: {
+          showOn: "state",
+          heading: "For local resources, choose a city page in {{region}}:",
+        },
+      } as GeoCityDirectoryBlock;
+
         },
       } as GeoListingsBlock;
 

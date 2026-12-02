@@ -40,6 +40,8 @@ const GEO_BLOCKS: Array<{ type: string; icon: string; label: string }> = [
   { type: "geoHero", icon: "🏞", label: "Category Hero" },
   { type: "geoContent", icon: "📝", label: "Category Content" },
   { type: "geoRegionNav", icon: "🗺", label: "State Links" },
+  { type: "geoStateDirectory", icon: "🇺🇸", label: "State Directory" },
+  { type: "geoCityDirectory", icon: "🏙", label: "City Directory" },
   { type: "geoListings", icon: "🏛", label: "Listings" },
   { type: "geoFaq", icon: "❓", label: "Category FAQ" },
   { type: "geoSidebar", icon: "📋", label: "Sidebar" },

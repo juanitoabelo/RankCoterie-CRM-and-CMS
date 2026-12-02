@@ -55,6 +55,28 @@ export const GEO_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "link", label: "Region link", fields: [...BODY_TEXT, ...PADDING_FIELDS.slice(0, 2), { key: "gap", label: "Gap", kind: "number", min: 0, max: 64 }] },
     ],
   },
+  geoStateDirectory: {
+    blockType: "geoStateDirectory",
+    blockLabel: "State Directory",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "tab", label: "State group tab", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS(), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS.slice(0, 2)] },
+      { key: "tabPanel", label: "State list panel", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS(), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS] },
+      { key: "link", label: "State link", fields: BODY_TEXT },
+    ],
+  },
+  geoCityDirectory: {
+    blockType: "geoCityDirectory",
+    blockLabel: "City Directory",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "tab", label: "City group tab", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS(), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS.slice(0, 2)] },
+      { key: "tabPanel", label: "City list panel", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS(), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS] },
+      { key: "link", label: "City link", fields: BODY_TEXT },
+    ],
+  },
   geoListings: {
     blockType: "geoListings",
     blockLabel: "Listings",

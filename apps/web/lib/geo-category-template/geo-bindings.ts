@@ -148,6 +148,8 @@ const TARGETS_BY_BLOCK: Record<string, Record<string, { label: string; valueType
 };
 
 /** Bindable slide fields shared by the plain and content-slider blocks. */
+  geoStateDirectory: { heading: { label: "Heading", valueType: "text" } },
+  geoCityDirectory: { heading: { label: "Heading", valueType: "text" } },
 const SLIDER_ARRAY_TARGETS: Record<string, { label: string; valueType: GeoBindingValueType }> = {
   src: { label: "Image", valueType: "image" },
   alt: { label: "Alt text", valueType: "text" },

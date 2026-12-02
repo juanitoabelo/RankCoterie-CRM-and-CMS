@@ -84,6 +84,8 @@ const GEO_LABELS: Record<string, string> = {
   geoHero: "Category Hero",
   geoContent: "Category Content",
   geoRegionNav: "State Links",
+  geoStateDirectory: "State Directory",
+  geoCityDirectory: "City Directory",
   geoListings: "Listings",
   geoFaq: "Category FAQ",
   geoSidebar: "Sidebar",

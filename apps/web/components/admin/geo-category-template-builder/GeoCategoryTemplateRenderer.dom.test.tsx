@@ -109,26 +109,8 @@ describe("GeoHeroRenderer", () => {
   });
 });
 
-describe("related internal links", () => {
-  it("renders generated contextual links for template pages", () => {
-    const el = render({
-      blocks: [block("geoHero")],
-      geo: GEO,
-      relatedLinks: [
-        { phrase: "Texas programs", url: "/g/wilderness-therapy/Texas-TX/" },
-        { phrase: "Dallas programs", url: "/g/wilderness-therapy/Dallas-TX/" },
-      ],
-    });
-
-    const section = el.querySelector('section[aria-label="Related guides"]')!;
-    expect(section.textContent).toContain("Explore more");
-    expect(Array.from(section.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
-      "/g/wilderness-therapy/Texas-TX/",
-      "/g/wilderness-therapy/Dallas-TX/",
-    ]);
-  });
-
-  it("renders nothing when no related links are supplied", () => {
+describe("template-controlled content", () => {
+  it("does not append an Explore more section outside the configured blocks", () => {
     const el = render({ blocks: [block("geoHero")], geo: GEO });
     expect(el.textContent).not.toContain("Explore more");
   });
@@ -277,5 +259,152 @@ describe("GeoRegionNavRenderer", () => {
     const withoutMessage = render({ blocks: [block("geoRegionNav")], states: [] });
     expect(withoutMessage.textContent).not.toContain("No state links yet.");
     expect(withoutMessage.querySelector("h2")).toBeNull();
+  });
+});
+
+describe("GeoStateDirectoryRenderer", () => {
+  const states: GeoStateLink[] = [
+    { slug: "California-CA", state: "CA", stateFull: "California", url: "/g/test/California-CA/" },
+    { slug: "Alaska-AK", state: "AK", stateFull: "Alaska", url: "/g/test/Alaska-AK/" },
+    { slug: "Alabama-AL", state: "AL", stateFull: "Alabama", url: "/g/test/Alabama-AL/" },
+    { slug: "Arizona-AZ", state: "AZ", stateFull: "Arizona", url: "/g/test/Arizona-AZ/" },
+  ];
+
+  it("renders alphabetized state tabs and links within each group", () => {
+    const el = render({ blocks: [block("geoStateDirectory")], states });
+    const tabs = Array.from(el.querySelectorAll('[role="tab"]'));
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["AK-CA"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+
+    const links = Array.from(el.querySelectorAll('[role="tabpanel"] a'));
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Alaska (AK)",
+      "Alabama (AL)",
+      "Arizona (AZ)",
+      "California (CA)",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/g/test/Alaska-AK/",
+      "/g/test/Alabama-AL/",
+      "/g/test/Arizona-AZ/",
+      "/g/test/California-CA/",
+    ]);
+  });
+
+  it("shows a configured empty message when there are no state pages", () => {
+    const el = render({
+      blocks: [block("geoStateDirectory", { emptyMessage: "No local state pages yet." })],
+      states: [],
+    });
+    expect(el.textContent).toContain("No local state pages yet.");
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
+  });
+});
+
+describe("GeoCityDirectoryRenderer", () => {
+  const cities: GeoCityLink[] = [
+    { slug: "Cordova-AK", name: "Cordova", url: "/g/test/Cordova-AK/" },
+    { slug: "Anchorage-AK", name: "Anchorage", url: "/g/test/Anchorage-AK/" },
+    { slug: "Bethel-AK", name: "Bethel", url: "/g/test/Bethel-AK/" },
+    { slug: "Dillingham-AK", name: "Dillingham", url: "/g/test/Dillingham-AK/" },
+    { slug: "Fairbanks-AK", name: "Fairbanks", url: "/g/test/Fairbanks-AK/" },
+  ];
+
+  it("renders a state-specific heading and alphabetical fixed city groups", () => {
+    const alaskaGeo = {
+      ...GEO,
+      region: { ...GEO.region!, state: "AK", stateFull: "Alaska", displayName: "Alaska" },
+    };
+    const el = render({
+      blocks: [block("geoCityDirectory")],
+      geo: alaskaGeo,
+      cities: cities.map((city) => ({ ...city, name: city.name.replace(/, [A-Z]{2}$/, "") })),
+    });
+    expect(el.querySelector("h2")?.textContent).toBe(
+      "For local resources, choose a city page in Alaska:",
+    );
+    const tabs = Array.from(el.querySelectorAll('[role="tab"]'));
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["A - C", "D - H", "I - M", "N - R", "S - Z"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+
+    const links = Array.from(el.querySelectorAll('[role="tabpanel"] a'));
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Anchorage, AK",
+      "Bethel, AK",
+      "Cordova, AK",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/g/test/Anchorage-AK/",
+      "/g/test/Bethel-AK/",
+      "/g/test/Cordova-AK/",
+    ]);
+
+    act(() => (tabs[1] as HTMLButtonElement).click());
+    expect(el.querySelector('[role="tabpanel"] a')?.textContent).toBe("Dillingham, AK");
+  });
+
+  it("shows a configured empty message when the state has no city pages", () => {
+    const el = render({
+      blocks: [block("geoCityDirectory", { emptyMessage: "No city pages yet." })],
+      geo: GEO,
+      cities: [],
+    });
+    expect(el.querySelector("h2")?.textContent).toContain("Texas");
+    expect(el.textContent).toContain("No city pages yet.");
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
+  });
+});
+
+describe("geo block page visibility", () => {
+  it("hides blocks outside their configured page kind", () => {
+    const statePage = render({ blocks: [block("geoHero", { showOn: "city" })], geo: GEO });
+    expect(statePage.querySelector("h1")).toBeNull();
+
+    const cityPage = render({
+      blocks: [block("geoHero", { showOn: "city" })],
+      geo: { ...GEO, pageKind: "city" },
+    });
+    expect(cityPage.querySelector("h1")?.textContent).toContain("Texas");
+  });
+
+  it("respects the showOn setting on the state directory block", () => {
+    const parentPage = render({
+      blocks: [block("geoStateDirectory", { showOn: "parent" })],
+      geo: { category: GEO.category, pageKind: "parent" },
+      states: [{ slug: "Texas-TX", state: "TX", stateFull: "Texas", url: "/g/x/Texas-TX/" }],
+    });
+    expect(parentPage.querySelector('[role="tablist"]')).not.toBeNull();
+
+    const statePage = render({
+      blocks: [block("geoStateDirectory", { showOn: "parent" })],
+      geo: GEO,
+      states: [{ slug: "Texas-TX", state: "TX", stateFull: "Texas", url: "/g/x/Texas-TX/" }],
+    });
+    expect(statePage.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("respects the showOn setting on the city directory block", () => {
+    const statePage = render({
+      blocks: [block("geoCityDirectory", { showOn: "state" })],
+      geo: GEO,
+      cities: CITIES,
+    });
+    expect(statePage.querySelector('[role="tablist"]')).not.toBeNull();
+
+    const parentPage = render({
+      blocks: [block("geoCityDirectory", { showOn: "state" })],
+      geo: { category: GEO.category, pageKind: "parent" },
+      cities: CITIES,
+    });
+    expect(parentPage.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("hides the sidebar when visible is false", () => {
+    const el = render({
+      blocks: [block("geoSidebar", { visible: false })],
+      geo: GEO,
+      states: [{ slug: "Texas-TX", state: "TX", stateFull: "Texas", url: "/g/x/Texas-TX/" }],
+    });
+    expect(el.textContent).not.toContain("Programs by state");
   });
 });

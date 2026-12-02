@@ -146,10 +146,6 @@ export default async function RegionPagePaginated({ params }: Props) {
     customSchema,
   });
 
-  function relatedLinks(listings: Array<{ title: string; slug: string }>) {
-    return buildGeoInternalLinks({ ...internalLinkInput, listings }).slice(0, 8);
-  }
-
   const templateView = await resolveRegionTemplateView({
     repo,
     cat,
@@ -162,10 +158,6 @@ export default async function RegionPagePaginated({ params }: Props) {
   });
 
   if (templateView) {
-    const contextualLinks = relatedLinks(
-      templateView.listings.map((listing) => ({ title: listing.title, slug: listing.slug })),
-    );
-
     return (
       <div>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
@@ -186,15 +178,12 @@ export default async function RegionPagePaginated({ params }: Props) {
               page={resolvedPage}
             />
           }
-          relatedLinks={contextualLinks}
         />
       </div>
     );
   }
 
   const containerStyle = await resolveGeoCategoryContainerStyle(cat.id);
-  const legacyLinks = relatedLinks([]);
-
   return (
     <div style={containerStyle}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
@@ -213,24 +202,6 @@ export default async function RegionPagePaginated({ params }: Props) {
         </Link>{" "}
         / <span className="text-zinc-700">page {resolvedPage}</span>
       </p>
-
-      {legacyLinks.length > 0 && (
-        <section className="mt-8" aria-label="Related guides">
-          <h2 className="text-lg font-semibold text-zinc-900">Explore more</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {legacyLinks.map((link) => (
-              <li key={`${link.phrase}-${link.url}`}>
-                <a
-                  href={link.url}
-                  className="inline-block rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-700 hover:border-zinc-300"
-                >
-                  {link.phrase}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <RegionListings
         categorySlug={cat.slug}

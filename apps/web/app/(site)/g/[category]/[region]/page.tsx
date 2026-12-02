@@ -167,20 +167,6 @@ export default async function RegionPage({ params, searchParams }: Props) {
     customSchema,
   });
 
-  function relatedLinks(listings: Array<{ title: string; slug: string }>): GeoInternalLink[] {
-    return buildGeoInternalLinks({
-      ...internalLinkInput,
-      siblingRegions:
-        isStatePage
-          ? cities.map((candidate) => ({
-              name: regionDisplayName(candidate),
-              slug: candidate.slug,
-            }))
-          : internalLinkInput.siblingRegions,
-      listings,
-    }).slice(0, 8);
-  }
-
   /* Custom single page template (same resolution as the parent page):
      per-category assignment → default template → null (legacy layout below).
      The geoListings block renders the page's full listings UI (cities chips,
@@ -202,10 +188,6 @@ export default async function RegionPage({ params, searchParams }: Props) {
     // they render once (in their template position) instead of twice.
     const templateHasChips = hasBlockOfType(templateView.blocks, "geoRegionChips");
     const templateHasFilter = hasBlockOfType(templateView.blocks, "geoFilterBar");
-    const contextualLinks = relatedLinks(
-      templateView.listings.map((listing) => ({ title: listing.title, slug: listing.slug })),
-    );
-
     return (
       <div>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
@@ -264,7 +246,6 @@ export default async function RegionPage({ params, searchParams }: Props) {
               />
             </>
           }
-          relatedLinks={contextualLinks}
         />
       </div>
     );
@@ -273,8 +254,6 @@ export default async function RegionPage({ params, searchParams }: Props) {
   // Legacy layout (no template / empty blocks): still honor the category's
   // container width so the page never renders edge-to-edge.
   const containerStyle = await resolveGeoCategoryContainerStyle(cat.id);
-  const legacyLinks = relatedLinks([]);
-
   return (
     <div style={containerStyle}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: autoJsonLd }} />
@@ -353,24 +332,6 @@ export default async function RegionPage({ params, searchParams }: Props) {
             ))}
           </ul>
         </div>
-      )}
-
-      {legacyLinks.length > 0 && (
-        <section className="mt-8" aria-label="Related guides">
-          <h2 className="text-lg font-semibold text-zinc-900">Explore more</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {legacyLinks.map((link) => (
-              <li key={`${link.phrase}-${link.url}`}>
-                <a
-                  href={link.url}
-                  className="inline-block rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-700 hover:border-zinc-300"
-                >
-                  {link.phrase}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
 
       <RegionFilterBar
