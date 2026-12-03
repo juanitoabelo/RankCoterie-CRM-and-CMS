@@ -113,6 +113,7 @@ describe("template-controlled content", () => {
   it("does not append an Explore more section outside the configured blocks", () => {
     const el = render({ blocks: [block("geoHero")], geo: GEO });
     expect(el.textContent).not.toContain("Explore more");
+    expect(el.querySelector('section[aria-label="Related guides"]')).toBeNull();
   });
 });
 
@@ -147,6 +148,25 @@ describe("GeoRegionChipsRenderer", () => {
     });
     expect(hidden.textContent).not.toContain("Cities in Texas");
     expect(hidden.querySelectorAll("a")).toHaveLength(2);
+  });
+
+  it("renders region tokens in a custom heading for state and city pages", () => {
+    const statePage = render({
+      blocks: [block("geoRegionChips", { heading: "Cities in {{region}}" })],
+      geo: GEO,
+      cities: CITIES,
+    });
+    expect(statePage.querySelector("h2")?.textContent).toBe("Cities in Texas");
+
+    const cityPage = render({
+      blocks: [block("geoRegionChips", { heading: "Cities in {{region}}", showOn: "all" })],
+      geo: {
+        ...GEO,
+        region: { ...GEO.region!, city: "Austin", displayName: "Austin, TX" },
+      },
+      cities: CITIES,
+    });
+    expect(cityPage.querySelector("h2")?.textContent).toBe("Cities in Austin, TX");
   });
 
   it("renders nothing without city links", () => {

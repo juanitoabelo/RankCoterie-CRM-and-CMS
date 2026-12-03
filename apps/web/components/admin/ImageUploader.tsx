@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import MediaLibraryPicker from "@/components/admin/page-builder/MediaLibraryPicker";
+import { extractAssetId } from "@/lib/admin/geo-category-import";
 
 export default function ImageUploader({
   name,
@@ -33,7 +34,7 @@ export default function ImageUploader({
       const res = await fetch("/api/uploads", { method: "POST", body: formData });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !json.url) throw new Error(json.error ?? "Upload failed.");
-      const id = json.url.replace(/^\/api\/assets\//, "");
+      const id = extractAssetId(json.url);
       setPreviewUrl(json.url);
       setAssetId(id);
       onUpload?.(id, json.url);
@@ -47,7 +48,7 @@ export default function ImageUploader({
   function handleMediaChange(url: string) {
     let nextAssetId = "";
     if (url) {
-      nextAssetId = url.replace(/^\/api\/assets\//, "");
+      nextAssetId = extractAssetId(url);
       setPreviewUrl(url);
       setAssetId(nextAssetId);
     } else {

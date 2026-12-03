@@ -40,23 +40,56 @@ export type RegionFaqItem = GeoFaqItem;
  * resolution as resolveContent, token-rendered per region. The FAQPage
  * JSON-LD on the base region page mirrors exactly this list.
  */
-export function resolveRegionFaqs(
-  contents: CategoryRegionContent[],
-  reg: Pick<CatalogRegion, "id" | "city" | "state" | "areaPart">,
+function hasFaqItems(faq: CategoryRegionContent["faq"] | undefined): faq is Array<{ q: string; a: string }> {
+  return Array.isArray(faq) && faq.some((item) => item?.q?.trim() && item?.a?.trim());
+}
+
+function renderFaqItems(
+  faq: Array<{ q: string; a: string }> | undefined,
   ctx: RegionContext,
 ): RegionFaqItem[] {
-  const stateContents = contents.filter((c) => c.state === reg.state);
-  const matchedFaqRow =
-    stateContents.find((c) => c.regionId === reg.id) ??
-    (reg.city === null
-      ? stateContents.find((c) => c.areaPart === "ALL")
-      : stateContents.find((c) => c.areaPart === reg.areaPart));
-  return (matchedFaqRow?.faq ?? [])
+  return (faq ?? [])
     .map((f) => ({
       q: renderLocalizedContent(f.q, ctx),
       a: renderLocalizedContent(f.a, ctx),
     }))
     .filter((f) => f.q.trim() && f.a.trim());
+}
+
+export function resolveRegionFaqs(
+  contents: CategoryRegionContent[],
+  reg: Pick<CatalogRegion, "id" | "city" | "state" | "areaPart">,
+  ctx: RegionContext,
+  canonicalFaq: Array<{ q: string; a: string }> = [],
+): RegionFaqItem[] {
+  const stateContents = contents.filter((c) => c.state === reg.state);
+  const exact = stateContents.find((c) => c.regionId === reg.id);
+  const stateAll = stateContents.find((c) => c.areaPart === "ALL");
+  const areaRow = reg.city === null ? undefined : stateContents.find((c) => c.areaPart === reg.areaPart);
+
+  const chosen = reg.city === null
+    ? [exact, stateAll, { faq: canonicalFaq }].find((row) => hasFaqItems(row?.faq))
+    : [exact, areaRow, stateAll, { faq: canonicalFaq }].find((row) => hasFaqItems(row?.faq));
+
+  return renderFaqItems(chosen?.faq, ctx);
+}
+
+export function resolveCanonicalGeoFaqs(
+  contents: CategoryRegionContent[],
+  canonicalFaq: Array<{ q: string; a: string }> = [],
+  ctx: RegionContext = {},
+): RegionFaqItem[] {
+  if (hasFaqItems(canonicalFaq)) return renderFaqItems(canonicalFaq, ctx);
+  const explicitAll = contents.filter((row) => row.state === "ALL" && hasFaqItems(row.faq));
+  const source = explicitAll.length > 0 ? explicitAll : contents.filter((row) => hasFaqItems(row.faq));
+  const seen = new Set<string>();
+  return source
+    .flatMap((row) => renderFaqItems(row.faq, ctx))
+    .filter((item) => {
+      if (seen.has(item.q)) return false;
+      seen.add(item.q);
+      return true;
+    });
 }
 
 export interface RegionTemplateView {
@@ -154,12 +187,15 @@ export async function resolveRegionTemplateView({
       // Hero description carries the region's resolved intro + description
       // (the legacy region layout showed both right under the breadcrumb).
       description: [introHtml, descHtml].filter(Boolean).join(""),
+      resolvedIntro: introHtml,
+      resolvedDescription: descHtml,
       stateInit: renderLocalizedContent(cat.stateInit, ctx),
       cityInit: renderLocalizedContent(cat.cityInit, ctx),
       metaDesc: cat.metaDesc,
       seoTitle: cat.seoTitle,
       focusKeyphrase: cat.focusKeyphrase,
     },
+    pageKind: reg.city === null ? "state" : "city",
     region: {
       slug: reg.slug,
       state: reg.state,

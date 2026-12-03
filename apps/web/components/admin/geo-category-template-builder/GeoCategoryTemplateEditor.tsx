@@ -117,7 +117,9 @@ function GeoHeroEditor({ block, onChange }: EditorProps) {
             <input type="text" value={(p.heading as string) || ""} onChange={(e) => set({ heading: e.target.value })} placeholder="Category title" className={inputCls} />
           </label>
           <div>
-            <span className="text-xs font-medium text-zinc-700">Subheading (bind to description)</span>
+            <span className="text-xs font-medium text-zinc-700">
+              Subheading — leave empty so the override-aware intro + description renders once in the hero
+            </span>
             <RichTextEditor
               value={(p.subheading as string) || ""}
               onChange={(html) => set({ subheading: html })}
@@ -156,7 +158,9 @@ function GeoContentEditor({ block, onChange }: EditorProps) {
             </label>
           )}
           <div>
-            <span className="text-xs font-medium text-zinc-700">Content (bind to state intro / description)</span>
+            <span className="text-xs font-medium text-zinc-700">
+              Static content — use for category-level boilerplate only. Bind to “Resolved intro” for per-state/city copy.
+            </span>
             <RichTextEditor
               value={(p.content as string) || ""}
               onChange={(html) => set({ content: html })}
@@ -222,10 +226,6 @@ function GeoRegionNavEditor({ block, onChange }: EditorProps) {
   );
 }
 
-/* ── Geo Listings Editor ──────────────────────────────────────────────── */
-
-function GeoListingsEditor({ block, onChange }: EditorProps) {
-  const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
 function GeoStateDirectoryEditor({ block, onChange }: EditorProps) {
   const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
   const p = block.props as Record<string, unknown>;
@@ -309,6 +309,10 @@ function GeoCityDirectoryEditor({ block, onChange }: EditorProps) {
   );
 }
 
+/* ── Geo Listings Editor ──────────────────────────────────────────────── */
+
+function GeoListingsEditor({ block, onChange }: EditorProps) {
+  const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
   const p = block.props as Record<string, unknown>;
   const set = createSetter(block, onChange);
 
@@ -508,7 +512,7 @@ function GeoRegionChipsEditor({ block, onChange }: EditorProps) {
                 type="text"
                 value={(p.heading as string) || ""}
                 onChange={(e) => set({ heading: e.target.value })}
-                placeholder="Cities in {region} (auto)"
+                placeholder="Cities in {{region}} (auto)"
                 className={inputCls}
               />
             </label>
@@ -549,12 +553,12 @@ const GEO_EDITOR_MAP: Record<string, (props: EditorProps) => React.ReactNode> = 
   geoHero: GeoHeroEditor,
   geoContent: GeoContentEditor,
   geoRegionNav: GeoRegionNavEditor,
+  geoStateDirectory: GeoStateDirectoryEditor,
+  geoCityDirectory: GeoCityDirectoryEditor,
   geoListings: GeoListingsEditor,
   geoFaq: GeoFaqEditor,
   geoSidebar: GeoSidebarEditor,
   geoRegionChips: GeoRegionChipsEditor,
-  geoStateDirectory: GeoStateDirectoryEditor,
-  geoCityDirectory: GeoCityDirectoryEditor,
   geoFilterBar: GeoFilterBarEditor,
 };
 
@@ -570,6 +574,7 @@ export default function GeoCategoryTemplateEditor({
 }: EditorProps) {
   const blockType = block.type;
   const SpecificEditor = GEO_EDITOR_MAP[blockType];
+  const hasSpecificEditor = Object.prototype.hasOwnProperty.call(GEO_EDITOR_MAP, blockType);
 
   return (
     <div className="rounded-lg border border-zinc-200 bg-white">
@@ -598,6 +603,34 @@ export default function GeoCategoryTemplateEditor({
               props={block.props as Record<string, unknown>}
               onChange={(props) => onChange(props as GeoCategoryTemplateBlock["props"])}
             />
+          </div>
+        )}
+        {hasSpecificEditor && (
+          <div className="mb-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+            <label className={labelCls}>
+              Show this block on
+              <select
+                value={((block.props as unknown as Record<string, unknown>).showOn as string) || "all"}
+                onChange={(e) => onChange({ ...block.props, showOn: e.target.value } as GeoCategoryTemplateBlock["props"])}
+                className={inputCls}
+              >
+                <option value="all">All pages</option>
+                <option value="parent">Main GeoCategory page only</option>
+                <option value="state">State pages only</option>
+                <option value="city">City pages only</option>
+              </select>
+            </label>
+            {blockType === "geoSidebar" && (
+              <label className="mt-2 flex items-center gap-2 text-xs text-zinc-700">
+                <input
+                  type="checkbox"
+                  className={checkboxCls}
+                  checked={(block.props as unknown as Record<string, unknown>).visible !== false}
+                  onChange={(e) => onChange({ ...block.props, visible: e.target.checked } as GeoCategoryTemplateBlock["props"])}
+                />
+                Show sidebar (turn off to hide on every page)
+              </label>
+            )}
           </div>
         )}
         {SpecificEditor ? (

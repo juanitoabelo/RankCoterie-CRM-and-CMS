@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { createGeoCategory, type ActionResult } from "../actions";
 import {
   generateAlternateIntroWithAi,
+  generateCanonicalGeoCategoryFaqWithAi,
   generateCityAlternateIntroWithAi,
+  generateGeoCategoryParentContentWithAi,
 } from "../ai-actions";
 import RichTextarea from "@/components/admin/RichTextarea";
 import ImageUploader from "@/components/admin/ImageUploader";
 import SeoFields, { DEFAULT_SEO_DATA, type SeoData } from "@/components/admin/SeoFields";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
 import GeoCategoryTokenHelp from "@/components/admin/geo-category/GeoCategoryTokenHelp";
+import FaqEditor, { type GeoFaqItemInput } from "@/components/admin/geo-category/FaqEditor";
 import {
   countWordsFromHtml,
   DEFAULT_ALT_INTRO_MIN_WORDS,
@@ -46,6 +49,7 @@ interface AltRow {
   state: string;
   area: string;
   content: string;
+  faq: GeoFaqItemInput[];
   revision: number;
   wordCount?: number;
 }
@@ -55,11 +59,13 @@ interface CityAltRow {
   state: string;
   regionId: string;
   content: string;
+  faq: GeoFaqItemInput[];
   revision: number;
   wordCount?: number;
 }
 
 const AREA_OPTIONS: { value: string; label: string }[] = [
+  { value: "ALL", label: "All — state page (and parent FAQ)" },
   { value: "NORTHERN", label: "Northern" },
   { value: "SOUTHERN", label: "Southern" },
   { value: "EASTERN", label: "Eastern" },
@@ -136,21 +142,28 @@ export default function NewGeoCategoryForm({
   const [isPending, startTransition] = useTransition();
   const [aiPending, setAiPending] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [parentAiPending, setParentAiPending] = useState(false);
+  const [parentAiError, setParentAiError] = useState<string | null>(null);
+  const [competitorResearchNotes, setCompetitorResearchNotes] = useState("");
   const [parentContent, setParentContent] = useState("");
   const [stateInit, setStateInit] = useState("");
   const [stateDesc, setStateDesc] = useState("");
   const [cityInit, setCityInit] = useState("");
   const [cityDesc, setCityDesc] = useState("");
+  const [canonicalFaq, setCanonicalFaq] = useState<GeoFaqItemInput[]>([]);
+  const [canonicalFaqAiPending, setCanonicalFaqAiPending] = useState(false);
+  const [canonicalFaqAiError, setCanonicalFaqAiError] = useState<string | null>(null);
   const [altRows, setAltRows] = useState<AltRow[]>([
-    { id: 0, state: "", area: "", content: "", revision: 0, wordCount: 0 },
+    { id: 0, state: "", area: "", content: "", faq: [], revision: 0, wordCount: 0 },
   ]);
   const nextRowId = useRef(1);
   const [cityAltRows, setCityAltRows] = useState<CityAltRow[]>([
-    { id: 0, state: "", regionId: "", content: "", revision: 0, wordCount: 0 },
+    { id: 0, state: "", regionId: "", content: "", faq: [], revision: 0, wordCount: 0 },
   ]);
   const nextCityRowId = useRef(1);
   const [cityAiPending, setCityAiPending] = useState(false);
   const [cityAiError, setCityAiError] = useState<string | null>(null);
+  const [categoryTitle, setCategoryTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [seoData, setSeoData] = useState<SeoData>(DEFAULT_SEO_DATA);
 
@@ -175,7 +188,7 @@ export default function NewGeoCategoryForm({
   function addAltRow() {
     setAltRows((rows) => [
       ...rows,
-      { id: nextRowId.current, state: "", area: "", content: "", revision: 0, wordCount: 0 },
+      { id: nextRowId.current, state: "", area: "", content: "", faq: [], revision: 0, wordCount: 0 },
     ]);
     nextRowId.current += 1;
   }
@@ -196,6 +209,58 @@ export default function NewGeoCategoryForm({
       cityRegions.map((r) => [r.state, { state: r.state, stateFull: r.stateFull }] as const),
     ).values(),
   ).sort((a, b) => a.stateFull.localeCompare(b.stateFull));
+
+  function generateParentContentWithAi() {
+    if (!categoryTitle.trim()) {
+      setParentAiError("Enter the GeoCategory title before generating parent content.");
+      return;
+    }
+    setParentAiError(null);
+    setParentAiPending(true);
+    startTransition(async () => {
+      try {
+        const result = await generateGeoCategoryParentContentWithAi({
+          categoryTitle,
+          parentContentHtml: parentContent,
+          competitorResearchNotes,
+        });
+        if (!result.ok) {
+          setParentAiError(result.error);
+          return;
+        }
+        setParentContent(result.html);
+      } catch (error) {
+        setParentAiError(error instanceof Error ? error.message : "AI parent content generation failed.");
+      } finally {
+        setParentAiPending(false);
+      }
+    });
+  }
+
+  function generateCanonicalFaqWithAi() {
+    if (!hasAltIntroSource) return;
+    setCanonicalFaqAiError(null);
+    setCanonicalFaqAiPending(true);
+    startTransition(async () => {
+      try {
+        const result = await generateCanonicalGeoCategoryFaqWithAi({
+          categoryTitle: String((document.querySelector('input[name="title"]') as HTMLInputElement | null)?.value ?? "").trim(),
+          parentContentHtml: parentContent,
+          stateIntroHtml: stateInit,
+          stateStaticHtml: stateDesc,
+          cityIntroHtml: cityInit,
+          cityStaticHtml: cityDesc,
+        });
+        if (!result.ok) {
+          setCanonicalFaqAiError(result.error);
+          return;
+        }
+        setCanonicalFaq(result.faq);
+      } finally {
+        setCanonicalFaqAiPending(false);
+      }
+    });
+  }
 
   function generateAltIntro(id: number) {
     const row = altRows.find((r) => r.id === id);
@@ -254,7 +319,7 @@ export default function NewGeoCategoryForm({
   function addCityAltRow() {
     setCityAltRows((rows) => [
       ...rows,
-      { id: nextCityRowId.current, state: "", regionId: "", content: "", revision: 0, wordCount: 0 },
+      { id: nextCityRowId.current, state: "", regionId: "", content: "", faq: [], revision: 0, wordCount: 0 },
     ]);
     nextCityRowId.current += 1;
   }
@@ -345,7 +410,14 @@ export default function NewGeoCategoryForm({
           <label className="block text-sm font-medium text-zinc-800">
             New GeoCategory Title/URL <span className="text-xs text-zinc-400">(use dashes between words)</span>
           </label>
-          <input name="title" required placeholder="e.g. Therapeutic Services for Young Adults" className={inputCls} />
+          <input
+            name="title"
+            required
+            placeholder="e.g. Therapeutic Services for Young Adults"
+            value={categoryTitle}
+            onChange={(event) => setCategoryTitle(event.target.value)}
+            className={inputCls}
+          />
           <label className="mt-3 block text-sm font-medium text-zinc-800">
             Slug <span className="text-xs text-zinc-400">(lowercase, hyphens)</span>
           </label>
@@ -362,7 +434,42 @@ export default function NewGeoCategoryForm({
 
         {/* Parent Page Content */}
         <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-900">Category Parent Page</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-zinc-900">Category Parent Page</h2>
+            <button
+              type="button"
+              onClick={generateParentContentWithAi}
+              disabled={!categoryTitle.trim() || parentAiPending}
+              className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-zinc-400"
+            >
+              {parentAiPending ? "Generating parent content..." : "Generate unique with AI"}
+            </button>
+          </div>
+          <p className="text-xs text-zinc-500">
+            The title is the required starting point; generation can happen before you save the GeoCategory. AI also
+            checks existing GeoCategory pages, uses your Business Brand Voice, and may use relevant tracked competitor
+            ranking keywords as topic signals.
+          </p>
+          {parentAiError && <p className="text-xs text-red-600">{parentAiError}</p>}
+          <details className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-zinc-700">
+              Optional competitor topic research
+            </summary>
+            <label className="mt-3 block text-xs text-zinc-600">
+              Add research themes or questions worth covering—not competitor page copy.
+              <textarea
+                value={competitorResearchNotes}
+                onChange={(event) => setCompetitorResearchNotes(event.target.value)}
+                maxLength={6000}
+                rows={4}
+                placeholder="For example: common questions, service comparisons, or useful subtopics competitors address."
+                className={`${inputCls} resize-y`}
+              />
+            </label>
+            <p className="mt-1 text-[11px] text-zinc-500">
+              These notes guide topic coverage only and are not saved with the GeoCategory.
+            </p>
+          </details>
           <RichTextarea
             name="description"
             label="Category Parent Content"
@@ -376,6 +483,28 @@ export default function NewGeoCategoryForm({
             label="Parent Image"
             hint="Suggested size: 1600 × 900 px (16:9)"
           />
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-zinc-900">Canonical GeoCategory FAQ</p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  This FAQ set applies across this GeoCategory. State/city FAQ rows below are optional overrides; leave an override empty to inherit this canonical FAQ.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={generateCanonicalFaqWithAi}
+                disabled={!hasAltIntroSource || canonicalFaqAiPending}
+                className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-zinc-400"
+              >
+                {canonicalFaqAiPending ? "Generating FAQ..." : "Generate canonical FAQ with AI"}
+              </button>
+            </div>
+            {canonicalFaqAiError && <p className="mt-2 text-xs text-red-600">{canonicalFaqAiError}</p>}
+            <div className="mt-3">
+              <FaqEditor prefix="canonicalFaq" items={canonicalFaq} onChange={setCanonicalFaq} />
+            </div>
+          </div>
         </div>
 
         {/* State Page */}
@@ -446,11 +575,12 @@ export default function NewGeoCategoryForm({
             </button>
           </div>
           <p className="text-xs text-zinc-500">
-            Alternate intros override the City Page intro for city pages of a specific state and geographical area.
-            &quot;Generate unique with AI&quot; rewrites the Parent, State and City content into fresh local copy focused
-            on the selected state and area. &quot;Generate from parent content&quot; is the deterministic fallback. Both
-            keep tokens intact and enforce at least {altIntroMinWords} words with unique copy for every state/area;
-            Google has no fixed word minimum.
+            Choose <strong>All — state page</strong> for the State Page intro and its FAQ. Choose a geographical area to
+            override the intro for every city in that state tagged with that area; a per-city intro below wins over it.
+            AI generation uses the parent content as context and applies the saved Business Brand Voice. It only uses
+            location-specific details supported by the supplied content; add verified local facts when you want a
+            genuinely local intro. The {altIntroMinWords}-word threshold is an internal editing target, not an SEO
+            requirement or guarantee of indexing. Add FAQ questions on a row to show them in the <strong>Category FAQ</strong> block.
           </p>
           {aiError && <p className="text-xs text-red-600">{aiError}</p>}
           <input type="hidden" name="altCount" value={altRows.length} />
@@ -551,6 +681,11 @@ export default function NewGeoCategoryForm({
                 onChange={(html) => updateAltRow(row.id, { content: html, wordCount: countWordsFromHtml(html) })}
                 hint={<GeoCategoryTokenHelp summary="Alternate intro tokens" />}
               />
+              <FaqEditor
+                prefix={`altFaq_${index}`}
+                items={row.faq}
+                onChange={(faq) => updateAltRow(row.id, { faq })}
+              />
               </IntroRowAccordion>
             );
           })}
@@ -572,9 +707,10 @@ export default function NewGeoCategoryForm({
             </button>
           </div>
           <p className="text-xs text-zinc-500">
-            A per-city intro overrides the state/area intro for one exact city page. Each city must have unique copy of
-            at least {altIntroMinWords} words; tokens stay intact and duplicates are rejected. This is the recommended
-            way to make every city page distinct for indexing.
+            A per-city intro overrides the state/area intro for one exact city page. AI generation follows the saved
+            Business Brand Voice and uses only local details supported by the supplied content. The {altIntroMinWords}-word
+            threshold is an internal editing target, not a guarantee of uniqueness or indexing. FAQ questions added here
+            appear only on this city page.
           </p>
           {cityAiError && <p className="text-xs text-red-600">{cityAiError}</p>}
           <input type="hidden" name="cityAltCount" value={cityAltRows.length} />
@@ -671,6 +807,11 @@ export default function NewGeoCategoryForm({
                   value={row.content}
                   onChange={(html) => updateCityAltRow(row.id, { content: html, wordCount: countWordsFromHtml(html) })}
                   hint={<GeoCategoryTokenHelp summary="Per-city intro tokens" />}
+                />
+                <FaqEditor
+                  prefix={`cityFaq_${index}`}
+                  items={row.faq}
+                  onChange={(faq) => updateCityAltRow(row.id, { faq })}
                 />
               </IntroRowAccordion>
             );

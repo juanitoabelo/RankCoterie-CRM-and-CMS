@@ -174,3 +174,43 @@ export async function saveTracking(formData: FormData): Promise<ActionResult> {
 export async function saveTrackingForm(formData: FormData): Promise<void> {
   await saveTracking(formData);
 }
+
+export async function saveBrandVoice(formData: FormData): Promise<ActionResult> {
+  const actor = await requireSection("myCompany");
+  const str = (k: string) => String(formData.get(k) ?? "").trim() || null;
+  const brandVoice = {
+    mission: str("mission"),
+    valueProposition: str("valueProposition"),
+    audience: str("audience"),
+    tone: str("tone"),
+    writingStyle: str("writingStyle"),
+    differentiators: str("differentiators"),
+    dos: str("dos"),
+    donts: str("donts"),
+    samplePhrases: str("samplePhrases"),
+  };
+
+  try {
+    await prisma.company.upsert({
+      where: { tenantId: TENANT_ID },
+      update: { brandVoice },
+      create: { tenantId: TENANT_ID, name: "Company", brandVoice },
+    });
+    await logAudit({
+      action: "COMPANY_BRAND_VOICE_UPDATE",
+      entity: "Company",
+      entityId: TENANT_ID,
+      actorId: actor.id,
+    });
+    clearApplicationCaches();
+    revalidateAllGeoPages();
+    revalidatePath("/admin/my-company");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to save brand voice." };
+  }
+}
+
+export async function saveBrandVoiceForm(formData: FormData): Promise<void> {
+  await saveBrandVoice(formData);
+}

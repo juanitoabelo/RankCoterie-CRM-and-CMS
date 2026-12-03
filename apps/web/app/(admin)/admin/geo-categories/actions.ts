@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
 import { getAltIntroMinWords } from "@/lib/admin/general-settings";
+import { extractAssetId } from "@/lib/admin/geo-category-import";
 import { revalidateGeoCategoryPages } from "@/lib/seo/geoRevalidation";
 import {
   validateAllAlternateIntroRows,
@@ -88,11 +89,11 @@ export async function getGeoCategory(id: string) {
       },
       regionContent: {
         orderBy: [{ state: "asc" }, { areaPart: "asc" }],
-        select: { state: true, areaPart: true, customText: true },
+        select: { state: true, areaPart: true, customText: true, faq: true },
       },
       cityIntros: {
         orderBy: { regionId: "asc" },
-        select: { regionId: true, customText: true },
+        select: { regionId: true, customText: true, faq: true },
       },
       contentSections: { select: { id: true } },
     },
@@ -116,10 +117,71 @@ export async function getGeoCategoryOptions() {
   return { categories, regions };
 }
 
-const AREA_PARTS = ["NORTHERN", "SOUTHERN", "EASTERN", "WESTERN", "CENTRAL"] as const;
+const AREA_PARTS = ["ALL", "NORTHERN", "SOUTHERN", "EASTERN", "WESTERN", "CENTRAL"] as const;
 
-type AltRow = { state: string; areaPart: (typeof AREA_PARTS)[number]; customText: string };
-type CityAltRow = { regionId: string; customText: string };
+type FaqRow = { q: string; a: string };
+type AltRow = { state: string; areaPart: (typeof AREA_PARTS)[number]; customText: string; faq: FaqRow[] };
+type CityAltRow = { regionId: string; customText: string; faq: FaqRow[] };
+
+function parseFaqRows(formData: FormData, prefix: string): { faq: FaqRow[]; error?: string } {
+  const count = Number(formData.get(`${prefix}_count`) ?? 0) || 0;
+  const faq: FaqRow[] = [];
+  for (let i = 0; i < count; i++) {
+    const q = String(formData.get(`${prefix}_q_${i}`) ?? "").trim();
+    const a = String(formData.get(`${prefix}_a_${i}`) ?? "").trim();
+    if (!q && !a) continue;
+    if (!q || !a) return { faq: [], error: `Complete or remove FAQ question ${i + 1}.` };
+    if (q.length > 500 || a.length > 4000) {
+      return { faq: [], error: `FAQ question ${i + 1} exceeds the allowed length.` };
+    }
+    faq.push({ q, a });
+  }
+  return { faq };
+}
+
+function parseCanonicalFaq(formData: FormData): { faq: FaqRow[]; error?: string } {
+  const parsed = parseFaqRows(formData, "canonicalFaq");
+  if (parsed.error) return { faq: [], error: `Canonical FAQ: ${parsed.error}` };
+  return parsed;
+}
+
+type GeoCategoryImageInput = { rawAssetId: string | null; position: string };
+type GeoCategoryImageRow = { imageAssetId: string; position: string; isPrimary: boolean };
+
+async function resolveGeoCategoryImages(
+  inputs: GeoCategoryImageInput[],
+): Promise<{ ok: true; images: GeoCategoryImageRow[] } | { ok: false; error: string }> {
+  const candidates = inputs.map((input) => ({
+    position: input.position,
+    imageAssetId: input.rawAssetId ? extractAssetId(input.rawAssetId) : "",
+  }));
+  const ids = [...new Set(candidates.map((c) => c.imageAssetId).filter(Boolean))];
+  if (!ids.length) return { ok: true, images: [] };
+
+  const assets = await prisma.asset.findMany({
+    where: { tenantId: TENANT_ID, id: { in: ids } },
+    select: { id: true },
+  });
+  const validIds = new Set(assets.map((a) => a.id));
+  const invalid = candidates.find((c) => c.imageAssetId && !validIds.has(c.imageAssetId));
+  if (invalid) {
+    return {
+      ok: false,
+      error: "One or more selected images are no longer in the Media Library. Choose the images again and save.",
+    };
+  }
+
+  return {
+    ok: true,
+    images: candidates
+      .filter((c) => c.imageAssetId)
+      .map((c) => ({
+        imageAssetId: c.imageAssetId,
+        position: c.position,
+        isPrimary: c.position === "PRIMARY",
+      })),
+  };
+}
 
 type SeoFields = {
   seoTitle: string | null;
@@ -187,14 +249,16 @@ function parseAltRows(formData: FormData, minWords: number): { rows: AltRow[]; e
     const state = String(formData.get(`altState_${i}`) ?? "").trim();
     const areaPart = String(formData.get(`altArea_${i}`) ?? "").trim().toUpperCase();
     const customText = String(formData.get(`altContent_${i}`) ?? "").trim();
-    if (!state && !areaPart && !customText) continue;
+    const parsedFaq = parseFaqRows(formData, `altFaq_${i}`);
+    if (parsedFaq.error) return { rows: [], error: `Alternate intro row ${i + 1}: ${parsedFaq.error}` };
+    if (!state && !areaPart && !customText && parsedFaq.faq.length === 0) continue;
     if (!state || !areaPart || !customText) {
       return { rows: [], error: `Complete or remove alternate intro row ${i + 1}.` };
     }
     if (!(AREA_PARTS as readonly string[]).includes(areaPart)) {
       return { rows: [], error: `Invalid geographical area on alternate intro row ${i + 1}.` };
     }
-    rows.push({ state, areaPart: areaPart as (typeof AREA_PARTS)[number], customText });
+    rows.push({ state, areaPart: areaPart as (typeof AREA_PARTS)[number], customText, faq: parsedFaq.faq });
   }
   const comboKeys = new Set<string>();
   for (const row of rows) {
@@ -226,11 +290,13 @@ function parseCityAltRows(formData: FormData, minWords: number): { rows: CityAlt
   for (let i = 0; i < cityAltCount; i++) {
     const regionId = String(formData.get(`cityAltRegion_${i}`) ?? "").trim();
     const customText = String(formData.get(`cityAltContent_${i}`) ?? "").trim();
-    if (!regionId && !customText) continue;
+    const parsedFaq = parseFaqRows(formData, `cityFaq_${i}`);
+    if (parsedFaq.error) return { rows: [], error: `Per-city intro row ${i + 1}: ${parsedFaq.error}` };
+    if (!regionId && !customText && parsedFaq.faq.length === 0) continue;
     if (!regionId || !customText) {
       return { rows: [], error: `Complete or remove per-city alternate intro row ${i + 1}.` };
     }
-    rows.push({ regionId, customText });
+    rows.push({ regionId, customText, faq: parsedFaq.faq });
   }
   const regionIds = new Set<string>();
   for (const row of rows) {
@@ -311,6 +377,8 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
   const parsedCity = parseCityAltRows(formData, altIntroMinWords);
   if (parsedCity.error) return { ok: false, error: parsedCity.error };
   const cityRows = parsedCity.rows;
+  const parsedCanonicalFaq = parseCanonicalFaq(formData);
+  if (parsedCanonicalFaq.error) return { ok: false, error: parsedCanonicalFaq.error };
 
   const parsedSeo = parseSeoFields(formData);
   if ("error" in parsedSeo) return { ok: false, error: parsedSeo.error };
@@ -320,6 +388,12 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
     if (unknownState) return { ok: false, error: unknownState };
     const unknownCity = await findUnknownCityRegion(cityRows, altRows, altIntroMinWords);
     if (unknownCity) return { ok: false, error: unknownCity };
+    const resolvedImages = await resolveGeoCategoryImages([
+      { rawAssetId: parentImageAssetId, position: "PRIMARY" },
+      { rawAssetId: stateImageAssetId, position: "STATE" },
+      { rawAssetId: cityImageAssetId, position: "CITY" },
+    ]);
+    if (!resolvedImages.ok) return { ok: false, error: resolvedImages.error };
 
     let eligibleSections: { id: string }[] = [];
     if (sectionIds.length) {
@@ -342,6 +416,7 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
         stateDesc,
         cityInit,
         cityDesc,
+        faq: parsedCanonicalFaq.faq as unknown as Prisma.InputJsonValue,
         status: "LIVE",
         ...parsedSeo.seo,
       },
@@ -355,7 +430,13 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
 
     if (altRows.length) {
       await prisma.categoryRegionContent.createMany({
-        data: altRows.map((r) => ({ categoryId: row.id, state: r.state, areaPart: r.areaPart, customText: r.customText })),
+        data: altRows.map((r) => ({
+          categoryId: row.id,
+          state: r.state,
+          areaPart: r.areaPart,
+          customText: r.customText,
+          faq: r.faq as unknown as Prisma.InputJsonValue,
+        })),
       });
     }
     if (cityRows.length) {
@@ -365,18 +446,14 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
           categoryId: row.id,
           regionId: r.regionId,
           customText: r.customText,
+          faq: r.faq as unknown as Prisma.InputJsonValue,
         })),
       });
     }
 
-    const images: { imageAssetId: string; position: string; isPrimary: boolean }[] = [
-      { imageAssetId: parentImageAssetId, position: "PRIMARY", isPrimary: true },
-      { imageAssetId: stateImageAssetId, position: "STATE", isPrimary: false },
-      { imageAssetId: cityImageAssetId, position: "CITY", isPrimary: false },
-    ].filter((i): i is { imageAssetId: string; position: string; isPrimary: boolean } => Boolean(i.imageAssetId));
-    if (images.length) {
+    if (resolvedImages.images.length) {
       await prisma.categoryImage.createMany({
-        data: images.map((i) => ({ tenantId: TENANT_ID, categoryId: row.id, ...i })),
+        data: resolvedImages.images.map((i) => ({ tenantId: TENANT_ID, categoryId: row.id, ...i })),
       });
     }
 
@@ -437,6 +514,8 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
   const parsedCity = parseCityAltRows(formData, altIntroMinWords);
   if (parsedCity.error) return { ok: false, error: parsedCity.error };
   const cityRows = parsedCity.rows;
+  const parsedCanonicalFaq = parseCanonicalFaq(formData);
+  if (parsedCanonicalFaq.error) return { ok: false, error: parsedCanonicalFaq.error };
 
   const parsedSeo = parseSeoFields(formData);
   if ("error" in parsedSeo) return { ok: false, error: parsedSeo.error };
@@ -446,6 +525,12 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
     if (unknownState) return { ok: false, error: unknownState };
     const unknownCity = await findUnknownCityRegion(cityRows, altRows, altIntroMinWords);
     if (unknownCity) return { ok: false, error: unknownCity };
+    const resolvedImages = await resolveGeoCategoryImages([
+      { rawAssetId: parentImageAssetId, position: "PRIMARY" },
+      { rawAssetId: stateImageAssetId, position: "STATE" },
+      { rawAssetId: cityImageAssetId, position: "CITY" },
+    ]);
+    if (!resolvedImages.ok) return { ok: false, error: resolvedImages.error };
 
     const existing = await prisma.category.findFirst({
       where: { id, tenantId: TENANT_ID },
@@ -466,7 +551,17 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
 
     await prisma.category.update({
       where: { id },
-      data: { slug, title, description, stateInit, stateDesc, cityInit, cityDesc, ...parsedSeo.seo },
+      data: {
+        slug,
+        title,
+        description,
+        stateInit,
+        stateDesc,
+        cityInit,
+        cityDesc,
+        faq: parsedCanonicalFaq.faq as unknown as Prisma.InputJsonValue,
+        ...parsedSeo.seo,
+      },
     });
     const customFields = await saveCustomFieldValues(
       "geo-category",
@@ -475,22 +570,15 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
     );
     if (!customFields.ok) return customFields;
 
-    const imageUpdates = [
-      { position: "PRIMARY", assetId: parentImageAssetId },
-      { position: "STATE", assetId: stateImageAssetId },
-      { position: "CITY", assetId: cityImageAssetId },
-    ];
-
-    for (const { position, assetId } of imageUpdates) {
-      if (!assetId) continue;
-      const existing = await prisma.categoryImage.findFirst({
+    for (const { position, imageAssetId } of resolvedImages.images) {
+      const existingImage = await prisma.categoryImage.findFirst({
         where: { tenantId: TENANT_ID, categoryId: id, position },
       });
-      if (existing) {
-        await prisma.categoryImage.update({ where: { id: existing.id }, data: { imageAssetId: assetId } });
+      if (existingImage) {
+        await prisma.categoryImage.update({ where: { id: existingImage.id }, data: { imageAssetId } });
       } else {
         await prisma.categoryImage.create({
-          data: { tenantId: TENANT_ID, categoryId: id, imageAssetId: assetId, position, isPrimary: position === "PRIMARY" },
+          data: { tenantId: TENANT_ID, categoryId: id, imageAssetId, position, isPrimary: position === "PRIMARY" },
         });
       }
     }
@@ -503,8 +591,14 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
     for (const row of altRows) {
       await prisma.categoryRegionContent.upsert({
         where: { categoryId_state_areaPart: { categoryId: id, state: row.state, areaPart: row.areaPart } },
-        create: { categoryId: id, state: row.state, areaPart: row.areaPart, customText: row.customText },
-        update: { customText: row.customText },
+        create: {
+          categoryId: id,
+          state: row.state,
+          areaPart: row.areaPart,
+          customText: row.customText,
+          faq: row.faq as unknown as Prisma.InputJsonValue,
+        },
+        update: { customText: row.customText, faq: row.faq as unknown as Prisma.InputJsonValue },
       });
     }
     const altIdsToDelete = existingAlt.filter((e) => !keepKeys.has(`${e.state}|${e.areaPart}`)).map((e) => e.id);
@@ -525,8 +619,9 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
           categoryId: id,
           regionId: row.regionId,
           customText: row.customText,
+          faq: row.faq as unknown as Prisma.InputJsonValue,
         },
-        update: { customText: row.customText },
+        update: { customText: row.customText, faq: row.faq as unknown as Prisma.InputJsonValue },
       });
     }
     const cityIdsToDelete = existingCity

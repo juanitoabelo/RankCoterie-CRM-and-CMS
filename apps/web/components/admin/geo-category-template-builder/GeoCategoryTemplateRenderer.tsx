@@ -8,7 +8,7 @@
  * blocks are delegated to the blog template renderer so both builders share
  * one implementation of the shared block library.
  */
-import { Suspense, createContext, useContext } from "react";
+import { Suspense, createContext, useContext, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import RegionFilterBar from "@/components/RegionFilterBar";
@@ -53,8 +53,8 @@ import {
   resolveGeoBlockBindings,
   resolveGeoPropsBindings,
   type GeoBindingData,
+  type GeoPageKind,
 } from "@/lib/geo-category-template/geo-bindings";
-import type { GeoInternalLink } from "@/lib/seo/internalLinks";
 
 /* ── Geo Data Context ─────────────────────────────────────────────────────── */
 
@@ -91,6 +91,7 @@ export interface GeoCityLink {
 
 export interface GeoTemplateContextValue {
   geo?: GeoBindingData | null;
+  pageKind?: GeoPageKind | null;
   states?: GeoStateLink[];
   faq?: GeoFaqItem[];
   listings?: GeoTemplateListing[];
@@ -521,7 +522,6 @@ function GeoRegionNavRenderer({ block }: { block: Block }) {
   );
 }
 
-function GeoListingCard({ listing }: { listing: GeoTemplateListing }) {
 const STATES_PER_TAB = 10;
 const CITY_GROUPS = [
   { label: "A - C", from: "A", to: "C" },
@@ -753,6 +753,7 @@ function GeoCityDirectoryRenderer({ block }: { block: Block }) {
   );
 }
 
+function GeoListingCard({ listing }: { listing: GeoTemplateListing }) {
   return (
     <a
       href={listing.href}
@@ -1029,9 +1030,9 @@ const GEO_BLOCK_RENDERERS: Record<string, (props: { block: Block }) => React.Rea
   geoHero: GeoHeroRenderer,
   geoContent: GeoContentRenderer,
   geoRegionNav: GeoRegionNavRenderer,
-  geoListings: GeoListingsRenderer,
   geoStateDirectory: GeoStateDirectoryRenderer,
   geoCityDirectory: GeoCityDirectoryRenderer,
+  geoListings: GeoListingsRenderer,
   geoFaq: GeoFaqRenderer,
   geoSidebar: GeoSidebarRenderer,
   geoRegionChips: GeoRegionChipsRenderer,
@@ -1054,7 +1055,14 @@ function RenderGeoBlocks({ blocks }: { blocks: Block[] }) {
  * (whose article bindings resolve to static fallbacks when no article is set).
  */
 export function GeoBlockRenderer({ block: sourceBlock }: { block: Block }) {
-  const { geo } = useContext(GeoDataContext);
+  const { geo, pageKind } = useContext(GeoDataContext);
+  const sourceProps = sourceBlock.props as { showOn?: string; visible?: boolean };
+  if (sourceProps.showOn && sourceProps.showOn !== "all" && sourceProps.showOn !== pageKind) {
+    return null;
+  }
+  if (String(sourceBlock.type) === "geoSidebar" && sourceProps.visible === false) {
+    return null;
+  }
   const block = resolveGeoBlockBindings(sourceBlock, geo);
 
   if (isRowBlock(block)) {
@@ -1276,7 +1284,18 @@ export default function GeoCategoryTemplateRenderer({
   );
 
   return (
-    <GeoDataContext.Provider value={{ geo, states, faq, listings, cities, listingsSlot, viewport }}>
+    <GeoDataContext.Provider
+      value={{
+        geo,
+        pageKind: geo?.pageKind ?? (geo?.region ? (geo.region.city ? "city" : "state") : "parent"),
+        states,
+        faq,
+        listings,
+        cities,
+        listingsSlot,
+        viewport,
+      }}
+    >
       <SliderRegionProvider value={regionCtx}>
         <div className={outerScoped.className || undefined}>
           {outerScoped.node}

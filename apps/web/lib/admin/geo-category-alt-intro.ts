@@ -4,6 +4,7 @@ export const GEO_AREA_LABELS: Record<string, string> = {
   EASTERN: "Eastern",
   WESTERN: "Western",
   CENTRAL: "Central",
+  ALL: "Statewide",
 };
 
 export const DEFAULT_ALT_INTRO_MIN_WORDS = 600;
@@ -25,6 +26,7 @@ const AREA_FOCUS: Record<string, string> = {
   EASTERN: "eastern suburbs and nearby communities",
   WESTERN: "western suburbs and nearby communities",
   CENTRAL: "central neighbourhoods and surrounding areas",
+  ALL: "communities across the whole state",
 };
 
 const SUPPORT_ANGLES = [

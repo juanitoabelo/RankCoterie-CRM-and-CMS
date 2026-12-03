@@ -3,6 +3,10 @@ import {
   GEO_AREA_LABELS,
   normalizeAltIntroMinWords,
 } from "./geo-category-alt-intro";
+import {
+  formatBrandVoiceForPrompt,
+  type CompanyBrandVoice,
+} from "./geo-category-faq-ai";
 
 const FORBIDDEN_PHRASES = [
   "main geocategory page",
@@ -22,6 +26,9 @@ export interface AiAlternateIntroInput {
   stateStaticHtml?: string | null;
   cityIntroHtml?: string | null;
   cityStaticHtml?: string | null;
+  companyName?: string | null;
+  companyDescription?: string | null;
+  brandVoice?: CompanyBrandVoice | null;
   minWords?: number;
 }
 
@@ -183,11 +190,21 @@ export function buildAiAlternateIntroPrompt(input: AiAlternateIntroInput): AiAlt
   ]
     .filter(Boolean)
     .join("\n\n");
+  const businessContext = [
+    input.companyName && `Business: ${input.companyName}`,
+    input.companyDescription && `Business description: ${input.companyDescription}`,
+    `Brand voice:\n${formatBrandVoiceForPrompt(input.brandVoice)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return {
     system: [
       "You write natural, useful local landing-page copy for a directory website.",
-      "Use only the ideas and facts present in the supplied source content. Do not invent facts, prices, availability, credentials, reviews, or claims.",
+      "Use the parent content as the subject-matter foundation, and use state/city content as the strongest available local evidence. Make the intro genuinely useful for the selected place, not merely a rewrite with the place name inserted.",
+      "Only make local claims supported by supplied location-specific content. The place name alone is not evidence; do not invent local services, resources, statistics, laws, prices, availability, credentials, reviews, or claims.",
+      "If the supplied content has no local facts, keep the intro appropriately general and do not pretend to have local knowledge.",
+      "Follow the supplied Business Brand Voice guidance without introducing unsupported business claims.",
       "Never mention a CMS, an admin page, a parent page, a main GeoCategory page, a prompt, or that the copy was generated.",
       `Write at least ${minWords} words, aiming for ${minWords + 30} to ${minWords + 90} words so it reads naturally to a person.`,
       "Write 2 to 4 short paragraphs of plain prose. No headings, no bullet points, no markdown, no HTML.",
@@ -196,10 +213,17 @@ export function buildAiAlternateIntroPrompt(input: AiAlternateIntroInput): AiAlt
     ].join(" "),
     user: [
       input.cityName
-        ? `Write a unique alternate intro for the exact city page of ${target}. This copy belongs to that one city and must not read like generic city-page copy.`
-        : `Write a unique alternate intro for city pages in ${target} within the ${areaLabel} geographical area.`,
-      "{{region}} will be replaced with the actual city name when the page renders, so preserve the tokens and still write natural local copy.",
+        ? `Write an alternate intro for the exact city page of ${target}. Make it genuinely useful for this city using only supplied local evidence, rather than inserting the city name into generic copy.`
+        : input.areaPart === "ALL"
+          ? `Write a statewide intro for the State Page of ${target}. {{region}} will be replaced with the state name, so preserve the tokens and write natural statewide copy.`
+          : `Write an alternate intro for city pages in ${target} within the ${areaLabel} geographical area.`,
+      input.areaPart === "ALL" && !input.cityName
+        ? "{{region}} will be replaced with the actual state name when the page renders; preserve tokens and use statewide framing."
+        : "{{region}} will be replaced with the actual city name when the page renders; preserve tokens and use natural local phrasing.",
       "The copy must stay focused on the topic of the source content below and be useful to someone searching locally.",
+      "",
+      "Business and brand voice:",
+      businessContext || "No business context provided.",
       "",
       "Source content:",
       sourceText || "No source content supplied.",

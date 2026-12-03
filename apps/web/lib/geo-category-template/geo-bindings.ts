@@ -10,10 +10,14 @@ export interface GeoBindingField {
   valueType: GeoBindingValueType;
 }
 
+export type GeoPageKind = "parent" | "state" | "city";
+
 export interface GeoCategoryBindingData {
   title?: string | null;
   slug?: string | null;
   description?: string | null;
+  resolvedIntro?: string | null;
+  resolvedDescription?: string | null;
   stateInit?: string | null;
   cityInit?: string | null;
   metaDesc?: string | null;
@@ -34,6 +38,7 @@ export interface GeoRegionBindingData {
 export interface GeoBindingData {
   category?: GeoCategoryBindingData | null;
   region?: GeoRegionBindingData | null;
+  pageKind?: GeoPageKind | null;
   /** Absolute-path URL of the rendered page (category or region page). */
   categoryUrl?: string | null;
   /** Primary parent image for the category (Media Library URL). */
@@ -58,9 +63,11 @@ export interface GeoBlockBindings {
 export const GEO_BINDING_FIELDS: GeoBindingField[] = [
   { key: "category.title", label: "Category title", valueType: "text" },
   { key: "category.slug", label: "Category slug", valueType: "text" },
-  { key: "category.description", label: "Category description", valueType: "richText" },
-  { key: "category.stateInit", label: "State intro", valueType: "richText" },
-  { key: "category.cityInit", label: "City intro", valueType: "richText" },
+  { key: "category.description", label: "Hero description (intro + description)", valueType: "richText" },
+  { key: "category.resolvedIntro", label: "Resolved intro (override-aware)", valueType: "richText" },
+  { key: "category.resolvedDescription", label: "Resolved description (override-aware)", valueType: "richText" },
+  { key: "category.stateInit", label: "Raw state intro (ignores overrides)", valueType: "richText" },
+  { key: "category.cityInit", label: "Raw city intro (ignores overrides)", valueType: "richText" },
   { key: "category.metaDesc", label: "Meta description", valueType: "text" },
   { key: "category.seoTitle", label: "SEO title", valueType: "text" },
   { key: "category.focusKeyphrase", label: "Focus keyphrase", valueType: "text" },
@@ -70,6 +77,7 @@ export const GEO_BINDING_FIELDS: GeoBindingField[] = [
   { key: "region.state", label: "State code", valueType: "text" },
   { key: "region.city", label: "City", valueType: "text" },
   { key: "region.url", label: "Region URL", valueType: "url" },
+  { key: "pageKind", label: "Page type (parent / state / city)", valueType: "text" },
   { key: "heroImage", label: "Primary image", valueType: "image" },
   { key: "heroImageAlt", label: "Primary image alt text", valueType: "text" },
   { key: "heroImageCaption", label: "Primary image caption", valueType: "text" },
@@ -140,6 +148,8 @@ const TARGETS_BY_BLOCK: Record<string, Record<string, { label: string; valueType
     content: { label: "Content", valueType: "richText" },
   },
   geoRegionNav: { heading: { label: "Heading", valueType: "text" } },
+  geoStateDirectory: { heading: { label: "Heading", valueType: "text" } },
+  geoCityDirectory: { heading: { label: "Heading", valueType: "text" } },
   geoListings: { heading: { label: "Heading", valueType: "text" } },
   geoFaq: { heading: { label: "Heading", valueType: "text" } },
   geoSidebar: {},
@@ -148,8 +158,6 @@ const TARGETS_BY_BLOCK: Record<string, Record<string, { label: string; valueType
 };
 
 /** Bindable slide fields shared by the plain and content-slider blocks. */
-  geoStateDirectory: { heading: { label: "Heading", valueType: "text" } },
-  geoCityDirectory: { heading: { label: "Heading", valueType: "text" } },
 const SLIDER_ARRAY_TARGETS: Record<string, { label: string; valueType: GeoBindingValueType }> = {
   src: { label: "Image", valueType: "image" },
   alt: { label: "Alt text", valueType: "text" },

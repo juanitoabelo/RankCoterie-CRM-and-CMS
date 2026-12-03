@@ -16,7 +16,7 @@ import {
   regionGeoMetadata,
 } from "@/lib/seo/geoCategorySeo";
 import { geoAutoJsonLdHtml } from "@/lib/seo/geoAutoPageSchema";
-import { buildGeoInternalLinks, injectInternalLinks, type GeoInternalLink } from "@/lib/seo/internalLinks";
+import { buildGeoInternalLinks, injectInternalLinks } from "@/lib/seo/internalLinks";
 import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import { resolveGeoCategoryContainerStyle } from "@/modules/geo-category-template";
 import { resolveRegionFaqs, resolveRegionTemplateView } from "@/lib/directory/regionTemplate";
@@ -70,7 +70,6 @@ export default async function RegionPage({ params, searchParams }: Props) {
     repo.getRegionBySlug(region),
   ]);
   if (!cat || !reg) notFound();
-  const isStatePage = reg.city === null;
 
   const ctx = { ...regionContext(regionDisplayName(reg), reg.slug), categoryName: cat.title };
   const regionHeading = resolveRegionHeading(null, {
@@ -132,7 +131,7 @@ export default async function RegionPage({ params, searchParams }: Props) {
     maxLinks: 2,
   });
 
-  const faqs = resolveRegionFaqs(contents, reg, ctx);
+  const faqs = resolveRegionFaqs(contents, reg, ctx, cat.faq);
 
   let cities = reg.city === null ? await repo.getChildRegions(cat.id, reg.state) : [];
   cities = await filterIndexableRegions(repo, cat.id, cities);

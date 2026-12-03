@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  saveBrandVoiceForm,
   saveCompanyInfoForm,
   saveContactInfoForm,
   saveSocialMediaForm,
@@ -36,6 +37,18 @@ type BusinessHours = {
   [day: string]: { opens: string; closes: string };
 };
 
+type BrandVoice = {
+  mission?: string | null;
+  valueProposition?: string | null;
+  audience?: string | null;
+  tone?: string | null;
+  writingStyle?: string | null;
+  differentiators?: string | null;
+  dos?: string | null;
+  donts?: string | null;
+  samplePhrases?: string | null;
+};
+
 type Company = {
   name: string;
   tagline?: string | null;
@@ -58,6 +71,7 @@ type Company = {
   logoAssetId?: string | null;
   socialMedia?: SocialMedia | null;
   contactInfo?: ContactInfo | null;
+  brandVoice?: BrandVoice | null;
 };
 
 const TIME_OPTIONS = [
@@ -119,6 +133,14 @@ function ChartIcon() {
   );
 }
 
+function SparkIcon() {
+  return (
+    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
+    </svg>
+  );
+}
+
 function AccordionSection({
   title,
   icon,
@@ -169,6 +191,7 @@ export default function CompanyAccordion({ company }: { company: Company }) {
   const social = company.socialMedia ?? {};
   const contact = company.contactInfo ?? {};
   const hours = company.businessHours ?? {};
+  const brandVoice = company.brandVoice ?? {};
 
   return (
     <div className="space-y-3">
@@ -543,6 +566,58 @@ export default function CompanyAccordion({ company }: { company: Company }) {
               className="rounded bg-amber-600 px-5 py-2 text-xs font-bold uppercase text-white hover:bg-amber-700"
             >
               Update/save your social media
+            </button>
+          </div>
+        </AccordionSection>
+      </form>
+
+      {/* ── BRAND VOICE / BUSINESS INFO ───────────────────────────── */}
+      <form action={saveBrandVoiceForm}>
+        <AccordionSection title="Brand Voice & Business Info" icon={<SparkIcon />}>
+          <div className="space-y-3">
+            <p className="text-[11px] text-zinc-500">
+              This information gives future AI content tools company context, tone, and guardrails. It is stored once and reused across generated content.
+            </p>
+            <label className="block text-xs font-medium text-zinc-600">
+              Mission / what you do
+              <textarea name="mission" rows={3} defaultValue={brandVoice.mission ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Value proposition
+              <textarea name="valueProposition" rows={3} defaultValue={brandVoice.valueProposition ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Target audience / who you serve
+              <textarea name="audience" rows={3} defaultValue={brandVoice.audience ?? company.audiencePersona1 ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Tone of voice
+              <input name="tone" defaultValue={brandVoice.tone ?? ""} placeholder="e.g. warm, trustworthy, direct, professional" className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Writing style / formatting preferences
+              <textarea name="writingStyle" rows={3} defaultValue={brandVoice.writingStyle ?? ""} placeholder="Short paragraphs, plain language, avoid hype, use local relevance where helpful..." className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Key differentiators / proof points
+              <textarea name="differentiators" rows={3} defaultValue={brandVoice.differentiators ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Do say / include
+              <textarea name="dos" rows={3} defaultValue={brandVoice.dos ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Don&apos;t say / avoid
+              <textarea name="donts" rows={3} defaultValue={brandVoice.donts ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-zinc-600">
+              Sample phrases or messaging examples
+              <textarea name="samplePhrases" rows={3} defaultValue={brandVoice.samplePhrases ?? ""} className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm" />
+            </label>
+          </div>
+          <div className="mt-4 border-t border-zinc-200 pt-4">
+            <button type="submit" className="rounded bg-amber-600 px-5 py-2 text-xs font-bold uppercase text-white hover:bg-amber-700">
+              Update/save brand voice
             </button>
           </div>
         </AccordionSection>

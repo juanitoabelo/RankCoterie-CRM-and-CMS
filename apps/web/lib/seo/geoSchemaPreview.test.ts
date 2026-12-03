@@ -22,6 +22,7 @@ const category: CatalogCategory = {
   robotsIndex: true,
   robotsFollow: true,
   jsonSchema: null,
+  faq: [],
 };
 
 const state: CatalogRegion = {

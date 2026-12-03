@@ -1,5 +1,5 @@
 import type { CatalogCategory, CatalogRegion, CategoryRegionContent } from "@/lib/directory/catalog";
-import { resolveRegionFaqs } from "@/lib/directory/regionTemplate";
+import { resolveCanonicalGeoFaqs, resolveRegionFaqs } from "@/lib/directory/regionTemplate";
 import { regionContext, renderLocalizedContent } from "@/lib/localization/render";
 import { hasBlockOfType } from "@/lib/page-builder/tree";
 import type { Block } from "@/lib/page-builder/types";
@@ -45,21 +45,7 @@ export function buildGeoSchemaPreviews({
   const customSchema = parseJsonSchema(category.jsonSchema);
   const hasFaqBlock = hasBlockOfType(templateBlocks as Block[], "geoFaq");
 
-  const faqRows = contentRows.filter((row) => (row.faq ?? []).length > 0);
-  const explicitParentRows = faqRows.filter((row) => row.state === "ALL");
-  const parentFaqSource = explicitParentRows.length ? explicitParentRows : faqRows;
-  const parentFaqSeen = new Set<string>();
-  const parentFaqs = parentFaqSource
-    .flatMap((row) => row.faq ?? [])
-    .map((faq) => ({
-      q: renderLocalizedContent(faq.q, {}),
-      a: renderLocalizedContent(faq.a, {}),
-    }))
-    .filter((faq) => {
-      if (!faq.q.trim() || !faq.a.trim() || parentFaqSeen.has(faq.q)) return false;
-      parentFaqSeen.add(faq.q);
-      return true;
-    });
+  const parentFaqs = resolveCanonicalGeoFaqs(contentRows, category.faq, {});
 
   const breadcrumbsFor = (region?: CatalogRegion, pageNum?: number) => {
     const crumbs = [
@@ -118,7 +104,7 @@ export function buildGeoSchemaPreviews({
       page: { url, name, description: regionDescription(category, ctx) },
       breadcrumbs: breadcrumbsFor(region, pageNum),
       itemLists,
-      faqs: pageNum ? [] : resolveRegionFaqs(contentRows, region, ctx),
+      faqs: pageNum ? [] : resolveRegionFaqs(contentRows, region, ctx, category.faq),
       organization,
       customSchema,
     });

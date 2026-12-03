@@ -183,6 +183,7 @@ model Category {
   cityDesc           String?
   altIntros          Json? // areaPart-keyed overrides
   sections           Json? // topic content sections [{title, content}, ...]
+  faq                Json                    @default("[]") // canonical [{q, a}] for this GeoCategory; row FAQs can override
   status             String                  @default("LIVE")
   // SEO — parity with the Page content type (SeoFields: SEO / Advanced / Schema tabs).
   // seoTitle/metaDesc support {{region}} tokens: rendered per page on /g/* routes.
@@ -1975,6 +1976,7 @@ model Company {
   gscVerificationTag     String? // GSC <meta> verification content
   brandColor             String?
   logoAssetId            String?
+  brandVoice             Json     @default("{}") // AI/content guidance: tone, audience, values, differentiators, do/don't, examples
   socialMedia            Json     @default("{}") // { facebook, twitter, youtube, instagram, linkedin, pinterest }
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt

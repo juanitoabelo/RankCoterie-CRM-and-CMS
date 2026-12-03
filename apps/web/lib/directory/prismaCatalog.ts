@@ -39,6 +39,19 @@ function mapKeywords(raw: string | null): string[] {
   }
 }
 
+function mapFaqRows(raw: unknown): Array<{ q: string; a: string }> {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((row) => {
+      if (!row || typeof row !== "object") return null;
+      const q = String((row as { q?: unknown }).q ?? "").trim();
+      const a = String((row as { a?: unknown }).a ?? "").trim();
+      if (!q || !a) return null;
+      return { q, a };
+    })
+    .filter((row): row is { q: string; a: string } => Boolean(row));
+}
+
 function mapCategory(c: {
   id: string;
   slug: string;
@@ -48,6 +61,7 @@ function mapCategory(c: {
   stateDesc: string | null;
   cityInit: string | null;
   cityDesc: string | null;
+  faq: unknown;
   seoTitle: string | null;
   metaDesc: string | null;
   metaKeywords: string | null;
@@ -69,6 +83,7 @@ function mapCategory(c: {
     stateDesc: c.stateDesc,
     cityInit: c.cityInit,
     cityDesc: c.cityDesc,
+    faq: mapFaqRows(c.faq),
     seoTitle: c.seoTitle,
     metaDesc: c.metaDesc,
     metaKeywords: mapKeywords(c.metaKeywords),
@@ -210,7 +225,7 @@ export const prismaCatalogRepo: CatalogRepo = {
           areaPart: c.region.areaPart ?? "NORTHERN",
           regionId: c.regionId,
           text: c.customText,
-          faq: (c.faq as Array<{ q: string; a: string }> | null) ?? [],
+          faq: mapFaqRows(c.faq),
         }),
       ),
       ...rows.map(
@@ -219,7 +234,7 @@ export const prismaCatalogRepo: CatalogRepo = {
           state: c.state,
           areaPart: c.areaPart,
           text: c.customText,
-          faq: (c.faq as Array<{ q: string; a: string }> | null) ?? [],
+          faq: mapFaqRows(c.faq),
         }),
       ),
     ];

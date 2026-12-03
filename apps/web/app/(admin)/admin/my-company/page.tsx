@@ -40,6 +40,7 @@ export default async function MyCompanyAdminPage() {
             logoAssetId: company?.logoAssetId,
             socialMedia: (company?.socialMedia as Record<string, string | null> | null) ?? null,
             contactInfo: (company?.contactInfo as Record<string, string | null> | null) ?? null,
+            brandVoice: (company?.brandVoice as Record<string, string | null> | null) ?? null,
           }}
         />
       </div>

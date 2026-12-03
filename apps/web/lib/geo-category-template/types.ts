@@ -41,6 +41,12 @@ import { createBlock, ROW_LAYOUTS } from "../page-builder/types";
 export type { SpacingValues } from "../spacing";
 import type { SpacingValues } from "../spacing";
 
+export type GeoPageKind = "parent" | "state" | "city";
+export type GeoBlockShowOn = GeoPageKind | "all";
+export interface GeoBlockVisibilityProps {
+  showOn?: GeoBlockShowOn;
+}
+
 export interface ContainerSettings {
   width: "full" | "boxed";
   maxWidth: number;
@@ -105,7 +111,7 @@ export const DEFAULT_CONTAINER_SETTINGS: ContainerSettings = {
 
 export interface GeoHeroBlock extends BlockBase {
   type: "geoHero";
-  props: {
+  props: GeoBlockVisibilityProps & {
     layout: "standard" | "centered";
     showImage: boolean;
     showBreadcrumb: boolean;
@@ -121,7 +127,7 @@ export interface GeoHeroBlock extends BlockBase {
 
 export interface GeoContentBlock extends BlockBase {
   type: "geoContent";
-  props: {
+  props: GeoBlockVisibilityProps & {
     showHeading: boolean;
     heading?: string;
     content?: string;
@@ -132,7 +138,7 @@ export interface GeoContentBlock extends BlockBase {
 
 export interface GeoRegionNavBlock extends BlockBase {
   type: "geoRegionNav";
-  props: {
+  props: GeoBlockVisibilityProps & {
     heading?: string;
     columns: 2 | 3 | 4;
     showCount: boolean;
@@ -141,12 +147,6 @@ export interface GeoRegionNavBlock extends BlockBase {
   };
 }
 
-export interface GeoListingsBlock extends BlockBase {
-  type: "geoListings";
-  props: {
-    heading?: string;
-    limit: number;
-    columnsDesktop: 1 | 2 | 3;
 export interface GeoStateDirectoryBlock extends BlockBase {
   type: "geoStateDirectory";
   props: GeoBlockVisibilityProps & {
@@ -165,6 +165,12 @@ export interface GeoCityDirectoryBlock extends BlockBase {
   };
 }
 
+export interface GeoListingsBlock extends BlockBase {
+  type: "geoListings";
+  props: GeoBlockVisibilityProps & {
+    heading?: string;
+    limit: number;
+    columnsDesktop: 1 | 2 | 3;
     showImage: boolean;
     showDescription: boolean;
     showCount?: boolean;
@@ -175,7 +181,7 @@ export interface GeoCityDirectoryBlock extends BlockBase {
 
 export interface GeoFaqBlock extends BlockBase {
   type: "geoFaq";
-  props: {
+  props: GeoBlockVisibilityProps & {
     heading?: string;
     style?: StyleBreakpoints;
   };
@@ -184,7 +190,7 @@ export interface GeoFaqBlock extends BlockBase {
 /** City chips for a state page — the legacy "Cities in {state}" pill links. */
 export interface GeoRegionChipsBlock extends BlockBase {
   type: "geoRegionChips";
-  props: {
+  props: GeoBlockVisibilityProps & {
     heading?: string;
     showHeading: boolean;
     style?: StyleBreakpoints;
@@ -194,7 +200,7 @@ export interface GeoRegionChipsBlock extends BlockBase {
 /** Sort / tier / rating bar — the legacy region filter bar (region pages only). */
 export interface GeoFilterBarBlock extends BlockBase {
   type: "geoFilterBar";
-  props: {
+  props: GeoBlockVisibilityProps & {
     style?: StyleBreakpoints;
   };
 }
@@ -207,8 +213,9 @@ export type GeoSidebarWidget =
 
 export interface GeoSidebarBlock extends BlockBase {
   type: "geoSidebar";
-  props: {
+  props: GeoBlockVisibilityProps & {
     widgets: GeoSidebarWidget[];
+    visible?: boolean;
     width?: number;
     style?: StyleBreakpoints;
   };
@@ -222,6 +229,8 @@ export type GeoCategoryTemplateBlock =
   | GeoHeroBlock
   | GeoContentBlock
   | GeoRegionNavBlock
+  | GeoStateDirectoryBlock
+  | GeoCityDirectoryBlock
   | GeoListingsBlock
   | GeoFaqBlock
   | GeoSidebarBlock
@@ -229,8 +238,6 @@ export type GeoCategoryTemplateBlock =
   | GeoFilterBarBlock
   | HeroBlock
   | TextBlock
-  | GeoStateDirectoryBlock
-  | GeoCityDirectoryBlock
   | ImageBlock
   | CtaBlock
   | FeaturesBlock
@@ -262,6 +269,8 @@ export const GEO_TEMPLATE_LEAF_BLOCK_TYPES: GeoCategoryTemplateBlockType[] = [
   "geoHero",
   "geoContent",
   "geoRegionNav",
+  "geoStateDirectory",
+  "geoCityDirectory",
   "geoListings",
   "geoFaq",
   "geoSidebar",
@@ -269,8 +278,6 @@ export const GEO_TEMPLATE_LEAF_BLOCK_TYPES: GeoCategoryTemplateBlockType[] = [
   "geoFilterBar",
   // Standard blocks
   "hero",
-  "geoStateDirectory",
-  "geoCityDirectory",
   "text",
   "image",
   "cta",
@@ -319,6 +326,7 @@ export function createGeoCategoryTemplateBlock(
         id: crypto.randomUUID(),
         type: "geoHero",
         props: {
+          showOn: "all",
           layout: "standard",
           showImage: true,
           showBreadcrumb: true,
@@ -331,6 +339,7 @@ export function createGeoCategoryTemplateBlock(
         id: crypto.randomUUID(),
         type: "geoContent",
         props: {
+          showOn: "all",
           showHeading: false,
           heading: "Overview",
           content: "",
@@ -343,22 +352,13 @@ export function createGeoCategoryTemplateBlock(
         id: crypto.randomUUID(),
         type: "geoRegionNav",
         props: {
+          showOn: "all",
           heading: "Programs by state",
           columns: 3,
           showCount: false,
         },
       } as GeoRegionNavBlock;
 
-    case "geoListings":
-      return {
-        id: crypto.randomUUID(),
-        type: "geoListings",
-        props: {
-          heading: "Featured programs",
-          limit: 9,
-          columnsDesktop: 3,
-          showImage: true,
-          showDescription: true,
     case "geoStateDirectory":
       return {
         id: crypto.randomUUID(),
@@ -379,6 +379,17 @@ export function createGeoCategoryTemplateBlock(
         },
       } as GeoCityDirectoryBlock;
 
+    case "geoListings":
+      return {
+        id: crypto.randomUUID(),
+        type: "geoListings",
+        props: {
+          showOn: "all",
+          heading: "Featured programs",
+          limit: 9,
+          columnsDesktop: 3,
+          showImage: true,
+          showDescription: true,
         },
       } as GeoListingsBlock;
 
@@ -387,6 +398,7 @@ export function createGeoCategoryTemplateBlock(
         id: crypto.randomUUID(),
         type: "geoFaq",
         props: {
+          showOn: "all",
           heading: "Frequently asked questions",
         },
       } as GeoFaqBlock;
@@ -396,6 +408,8 @@ export function createGeoCategoryTemplateBlock(
         id: crypto.randomUUID(),
         type: "geoSidebar",
         props: {
+          showOn: "all",
+          visible: true,
           widgets: [
             { type: "states", heading: "Programs by state", limit: 12 },
             { type: "listings", heading: "Featured programs", limit: 5 },
@@ -410,6 +424,7 @@ export function createGeoCategoryTemplateBlock(
         id: crypto.randomUUID(),
         type: "geoRegionChips",
         props: {
+          showOn: "state",
           showHeading: true,
         },
       } as GeoRegionChipsBlock;
@@ -476,12 +491,12 @@ export const DEFAULT_GEO_FULLWIDTH_BLOCKS: GeoCategoryTemplateBlock[] = [
                   {
                     id: "geo-default-fullwidth-chips",
                     type: "geoRegionChips",
-                    props: { showHeading: true },
+                    props: { showOn: "state", showHeading: true },
                   },
                   {
                     id: "geo-default-fullwidth-filter",
                     type: "geoFilterBar",
-                    props: {},
+                    props: { showOn: "city" },
                   },
                   {
                     id: "geo-default-fullwidth-listings",
@@ -558,12 +573,12 @@ export const DEFAULT_GEO_SIDEBAR_BLOCKS: GeoCategoryTemplateBlock[] = [
                   {
                     id: "geo-default-sidebar-chips",
                     type: "geoRegionChips",
-                    props: { showHeading: true },
+                    props: { showOn: "state", showHeading: true },
                   },
                   {
                     id: "geo-default-sidebar-filter",
                     type: "geoFilterBar",
-                    props: {},
+                    props: { showOn: "city" },
                   },
                   {
                     id: "geo-default-sidebar-listings",
@@ -590,6 +605,122 @@ export const DEFAULT_GEO_SIDEBAR_BLOCKS: GeoCategoryTemplateBlock[] = [
                         { type: "states", heading: "Programs by state", limit: 12 },
                         { type: "listings", heading: "Featured programs", limit: 5 },
                         { type: "custom", heading: "About this directory", content: "<p>Hand-reviewed programs, updated regularly.</p>" },
+                      ],
+                      width: 320,
+                    },
+                  },
+                ],
+              },
+            ],
+            gap: 32,
+            align: "stretch",
+            stackOnMobile: true,
+            paddingY: 10,
+            width: "full",
+            fullWidth: true,
+          },
+        },
+      ],
+      width: "boxed",
+      maxWidth: 1200,
+      bgColor: undefined,
+      bgImage: "",
+      textColor: undefined,
+      paddingTop: 10,
+      paddingBottom: 10,
+    },
+  } as unknown as SectionBlock,
+];
+
+const RECOMMENDED_MAIN_COL_ID = "geo-recommended-col-main";
+const RECOMMENDED_SIDE_COL_ID = "geo-recommended-col-side";
+
+export const DEFAULT_GEO_RECOMMENDED_BLOCKS: GeoCategoryTemplateBlock[] = [
+  {
+    id: "geo-recommended-section",
+    type: "section",
+    props: {
+      rows: [
+        {
+          id: "geo-recommended-row",
+          type: "row",
+          props: {
+            columns: [
+              {
+                id: RECOMMENDED_MAIN_COL_ID,
+                span: 8,
+                blocks: [
+                  {
+                    id: "geo-recommended-hero",
+                    type: "geoHero",
+                    props: {
+                      showOn: "all",
+                      layout: "standard",
+                      showImage: true,
+                      showBreadcrumb: true,
+                      showDescription: true,
+                    },
+                  },
+                  {
+                    id: "geo-recommended-content",
+                    type: "geoContent",
+                    props: {
+                      showOn: "all",
+                      showHeading: false,
+                      heading: "About these programs",
+                      content: "",
+                      maxWidth: 760,
+                    },
+                  },
+                  {
+                    id: "geo-recommended-chips",
+                    type: "geoRegionChips",
+                    props: { showOn: "state", showHeading: true, heading: "Cities in {{region}}" },
+                  },
+                  {
+                    id: "geo-recommended-faq",
+                    type: "geoFaq",
+                    props: { showOn: "all", heading: "Frequently asked questions" },
+                  },
+                  {
+                    id: "geo-recommended-filter",
+                    type: "geoFilterBar",
+                    props: { showOn: "city" },
+                  },
+                  {
+                    id: "geo-recommended-listings",
+                    type: "geoListings",
+                    props: {
+                      showOn: "all",
+                      heading: "Featured programs",
+                      limit: 9,
+                      columnsDesktop: 2,
+                      showImage: true,
+                      showDescription: true,
+                      showCount: true,
+                    },
+                  },
+                ],
+              },
+              {
+                id: RECOMMENDED_SIDE_COL_ID,
+                span: 4,
+                blocks: [
+                  {
+                    id: "geo-recommended-sidebar",
+                    type: "geoSidebar",
+                    props: {
+                      showOn: "all",
+                      visible: true,
+                      widgets: [
+                        { type: "states", heading: "Programs by state", limit: 20 },
+                        { type: "listings", heading: "Popular programs", limit: 5 },
+                        { type: "faq", heading: "Quick answers", limit: 5 },
+                        {
+                          type: "custom",
+                          heading: "About this directory",
+                          content: "<p>Hand-reviewed programs, updated regularly.</p>",
+                        },
                       ],
                       width: 320,
                     },

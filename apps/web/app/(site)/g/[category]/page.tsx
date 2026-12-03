@@ -12,6 +12,7 @@ import {
   resolveGeoCategoryContainerStyle,
   parseGeoCategoryTemplateData,
 } from "@/modules/geo-category-template";
+import { resolveCanonicalGeoFaqs } from "@/lib/directory/regionTemplate";
 import GeoCategoryTemplateRenderer from "@/components/admin/geo-category-template-builder/GeoCategoryTemplateRenderer";
 import type { GeoBindingData } from "@/lib/geo-category-template/geo-bindings";
 import {
@@ -126,25 +127,7 @@ export default async function CategoryPage({ params }: Props) {
         getListingPage(repo, { categoryId: cat.id, regionId: "ALL" }),
       ]);
 
-      // Parent-level FAQ: prefer explicit state="ALL" rows; otherwise fall back
-      // to aggregating every category row (deduped by question).
-      const allFaqRows = contentRows.filter((row) => (row.faq ?? []).length > 0);
-      const parentFaqRows = allFaqRows.filter((row) => row.state === "ALL");
-      const faqSource = parentFaqRows.length > 0 ? parentFaqRows : allFaqRows;
-      const seenQuestions = new Set<string>();
-      const faq = faqSource
-        .flatMap((row) => row.faq ?? [])
-        .filter((f) => {
-          const q = renderLocalizedContent(f.q, {});
-          if (!q.trim() || seenQuestions.has(q)) return false;
-          seenQuestions.add(q);
-          return true;
-        })
-        .map((f) => ({
-          q: renderLocalizedContent(f.q, {}),
-          a: renderLocalizedContent(f.a, {}),
-        }))
-        .filter((f) => f.a.trim());
+      const faq = resolveCanonicalGeoFaqs(contentRows, cat.faq, {});
 
       const listings = listingPage.visible.map((l) => ({
         id: l.id,
@@ -165,6 +148,8 @@ export default async function CategoryPage({ params }: Props) {
           // Parent page has no region ctx — strip region tokens exactly like the
           // legacy layout's `intro` above (renderLocalizedContent with {}).
           description: intro,
+          resolvedIntro: intro,
+          resolvedDescription: "",
           stateInit: injectInternalLinks(renderLocalizedContent(cat.stateInit, {}), internalLinks, {
             maxLinks: 2,
           }),
@@ -175,6 +160,7 @@ export default async function CategoryPage({ params }: Props) {
           seoTitle: cat.seoTitle,
           focusKeyphrase: cat.focusKeyphrase,
         },
+        pageKind: "parent",
         region: null,
         categoryUrl: geoCategoryUrl(cat.slug),
         heroImage: heroImage ? `/api/assets/${heroImage.imageAssetId}/` : null,

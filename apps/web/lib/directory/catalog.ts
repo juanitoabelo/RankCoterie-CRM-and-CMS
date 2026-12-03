@@ -22,6 +22,7 @@ export interface CatalogCategory {
   stateDesc: string | null;
   cityInit: string | null;
   cityDesc: string | null;
+  faq: Array<{ q: string; a: string }>; // canonical GeoCategory FAQ; row FAQs can override
   // SEO — parity with the Page content type (SeoFields: SEO / Advanced / Schema tabs).
   // seoTitle/metaDesc may contain {{region}} tokens; /g/* pages render them per region.
   seoTitle: string | null;
@@ -227,6 +228,7 @@ const CATEGORIES: CatalogCategory[] = [
     cityInit:
       "Families {{from region}} searching for wilderness therapy will find vetted Christian programs below.",
     cityDesc: "Compare wilderness therapy options serving the {{region}} area.",
+    faq: [],
   },
   {
     id: "cat-boarding",
@@ -241,6 +243,7 @@ const CATEGORIES: CatalogCategory[] = [
     stateDesc: "A directory of faith-based boarding schools serving {{region}}.",
     cityInit: "Christian boarding schools for girls {{near region}} are listed below.",
     cityDesc: null,
+    faq: [],
   },
 ];
 

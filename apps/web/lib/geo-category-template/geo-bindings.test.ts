@@ -39,6 +39,24 @@ describe("geo category template bindings", () => {
     expect(resolveGeoBindingValue(GEO, "category.missing")).toBeNull();
   });
 
+  it("resolves override-aware content and page-kind bindings", () => {
+    const page: GeoBindingData = {
+      category: {
+        resolvedIntro: "<p>Intro for Texas</p>",
+        resolvedDescription: "<p>Description for Texas</p>",
+        stateInit: "<p>Raw state intro</p>",
+      },
+      pageKind: "state",
+    };
+    expect(resolveGeoBindingValue(page, "category.resolvedIntro")).toBe("<p>Intro for Texas</p>");
+    expect(resolveGeoBindingValue(page, "category.resolvedDescription")).toBe("<p>Description for Texas</p>");
+    expect(resolveGeoBindingValue(page, "pageKind")).toBe("state");
+    expect(geoBindingFieldsForTarget("richText").map((f) => f.key)).toContain("category.resolvedIntro");
+    expect(
+      geoBindingFieldsForTarget("richText").find((f) => f.key === "category.stateInit")?.label,
+    ).toContain("ignores overrides");
+  });
+
   it("computes categoryUrl from the category slug when not provided directly", () => {
     expect(resolveGeoBindingValue({ category: { slug: "christian-boarding-schools" } }, "categoryUrl")).toBe(
       "/g/christian-boarding-schools/",

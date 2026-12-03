@@ -17,12 +17,15 @@ describe("AI alternate intro helpers", () => {
       stateName: "New South Wales",
       cityIntroHtml: "<p>Local {{catName}} support.</p>",
       parentContentHtml: "<p>Parent topic detail.</p>",
+      brandVoice: { tone: "Warm, clear, and practical" },
     });
 
     expect(prompt.user).toContain("New South Wales");
     expect(prompt.user).toContain("Northern");
     expect(prompt.user).toContain("Local {{catName}} support.");
     expect(prompt.user).toContain("Parent topic detail.");
+    expect(prompt.user).toContain("Warm, clear, and practical");
+    expect(prompt.system).toContain("Only make local claims supported by supplied location-specific content.");
     expect(prompt.system).toContain("{{region}}");
     expect(prompt.system).toContain(`${DEFAULT_ALT_INTRO_MIN_WORDS} words`);
     expect(prompt.system).not.toContain("Generate from parent content");

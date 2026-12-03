@@ -7,6 +7,7 @@ import type { ContainerSettings } from "@/lib/geo-category-template/types";
 import { DEFAULT_CONTAINER_SETTINGS } from "@/lib/geo-category-template/types";
 import {
   DEFAULT_GEO_FULLWIDTH_BLOCKS,
+  DEFAULT_GEO_RECOMMENDED_BLOCKS,
   DEFAULT_GEO_SIDEBAR_BLOCKS,
   type GeoCategoryTemplateBlock,
 } from "@/lib/geo-category-template/types";
@@ -104,40 +105,46 @@ export async function createGeoCategoryTemplate(
   }) as Promise<GeoCategoryTemplateRow>;
 }
 
-/**
- * Seed the two default variations (Fullwidth + Right Sidebar) when the tenant
- * has no geo category templates yet. Idempotent — only runs on an empty table.
- */
 export async function ensureDefaultGeoCategoryTemplates(): Promise<void> {
+  const defaults = [
+    {
+      name: "Fullwidth — Default",
+      layout: "FULLWIDTH",
+      isDefault: true,
+      blocks: DEFAULT_GEO_FULLWIDTH_BLOCKS,
+    },
+    {
+      name: "Right Sidebar — Default",
+      layout: "SIDEBAR",
+      isDefault: false,
+      blocks: DEFAULT_GEO_SIDEBAR_BLOCKS,
+    },
+    {
+      name: "Recommended — Flexible Sidebar",
+      layout: "SIDEBAR",
+      isDefault: false,
+      blocks: DEFAULT_GEO_RECOMMENDED_BLOCKS,
+    },
+  ];
+
   try {
-    const count = await prisma.geoCategoryTemplate.count({ where: { tenantId: TENANT_ID } });
-    if (count > 0) return;
-    await prisma.geoCategoryTemplate.createMany({
-    data: [
-      {
-        tenantId: TENANT_ID,
-        name: "Fullwidth — Default",
-        type: "single",
-        layout: "FULLWIDTH",
-        isDefault: true,
-        data: serializeGeoCategoryTemplateData(
-          DEFAULT_GEO_FULLWIDTH_BLOCKS as unknown as import("@/lib/page-builder/types").Block[],
-          DEFAULT_CONTAINER_SETTINGS,
-        ),
-      },
-      {
-        tenantId: TENANT_ID,
-        name: "Right Sidebar — Default",
-        type: "single",
-        layout: "SIDEBAR",
-        isDefault: false,
-        data: serializeGeoCategoryTemplateData(
-          DEFAULT_GEO_SIDEBAR_BLOCKS as unknown as import("@/lib/page-builder/types").Block[],
-          DEFAULT_CONTAINER_SETTINGS,
-        ),
-      },
-    ],
-  });
+    for (const item of defaults) {
+      await prisma.geoCategoryTemplate.upsert({
+        where: { tenantId_name_type: { tenantId: TENANT_ID, name: item.name, type: "single" } },
+        create: {
+          tenantId: TENANT_ID,
+          name: item.name,
+          type: "single",
+          layout: item.layout,
+          isDefault: item.isDefault,
+          data: serializeGeoCategoryTemplateData(
+            item.blocks as unknown as import("@/lib/page-builder/types").Block[],
+            DEFAULT_CONTAINER_SETTINGS,
+          ),
+        },
+        update: {},
+      });
+    }
   } catch {
     // Client/table not ready yet (migration pending) — the admin list page
     // simply shows no templates until the schema is applied.

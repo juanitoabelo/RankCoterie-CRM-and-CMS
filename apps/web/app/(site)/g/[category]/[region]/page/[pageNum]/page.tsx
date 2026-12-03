@@ -120,7 +120,7 @@ export default async function RegionPagePaginated({ params }: Props) {
   const descHtml = injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
     maxLinks: 2,
   });
-  const faqs = resolveRegionFaqs(contents, reg, ctx);
+  const faqs = resolveRegionFaqs(contents, reg, ctx, cat.faq);
   const heroImage = await repo.getCategoryImage(
     cat.id,
     reg.city === null ? "STATE" : "CITY",

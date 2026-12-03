@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  extractAssetId,
   GEO_IMPORT_COLUMNS,
   MAX_IMPORT_ROWS,
   normalizeHeader,
@@ -25,6 +26,14 @@ function ok(result: ReturnType<typeof parseGeoCategoryImport>) {
   if (!result.ok) throw new Error(`expected ok, got: ${result.error}`);
   return result;
 }
+
+describe("extractAssetId", () => {
+  it("strips media library URLs including trailing slashes", () => {
+    expect(extractAssetId("/api/assets/abc123")).toBe("abc123");
+    expect(extractAssetId("/api/assets/abc123/")).toBe("abc123");
+    expect(extractAssetId("abc123")).toBe("abc123");
+  });
+});
 
 describe("normalizeHeader", () => {
   it("lowercases and strips punctuation/spacing differences", () => {

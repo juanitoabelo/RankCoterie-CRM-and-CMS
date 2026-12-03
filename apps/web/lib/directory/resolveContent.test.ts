@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CatalogRegion, CategoryRegionContent } from "./catalog";
-import { resolveRegionFaqs } from "./regionTemplate";
+import type { CatalogCategory, CatalogRegion, CategoryRegionContent } from "./catalog";
+import { resolveCanonicalGeoFaqs, resolveRegionFaqs } from "./regionTemplate";
 import { resolveCategoryContent } from "./resolveContent";
 
 const CATALOG_CATEGORY = {
@@ -9,6 +9,7 @@ const CATALOG_CATEGORY = {
   stateDesc: null,
   cityInit: null,
   cityDesc: null,
+  faq: [],
 };
 
 function city(overrides: Partial<CatalogRegion> = {}): CatalogRegion {
@@ -81,5 +82,36 @@ describe("resolveRegionFaqs", () => {
     expect(resolveRegionFaqs([...CONTENT, exact], city(), CTX)[0]?.q).toBe(
       "City FAQ in San Diego, CA?",
     );
+  });
+
+  it("falls back from empty exact FAQ to state/area/canonical", () => {
+    const emptyExact: CategoryRegionContent = {
+      categoryId: "cat-wilderness",
+      state: "CA",
+      areaPart: "SOUTHERN",
+      regionId: "region-san-diego",
+      text: "<p>Unique intro.</p>",
+      faq: [],
+    };
+    expect(resolveRegionFaqs([...CONTENT, emptyExact], city(), CTX, [{ q: "Canonical", a: "Answer" }])[0]?.q).toContain("Area FAQ");
+
+    const stateAll: CategoryRegionContent = {
+      categoryId: "cat-wilderness",
+      state: "CA",
+      areaPart: "ALL",
+      text: "<p>State intro.</p>",
+      faq: [{ q: "Statewide {{in region}}?", a: "State answer." }],
+    };
+    expect(resolveRegionFaqs([emptyExact, stateAll], city(), CTX, [{ q: "Canonical", a: "Answer" }])[0]?.q).toBe(
+      "Statewide in San Diego, CA?",
+    );
+    expect(resolveRegionFaqs([emptyExact], city(), CTX, [{ q: "Canonical {{in region}}", a: "Answer" }])[0]?.q).toBe(
+      "Canonical in San Diego, CA",
+    );
+  });
+
+  it("uses canonical parent FAQs and dedupes aggregated fallback", () => {
+    expect(resolveCanonicalGeoFaqs(CONTENT, [{ q: "Canonical", a: "Answer" }])[0]?.q).toBe("Canonical");
+    expect(resolveCanonicalGeoFaqs([...CONTENT, ...CONTENT], [])[0]?.q).toContain("Area FAQ");
   });
 });

@@ -20,10 +20,11 @@ export default function RichTextarea({
   hint?: ReactNode;
   onChange?: (html: string) => void;
 }) {
-  const [html, setHtml] = useState(value);
+  const [uncontrolledHtml, setUncontrolledHtml] = useState(value);
+  const html = onChange ? value : uncontrolledHtml;
 
   function handleChange(nextHtml: string) {
-    setHtml(nextHtml);
+    if (!onChange) setUncontrolledHtml(nextHtml);
     onChange?.(nextHtml);
   }
 
