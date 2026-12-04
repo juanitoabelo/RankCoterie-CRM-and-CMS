@@ -33,6 +33,14 @@ async function createPendingListing() {
 }
 
 test.describe("Admin dashboard", () => {
+  test("login page uses Rank Coterie branding without the admin navigation", async ({ page }) => {
+    await goto(page, "/admin/login");
+
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Rank Coterie/ })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+  });
+
   test("super admin can access dashboard with stat cards", async ({ page }) => {
     await loginAsSuperAdmin(page);
     await goto(page, "/admin");
@@ -40,6 +48,22 @@ test.describe("Admin dashboard", () => {
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByText(/listings pending review/i)).toBeVisible();
     await expect(page.getByText(/live listings/i)).toBeVisible();
+  });
+
+  test("admin tool groups collapse and the account menu provides sign out", async ({ page }) => {
+    await loginAsSuperAdmin(page);
+    await goto(page, "/admin");
+
+    const contentMenu = page.getByRole("button", { name: "Content" });
+    const pagesLink = page.locator('a[href="/admin/pages"]');
+    await expect(contentMenu).toHaveAttribute("aria-expanded", "false");
+    await expect(pagesLink).not.toBeVisible();
+    await contentMenu.click();
+    await expect(contentMenu).toHaveAttribute("aria-expanded", "true");
+    await expect(pagesLink).toBeVisible();
+
+    await page.getByRole("button", { name: /Account menu for/ }).click();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 
   test("review queue shows pending listings", async ({ page }) => {

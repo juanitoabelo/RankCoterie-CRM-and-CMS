@@ -14,12 +14,12 @@ export function LoginForm({ error }: { error?: string | null }) {
       className="mt-4 space-y-3"
     >
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-sm text-[#B42318]">
           {error}
         </p>
       )}
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-zinc-800">
+        <label htmlFor="email" className="block text-sm font-semibold text-[#0A192F]">
           Email or username
         </label>
         <input
@@ -30,11 +30,11 @@ export function LoginForm({ error }: { error?: string | null }) {
           autoFocus
           autoComplete="username"
           disabled={pending}
-          className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm disabled:bg-zinc-100"
+          className="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-3 text-sm text-[#0A192F] outline-none transition placeholder:text-[#94A3B8] focus:border-[#0090FF] focus:ring-4 focus:ring-[#0090FF]/10 disabled:bg-[#F8FAFC]"
         />
       </div>
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-zinc-800">
+        <label htmlFor="password" className="block text-sm font-semibold text-[#0A192F]">
           Password
         </label>
         <input
@@ -44,13 +44,13 @@ export function LoginForm({ error }: { error?: string | null }) {
           required
           autoComplete="current-password"
           disabled={pending}
-          className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm disabled:bg-zinc-100"
+          className="mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-3 text-sm text-[#0A192F] outline-none transition focus:border-[#0090FF] focus:ring-4 focus:ring-[#0090FF]/10 disabled:bg-[#F8FAFC]"
         />
       </div>
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:cursor-wait disabled:opacity-70"
+        className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF8A00] px-4 py-3 text-sm font-bold text-[#0A192F] transition-colors hover:bg-[#E87900] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0090FF]/25 disabled:cursor-wait disabled:opacity-70"
       >
         {pending && (
           <span

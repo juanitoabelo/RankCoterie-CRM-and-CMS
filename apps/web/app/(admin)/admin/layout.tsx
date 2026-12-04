@@ -50,19 +50,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <CustomFontProvider fonts={customFonts}>
-      <BusyIndicator />
-      <div className="flex min-h-screen bg-zinc-50 text-zinc-900">
-        <AdminSidebar
-          groups={subscriberOnly ? [] : visibleGroups}
-          userName={name ?? ""}
-          isSuperAdmin={user !== null && isSuperAdmin(user)}
-          subscriberOnly={subscriberOnly}
-          logoutAction={adminLogout}
-        />
-        <main className="min-w-0 flex-1 px-4 pb-8 pt-16 md:ml-60 md:px-6 md:pt-8">
-          {children}
-        </main>
-      </div>
+      {user === null ? (
+        <main className="min-h-screen bg-[#F8FAFC]">{children}</main>
+      ) : (
+        <>
+          <BusyIndicator />
+          <div className="flex min-h-screen bg-[#F8FAFC] text-[#0A192F]">
+            <AdminSidebar
+              groups={subscriberOnly ? [] : visibleGroups}
+              userName={name ?? ""}
+              userEmail={user.email}
+              isSuperAdmin={isSuperAdmin(user)}
+              subscriberOnly={subscriberOnly}
+              logoutAction={adminLogout}
+            />
+            <main className="min-w-0 flex-1 px-4 pb-8 pt-20 md:ml-60 md:px-8 md:pt-24">
+              {children}
+            </main>
+          </div>
+        </>
+      )}
     </CustomFontProvider>
   );
 }
