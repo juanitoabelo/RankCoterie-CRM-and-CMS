@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_GEO_LEGACY_FLOW_BLOCKS,
+  GEO_TEMPLATE_LEAF_BLOCK_TYPES,
+} from "./types";
 import { createBlock } from "@/lib/page-builder/types";
 import {
   geoBindingFieldsForTarget,
@@ -25,6 +29,39 @@ const GEO: GeoBindingData = {
 };
 
 describe("geo category template bindings", () => {
+  it("provides the requested parent, state, and city content sequences", () => {
+    const sourcesFor = (pageKind: string) =>
+      DEFAULT_GEO_LEGACY_FLOW_BLOCKS
+        .filter((block) => block.type === "geoBoundContent" && block.props.showOn === pageKind)
+        .map((block) => block.type === "geoBoundContent" ? block.props.source : "");
+    const namesFor = (pageKind: string) =>
+      DEFAULT_GEO_LEGACY_FLOW_BLOCKS
+        .filter((block) => block.type === "geoBoundContent" && block.props.showOn === pageKind)
+        .map((block) => block.type === "geoBoundContent" ? block.props.blockName : "");
+
+    expect(sourcesFor("parent")).toEqual(["category.parentContent"]);
+    expect(namesFor("parent")).toEqual(["Main GeoCategory Content"]);
+    expect(sourcesFor("state")).toEqual([
+      "category.stateAlternativeIntro",
+      "category.stateContent",
+      "region.contentBox1",
+      "region.contentBox2",
+    ]);
+    expect(namesFor("state")).toEqual([
+      "State Alternative Intro",
+      "Static State Content",
+      "State Region Content Box 1",
+      "State Region Content Box 2",
+    ]);
+    expect(sourcesFor("city")).toEqual([
+      "category.cityAlternativeIntro",
+      "category.cityContent",
+      "region.contentBox1",
+      "region.contentBox2",
+    ]);
+    expect(GEO_TEMPLATE_LEAF_BLOCK_TYPES).toContain("embed");
+  });
+
   it("resolves safe geo paths, including nested and computed fields", () => {
     expect(resolveGeoBindingValue(GEO, "category.title")).toBe("Wilderness Therapy Programs");
     expect(resolveGeoBindingValue(GEO, "heroImage")).toBe("/api/assets/primary-asset");

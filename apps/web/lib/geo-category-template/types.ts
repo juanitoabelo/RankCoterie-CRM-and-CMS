@@ -112,15 +112,19 @@ export const DEFAULT_CONTAINER_SETTINGS: ContainerSettings = {
 export interface GeoHeroBlock extends BlockBase {
   type: "geoHero";
   props: GeoBlockVisibilityProps & {
-    layout: "standard" | "centered";
+    layout: "standard" | "centered" | "banner";
     showImage: boolean;
     showBreadcrumb: boolean;
     showDescription: boolean;
+    imagePosition?: "after-title" | "after-description";
     heading?: string;
     subheading?: string;
     image?: string;
+    bgImage?: string;
     bgColor?: string;
     textColor?: string;
+    overlayColor?: string;
+    overlayOpacity?: number;
     style?: StyleBreakpoints;
   };
 }
@@ -128,6 +132,19 @@ export interface GeoHeroBlock extends BlockBase {
 export interface GeoContentBlock extends BlockBase {
   type: "geoContent";
   props: GeoBlockVisibilityProps & {
+    showHeading: boolean;
+    heading?: string;
+    content?: string;
+    maxWidth?: number;
+    style?: StyleBreakpoints;
+  };
+}
+
+export interface GeoBoundContentBlock extends BlockBase {
+  type: "geoBoundContent";
+  props: GeoBlockVisibilityProps & {
+    source: string;
+    blockName?: string;
     showHeading: boolean;
     heading?: string;
     content?: string;
@@ -228,6 +245,7 @@ export interface GeoSidebarBlock extends BlockBase {
 export type GeoCategoryTemplateBlock =
   | GeoHeroBlock
   | GeoContentBlock
+  | GeoBoundContentBlock
   | GeoRegionNavBlock
   | GeoStateDirectoryBlock
   | GeoCityDirectoryBlock
@@ -268,6 +286,7 @@ export const GEO_TEMPLATE_LEAF_BLOCK_TYPES: GeoCategoryTemplateBlockType[] = [
   // Geo-specific
   "geoHero",
   "geoContent",
+  "geoBoundContent",
   "geoRegionNav",
   "geoStateDirectory",
   "geoCityDirectory",
@@ -331,6 +350,7 @@ export function createGeoCategoryTemplateBlock(
           showImage: true,
           showBreadcrumb: true,
           showDescription: true,
+          imagePosition: "after-title",
         },
       } as GeoHeroBlock;
 
@@ -346,6 +366,21 @@ export function createGeoCategoryTemplateBlock(
           maxWidth: 760,
         },
       } as GeoContentBlock;
+
+    case "geoBoundContent":
+      return {
+        id: crypto.randomUUID(),
+        type: "geoBoundContent",
+        props: {
+          showOn: "all",
+          source: "category.parentContent",
+            blockName: "",
+            showHeading: false,
+          heading: "",
+          content: "",
+          maxWidth: 760,
+        },
+      } as GeoBoundContentBlock;
 
     case "geoRegionNav":
       return {
@@ -530,6 +565,147 @@ export const DEFAULT_GEO_FULLWIDTH_BLOCKS: GeoCategoryTemplateBlock[] = [
       paddingBottom: 10,
     },
   } as unknown as SectionBlock,
+];
+
+/** Separate, page-kind-aware content blocks so editors can place embeds or ads between them. */
+export const DEFAULT_GEO_LEGACY_FLOW_BLOCKS: GeoCategoryTemplateBlock[] = [
+  {
+    id: "geo-legacy-flow-hero",
+    type: "geoHero",
+    props: {
+      showOn: "all",
+      layout: "banner",
+      showImage: false,
+      showBreadcrumb: true,
+      showDescription: false,
+      imagePosition: "after-title",
+      bgImage: "",
+      overlayColor: "#102a43",
+      overlayOpacity: 55,
+      bindings: { bgImage: "heroImage" },
+    },
+  } as unknown as GeoHeroBlock,
+  {
+    id: "geo-legacy-flow-parent-content",
+    type: "geoBoundContent",
+    props: {
+      showOn: "parent",
+      source: "category.parentContent",
+      blockName: "Main GeoCategory Content",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-state-intro",
+    type: "geoBoundContent",
+    props: {
+      showOn: "state",
+      source: "category.stateAlternativeIntro",
+      blockName: "State Alternative Intro",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-state-content",
+    type: "geoBoundContent",
+    props: {
+      showOn: "state",
+      source: "category.stateContent",
+      blockName: "Static State Content",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-state-box-1",
+    type: "geoBoundContent",
+    props: {
+      showOn: "state",
+      source: "region.contentBox1",
+      blockName: "State Region Content Box 1",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-state-box-2",
+    type: "geoBoundContent",
+    props: {
+      showOn: "state",
+      source: "region.contentBox2",
+      blockName: "State Region Content Box 2",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-city-intro",
+    type: "geoBoundContent",
+    props: {
+      showOn: "city",
+      source: "category.cityAlternativeIntro",
+      blockName: "City Alternative Intro",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-city-content",
+    type: "geoBoundContent",
+    props: {
+      showOn: "city",
+      source: "category.cityContent",
+      blockName: "Static City Content",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-city-box-1",
+    type: "geoBoundContent",
+    props: {
+      showOn: "city",
+      source: "region.contentBox1",
+      blockName: "City Region Content Box 1",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-city-box-2",
+    type: "geoBoundContent",
+    props: {
+      showOn: "city",
+      source: "region.contentBox2",
+      blockName: "City Region Content Box 2",
+      showHeading: false,
+      maxWidth: 760,
+    },
+  } as GeoBoundContentBlock,
+  {
+    id: "geo-legacy-flow-region-nav",
+    type: "geoRegionNav",
+    props: { showOn: "parent", heading: "Programs by state", columns: 3, showCount: false },
+  } as GeoRegionNavBlock,
+  {
+    id: "geo-legacy-flow-listings",
+    type: "geoListings",
+    props: {
+      showOn: "all",
+      heading: "Featured programs",
+      limit: 9,
+      columnsDesktop: 3,
+      showImage: true,
+      showDescription: true,
+    },
+  } as GeoListingsBlock,
+  {
+    id: "geo-legacy-flow-faq",
+    type: "geoFaq",
+    props: { showOn: "all", heading: "Frequently asked questions" },
+  } as GeoFaqBlock,
 ];
 
 const SIDEBAR_MAIN_COL_ID = "geo-default-sidebar-col-main";

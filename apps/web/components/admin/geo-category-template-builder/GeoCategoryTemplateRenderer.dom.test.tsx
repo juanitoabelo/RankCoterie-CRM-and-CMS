@@ -107,6 +107,14 @@ describe("GeoHeroRenderer", () => {
       "Wilderness Therapy Programs in Texas",
     );
   });
+
+  it("can place the primary image immediately after the H1", () => {
+    const el = render({
+      blocks: [block("geoHero", { imagePosition: "after-title", showDescription: false })],
+      geo: { ...GEO, heroImage: "/hero.jpg" },
+    });
+    expect(el.querySelector("h1 + figure img")?.getAttribute("src")).toBe("/hero.jpg");
+  });
 });
 
 describe("template-controlled content", () => {
@@ -114,6 +122,43 @@ describe("template-controlled content", () => {
     const el = render({ blocks: [block("geoHero")], geo: GEO });
     expect(el.textContent).not.toContain("Explore more");
     expect(el.querySelector('section[aria-label="Related guides"]')).toBeNull();
+  });
+
+  it("renders independent Geo content sources in template order", () => {
+    const geo: GeoBindingData = {
+      ...GEO,
+      category: {
+        ...GEO.category,
+        parentContent: "<p>Parent</p>",
+        alternativeIntro: "<p>Alternative intro</p>",
+        stateContent: "<p>State static</p>",
+        cityContent: "<p>City static</p>",
+      },
+      region: {
+        ...GEO.region,
+        contentBox1: "<p>Box one</p>",
+        contentBox2: "<p>Box two</p>",
+      },
+    };
+    const sources = [
+      "category.alternativeIntro",
+      "category.stateContent",
+      "region.contentBox1",
+      "region.contentBox2",
+    ];
+    const el = render({
+      geo,
+      blocks: sources.map((source) => block("geoBoundContent", { source })),
+    });
+    expect(
+      Array.from(el.querySelectorAll("[data-geo-content-source]")).map((node) =>
+        node.getAttribute("data-geo-content-source"),
+      ),
+    ).toEqual(sources);
+    expect(el.textContent).toContain("Alternative intro");
+    expect(el.textContent).toContain("State static");
+    expect(el.textContent).toContain("Box one");
+    expect(el.textContent).toContain("Box two");
   });
 });
 

@@ -3,7 +3,12 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCatalogRepo } from "@/lib/directory/catalog";
-import { resolveCategoryContent } from "@/lib/directory/resolveContent";
+import {
+  resolveAlternativeIntro,
+  resolveCategoryContent,
+  resolveCityAlternativeIntro,
+  resolveStateAlternativeIntro,
+} from "@/lib/directory/resolveContent";
 import { filterIndexableRegions, resolveRegionIndexable } from "@/lib/directory/indexGate";
 import { renderLocalizedContent, regionContext } from "@/lib/localization/render";
 import {
@@ -130,6 +135,27 @@ export default async function RegionPage({ params, searchParams }: Props) {
   const descHtml = injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
     maxLinks: 2,
   });
+  const alternativeIntroHtml = injectInternalLinks(
+    renderLocalizedContent(resolveAlternativeIntro(cat, reg, contents), ctx),
+    internalLinks,
+    { maxLinks: 4 },
+  );
+  const stateAlternativeIntroHtml = injectInternalLinks(
+    renderLocalizedContent(resolveStateAlternativeIntro(cat, reg, contents), ctx),
+    internalLinks,
+    { maxLinks: 4 },
+  );
+  const cityAlternativeIntroHtml = injectInternalLinks(
+    renderLocalizedContent(resolveCityAlternativeIntro(cat, reg, contents), ctx),
+    internalLinks,
+    { maxLinks: 4 },
+  );
+  const regionBox1Html = injectInternalLinks(renderLocalizedContent(reg.custom1, ctx), internalLinks, {
+    maxLinks: 2,
+  });
+  const regionBox2Html = injectInternalLinks(renderLocalizedContent(reg.custom2, ctx), internalLinks, {
+    maxLinks: 2,
+  });
 
   const faqs = resolveRegionFaqs(contents, reg, ctx, cat.faq);
 
@@ -177,6 +203,11 @@ export default async function RegionPage({ params, searchParams }: Props) {
     ctx,
     introHtml,
     descHtml,
+    alternativeIntroHtml,
+    stateAlternativeIntroHtml,
+    cityAlternativeIntroHtml,
+    regionBox1Html,
+    regionBox2Html,
     faqs,
     heroImage,
   });

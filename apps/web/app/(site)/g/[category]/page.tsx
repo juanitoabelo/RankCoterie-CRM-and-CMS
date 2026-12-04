@@ -150,6 +150,20 @@ export default async function CategoryPage({ params }: Props) {
           description: intro,
           resolvedIntro: intro,
           resolvedDescription: "",
+          parentContent: intro,
+          alternativeIntro: "",
+          stateAlternativeIntro: injectInternalLinks(renderLocalizedContent(cat.stateInit, {}), internalLinks, {
+            maxLinks: 2,
+          }),
+          cityAlternativeIntro: injectInternalLinks(renderLocalizedContent(cat.cityInit, {}), internalLinks, {
+            maxLinks: 2,
+          }),
+          stateContent: injectInternalLinks(renderLocalizedContent(cat.stateDesc, {}), internalLinks, {
+            maxLinks: 2,
+          }),
+          cityContent: injectInternalLinks(renderLocalizedContent(cat.cityDesc, {}), internalLinks, {
+            maxLinks: 2,
+          }),
           stateInit: injectInternalLinks(renderLocalizedContent(cat.stateInit, {}), internalLinks, {
             maxLinks: 2,
           }),

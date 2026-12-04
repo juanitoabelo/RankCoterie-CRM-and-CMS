@@ -83,6 +83,7 @@ interface Props {
 const GEO_LABELS: Record<string, string> = {
   geoHero: "Category Hero",
   geoContent: "Category Content",
+  geoBoundContent: "Geo Content Source",
   geoRegionNav: "State Links",
   geoStateDirectory: "State Directory",
   geoCityDirectory: "City Directory",

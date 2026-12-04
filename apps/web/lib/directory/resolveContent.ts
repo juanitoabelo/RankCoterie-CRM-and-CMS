@@ -20,6 +20,53 @@ export interface ResolvedCategoryContent {
   description: string;
 }
 
+/**
+ * Resolve only the page-specific alternative intro. Keep region custom1/custom2
+ * out of this chain so templates can render those boxes in their own positions.
+ */
+export function resolveAlternativeIntro(
+  category: Pick<CatalogCategory, "description" | "stateInit" | "cityInit">,
+  region: CatalogRegion | null,
+  contents: CategoryRegionContent[],
+): string {
+  if (!region) return category.description ?? "";
+  return region.city
+    ? resolveCityAlternativeIntro(category, region, contents)
+    : resolveStateAlternativeIntro(category, region, contents);
+}
+
+export function resolveStateAlternativeIntro(
+  category: Pick<CatalogCategory, "stateInit">,
+  region: Pick<CatalogRegion, "state"> | null,
+  contents: CategoryRegionContent[],
+): string {
+  if (!region) return category.stateInit ?? "";
+  const stateContents = contents.filter((content) => content.state === region.state);
+  const nonEmptyText = (content: CategoryRegionContent | undefined) =>
+    content?.text?.trim() ? content.text : undefined;
+  return nonEmptyText(stateContents.find((content) => content.areaPart === "ALL")) ??
+    category.stateInit ??
+    "";
+}
+
+export function resolveCityAlternativeIntro(
+  category: Pick<CatalogCategory, "cityInit">,
+  region: Pick<CatalogRegion, "id" | "state" | "city" | "areaPart"> | null,
+  contents: CategoryRegionContent[],
+): string {
+  if (!region) return category.cityInit ?? "";
+  const stateContents = contents.filter((content) => content.state === region.state);
+  const nonEmptyText = (content: CategoryRegionContent | undefined) =>
+    content?.text?.trim() ? content.text : undefined;
+  const alternative = region.city
+    ? nonEmptyText(stateContents.find((content) => content.regionId === region.id)) ??
+      nonEmptyText(stateContents.find((content) => content.areaPart === region.areaPart)) ??
+      nonEmptyText(stateContents.find((content) => content.areaPart === "ALL"))
+    : undefined;
+
+  return alternative ?? category.cityInit ?? "";
+}
+
 export function resolveCategoryContent(
   category: Pick<
     CatalogCategory,

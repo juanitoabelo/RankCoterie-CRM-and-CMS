@@ -50,6 +50,7 @@ import { renderLocalizedContent, type RegionContext } from "@/lib/localization/r
 import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import type { ContainerSettings, GeoSidebarWidget } from "@/lib/geo-category-template/types";
 import {
+  resolveGeoBindingValue,
   resolveGeoBlockBindings,
   resolveGeoPropsBindings,
   type GeoBindingData,
@@ -318,15 +319,19 @@ function GeoRowRenderer({ block }: { block: Block }) {
 function GeoHeroRenderer({ block }: { block: Block }) {
   const { geo } = useContext(GeoDataContext);
   const p = block.props as {
-    layout?: "standard" | "centered";
+    layout?: "standard" | "centered" | "banner";
     showImage?: boolean;
     showBreadcrumb?: boolean;
     showDescription?: boolean;
+    imagePosition?: "after-title" | "after-description";
     heading?: string;
     subheading?: string;
     image?: string;
+    bgImage?: string;
     bgColor?: string;
     textColor?: string;
+    overlayColor?: string;
+    overlayOpacity?: number;
   };
 
   const categoryTitle = geo?.category?.title ?? "Directory";
@@ -344,68 +349,90 @@ function GeoHeroRenderer({ block }: { block: Block }) {
       : "";
   const imageSrc = p.image || geo?.heroImage || null;
   const centered = p.layout === "centered";
+  const banner = p.layout === "banner";
+  const backgroundImage = banner ? p.bgImage || geo?.heroImage || null : null;
   const heroScoped = scopeDynamicStyle(`${block.id}-hero`, {
     backgroundColor: p.bgColor || undefined,
     color: p.textColor || undefined,
   });
+  const image = p.showImage !== false && imageSrc ? (
+    <figure className={`mt-5 ${centered ? "mx-auto max-w-3xl" : "max-w-3xl"}`} data-lp-el="image">
+      <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageSrc}
+          alt={
+            geo?.heroImageAlt ||
+            resolveRegionHeading(null, {
+              regionName,
+              regionUrlPart: geo?.region?.slug ?? undefined,
+              categoryName: categoryTitle,
+            })
+          }
+          title={geo?.heroImageCaption || undefined}
+          className="h-full w-full object-cover"
+        />
+      </div>
+      {geo?.heroImageCaption && (
+        <figcaption className="mt-2 text-xs text-zinc-500">{geo.heroImageCaption}</figcaption>
+      )}
+    </figure>
+  ) : null;
+  const imageAfterTitle = p.imagePosition === "after-title";
 
   return (
     <BlockAdvancedFrame block={block}>
       <div
-        className={`rounded-xl border border-zinc-200 bg-white ${centered ? "text-center" : ""} ${heroScoped.className}`.trim()}
+        className={`relative overflow-hidden rounded-xl border ${banner ? "border-transparent bg-cover bg-center" : "border-zinc-200 bg-white"} ${centered ? "text-center" : ""} ${heroScoped.className}`.trim()}
+        style={{
+          ...(backgroundImage ? { backgroundImage: `url("${backgroundImage.replace(/["\\]/g, "")}")` } : {}),
+          ...(banner ? { color: p.textColor || "#ffffff" } : {}),
+        }}
       >
         {heroScoped.node}
-        <div className="p-6 sm:p-8">
+        {backgroundImage && (p.overlayOpacity ?? 0) > 0 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              backgroundColor: p.overlayColor || "#000000",
+              opacity: Math.min(100, Math.max(0, p.overlayOpacity ?? 0)) / 100,
+            }}
+          />
+        )}
+        <div
+          className={`relative z-10 p-6 sm:p-8 ${banner && !p.textColor ? "text-white" : ""}`}
+          style={banner ? { color: p.textColor || "#ffffff" } : undefined}
+        >
           {p.showBreadcrumb !== false && (
-            <nav className={`mb-3 text-xs text-zinc-500 ${centered ? "text-center" : ""}`} aria-label="Breadcrumb" data-lp-el="breadcrumb">
-              <Link href="/" className="hover:text-zinc-800">
+            <nav className={`mb-3 text-xs ${banner ? "text-white/80" : "text-zinc-500"} ${centered ? "text-center" : ""}`} aria-label="Breadcrumb" data-lp-el="breadcrumb">
+              <Link href="/" className={banner ? "hover:text-white" : "hover:text-zinc-800"}>
                 Directory
               </Link>
               {" / "}
-              <Link href={`/g/${geo?.category?.slug ?? ""}/`} className="hover:text-zinc-800">
+              <Link href={`/g/${geo?.category?.slug ?? ""}/`} className={banner ? "hover:text-white" : "hover:text-zinc-800"}>
                 {categoryTitle}
               </Link>
               {regionName && geo?.categoryUrl && (
                 <>
                   {" / "}
-                  <span className="text-zinc-700">{regionName}</span>
+                  <span className={banner ? "text-white" : "text-zinc-700"}>{regionName}</span>
                 </>
               )}
             </nav>
           )}
-          <h1 className={`text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl ${centered ? "mx-auto" : ""}`} data-lp-el="heading">
+          <h1 className={`text-3xl font-bold tracking-tight sm:text-4xl ${banner ? (p.textColor ? "" : "text-white") : "text-zinc-900"} ${centered ? "mx-auto" : ""}`} data-lp-el="heading">
             {heading}
           </h1>
+          {imageAfterTitle && image}
           {p.showDescription !== false && descriptionHtml && (
             <div
-              className={`prose-sm mt-3 max-w-3xl text-zinc-700 ${centered ? "mx-auto" : ""}`}
+              className={`prose-sm mt-3 max-w-3xl ${banner ? (p.textColor ? "" : "text-white") : "text-zinc-700"} ${centered ? "mx-auto" : ""}`}
               data-lp-el="description"
               dangerouslySetInnerHTML={{ __html: descriptionHtml }}
             />
           )}
-          {p.showImage !== false && imageSrc && (
-            <figure className={`mt-5 ${centered ? "mx-auto max-w-3xl" : "max-w-3xl"}`} data-lp-el="image">
-              <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageSrc}
-                  alt={
-                    geo?.heroImageAlt ||
-                    resolveRegionHeading(null, {
-                      regionName,
-                      regionUrlPart: geo?.region?.slug ?? undefined,
-                      categoryName: categoryTitle,
-                    })
-                  }
-                  title={geo?.heroImageCaption || undefined}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              {geo?.heroImageCaption && (
-                <figcaption className="mt-2 text-xs text-zinc-500">{geo.heroImageCaption}</figcaption>
-              )}
-            </figure>
-          )}
+          {!imageAfterTitle && image}
         </div>
       </div>
     </BlockAdvancedFrame>
@@ -428,6 +455,36 @@ function GeoContentRenderer({ block }: { block: Block }) {
   return (
     <BlockAdvancedFrame block={block}>
       <div className={widthScoped.className || undefined}>
+        {widthScoped.node}
+        {p.showHeading && p.heading && (
+          <h2 className="mb-3 text-xl font-semibold text-zinc-900" data-lp-el="heading">{p.heading}</h2>
+        )}
+        <div className="prose-sm text-zinc-700" data-lp-el="content" dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
+    </BlockAdvancedFrame>
+  );
+}
+
+function GeoBoundContentRenderer({ block }: { block: Block }) {
+  const { geo } = useContext(GeoDataContext);
+  const p = block.props as {
+    source?: string;
+    showHeading?: boolean;
+    heading?: string;
+    content?: string;
+    maxWidth?: number;
+  };
+  const boundContent = geo && p.source ? resolveGeoBindingValue(geo, p.source) : null;
+  const content = boundContent || p.content || "";
+  const html = content ? sanitizeHtml(content) : "";
+  if (!html) return null;
+  const widthScoped = scopeDynamicStyle(`${block.id}-content`, {
+    maxWidth: p.maxWidth ? `${p.maxWidth}px` : undefined,
+  });
+
+  return (
+    <BlockAdvancedFrame block={block}>
+      <div className={widthScoped.className || undefined} data-geo-content-source={p.source}>
         {widthScoped.node}
         {p.showHeading && p.heading && (
           <h2 className="mb-3 text-xl font-semibold text-zinc-900" data-lp-el="heading">{p.heading}</h2>
@@ -1029,6 +1086,7 @@ function GeoSidebarRenderer({ block }: { block: Block }) {
 const GEO_BLOCK_RENDERERS: Record<string, (props: { block: Block }) => React.ReactNode> = {
   geoHero: GeoHeroRenderer,
   geoContent: GeoContentRenderer,
+  geoBoundContent: GeoBoundContentRenderer,
   geoRegionNav: GeoRegionNavRenderer,
   geoStateDirectory: GeoStateDirectoryRenderer,
   geoCityDirectory: GeoCityDirectoryRenderer,

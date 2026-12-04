@@ -18,6 +18,12 @@ export interface GeoCategoryBindingData {
   description?: string | null;
   resolvedIntro?: string | null;
   resolvedDescription?: string | null;
+  parentContent?: string | null;
+  alternativeIntro?: string | null;
+  stateAlternativeIntro?: string | null;
+  cityAlternativeIntro?: string | null;
+  stateContent?: string | null;
+  cityContent?: string | null;
   stateInit?: string | null;
   cityInit?: string | null;
   metaDesc?: string | null;
@@ -32,6 +38,8 @@ export interface GeoRegionBindingData {
   city?: string | null;
   displayName?: string | null;
   url?: string | null;
+  contentBox1?: string | null;
+  contentBox2?: string | null;
 }
 
 /** Everything a geo template binding can read for one rendered page. */
@@ -66,6 +74,12 @@ export const GEO_BINDING_FIELDS: GeoBindingField[] = [
   { key: "category.description", label: "Hero description (intro + description)", valueType: "richText" },
   { key: "category.resolvedIntro", label: "Resolved intro (override-aware)", valueType: "richText" },
   { key: "category.resolvedDescription", label: "Resolved description (override-aware)", valueType: "richText" },
+  { key: "category.parentContent", label: "Main GeoCategory content", valueType: "richText" },
+  { key: "category.alternativeIntro", label: "State/city alternative intro", valueType: "richText" },
+  { key: "category.stateAlternativeIntro", label: "State Alternative Intro", valueType: "richText" },
+  { key: "category.cityAlternativeIntro", label: "City Alternative Intro", valueType: "richText" },
+  { key: "category.stateContent", label: "Static state content", valueType: "richText" },
+  { key: "category.cityContent", label: "Static city content", valueType: "richText" },
   { key: "category.stateInit", label: "Raw state intro (ignores overrides)", valueType: "richText" },
   { key: "category.cityInit", label: "Raw city intro (ignores overrides)", valueType: "richText" },
   { key: "category.metaDesc", label: "Meta description", valueType: "text" },
@@ -77,6 +91,8 @@ export const GEO_BINDING_FIELDS: GeoBindingField[] = [
   { key: "region.state", label: "State code", valueType: "text" },
   { key: "region.city", label: "City", valueType: "text" },
   { key: "region.url", label: "Region URL", valueType: "url" },
+  { key: "region.contentBox1", label: "Region Content Box 1", valueType: "richText" },
+  { key: "region.contentBox2", label: "Region Content Box 2", valueType: "richText" },
   { key: "pageKind", label: "Page type (parent / state / city)", valueType: "text" },
   { key: "heroImage", label: "Primary image", valueType: "image" },
   { key: "heroImageAlt", label: "Primary image alt text", valueType: "text" },
@@ -141,7 +157,7 @@ const TARGETS_BY_BLOCK: Record<string, Record<string, { label: string; valueType
     heading: { label: "Heading", valueType: "text" },
     subheading: { label: "Subheading", valueType: "richText" },
     image: { label: "Image", valueType: "image" },
-    bgColor: { label: "Background color (image)", valueType: "image" },
+    bgImage: { label: "Background image", valueType: "image" },
   },
   geoContent: {
     heading: { label: "Heading", valueType: "text" },

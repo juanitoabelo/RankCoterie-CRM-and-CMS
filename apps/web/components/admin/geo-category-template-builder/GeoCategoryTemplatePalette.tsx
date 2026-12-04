@@ -39,6 +39,7 @@ function DraggableItem({
 const GEO_BLOCKS: Array<{ type: string; icon: string; label: string }> = [
   { type: "geoHero", icon: "🏞", label: "Category Hero" },
   { type: "geoContent", icon: "📝", label: "Category Content" },
+  { type: "geoBoundContent", icon: "🔗", label: "Geo Content Source" },
   { type: "geoRegionNav", icon: "🗺", label: "State Links" },
   { type: "geoStateDirectory", icon: "🇺🇸", label: "State Directory" },
   { type: "geoCityDirectory", icon: "🏙", label: "City Directory" },
@@ -74,6 +75,9 @@ export default function GeoCategoryTemplatePalette({
             />
           ))}
         </div>
+        <p className="mt-2 text-[10px] leading-relaxed text-zinc-500">
+          Drop an Embed / HTML block between content sources to place an iframe-based ad unit or other embed.
+        </p>
       </div>
 
       {/* ── LAYOUT ──────────────────────────────────────────────── */}

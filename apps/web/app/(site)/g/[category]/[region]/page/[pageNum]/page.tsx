@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCatalogRepo } from "@/lib/directory/catalog";
 import { filterIndexableRegions, resolveRegionPageIndexable } from "@/lib/directory/indexGate";
-import { resolveCategoryContent } from "@/lib/directory/resolveContent";
+import {
+  resolveAlternativeIntro,
+  resolveCategoryContent,
+  resolveCityAlternativeIntro,
+  resolveStateAlternativeIntro,
+} from "@/lib/directory/resolveContent";
 import { regionContext, renderLocalizedContent } from "@/lib/localization/render";
 import {
   SITE_URL,
@@ -120,6 +125,27 @@ export default async function RegionPagePaginated({ params }: Props) {
   const descHtml = injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
     maxLinks: 2,
   });
+  const alternativeIntroHtml = injectInternalLinks(
+    renderLocalizedContent(resolveAlternativeIntro(cat, reg, contents), ctx),
+    internalLinks,
+    { maxLinks: 4 },
+  );
+  const stateAlternativeIntroHtml = injectInternalLinks(
+    renderLocalizedContent(resolveStateAlternativeIntro(cat, reg, contents), ctx),
+    internalLinks,
+    { maxLinks: 4 },
+  );
+  const cityAlternativeIntroHtml = injectInternalLinks(
+    renderLocalizedContent(resolveCityAlternativeIntro(cat, reg, contents), ctx),
+    internalLinks,
+    { maxLinks: 4 },
+  );
+  const regionBox1Html = injectInternalLinks(renderLocalizedContent(reg.custom1, ctx), internalLinks, {
+    maxLinks: 2,
+  });
+  const regionBox2Html = injectInternalLinks(renderLocalizedContent(reg.custom2, ctx), internalLinks, {
+    maxLinks: 2,
+  });
   const faqs = resolveRegionFaqs(contents, reg, ctx, cat.faq);
   const heroImage = await repo.getCategoryImage(
     cat.id,
@@ -153,6 +179,11 @@ export default async function RegionPagePaginated({ params }: Props) {
     ctx,
     introHtml,
     descHtml,
+    alternativeIntroHtml,
+    stateAlternativeIntroHtml,
+    cityAlternativeIntroHtml,
+    regionBox1Html,
+    regionBox2Html,
     faqs,
     heroImage,
   });

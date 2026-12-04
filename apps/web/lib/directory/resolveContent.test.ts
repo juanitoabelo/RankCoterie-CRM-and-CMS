@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogCategory, CatalogRegion, CategoryRegionContent } from "./catalog";
 import { resolveCanonicalGeoFaqs, resolveRegionFaqs } from "./regionTemplate";
-import { resolveCategoryContent } from "./resolveContent";
+import {
+  resolveAlternativeIntro,
+  resolveCategoryContent,
+  resolveCityAlternativeIntro,
+  resolveStateAlternativeIntro,
+} from "./resolveContent";
 
 const CATALOG_CATEGORY = {
   description: "<p>Shared {{catName}} content in {{region}}.</p>",
@@ -61,6 +66,51 @@ describe("resolveCategoryContent", () => {
     expect(resolveCategoryContent(CATALOG_CATEGORY, city({ custom1: "<p>Region custom.</p>" }), [...CONTENT, exact]).intro).toBe(
       exact.text,
     );
+  });
+
+  describe("resolveAlternativeIntro", () => {
+    it("keeps state intros separate from Region Content Box fallbacks", () => {
+      const state = city({ city: null, areaPart: null, custom1: "<p>Region box 1</p>" });
+      const category = { ...CATALOG_CATEGORY, stateInit: "<p>Static state intro</p>" };
+      expect(resolveAlternativeIntro(category, state, [])).toBe("<p>Static state intro</p>");
+    });
+
+    it("resolves state and city alternative intros independently", () => {
+      const exactCityIntro: CategoryRegionContent = {
+        categoryId: "cat-wilderness",
+        state: "CA",
+        areaPart: "SOUTHERN",
+        regionId: "region-san-diego",
+        text: "<p>City-specific intro</p>",
+      };
+
+      expect(resolveStateAlternativeIntro(CATALOG_CATEGORY, city(), [...CONTENT, exactCityIntro])).toBe(
+        CONTENT[0].text,
+      );
+      expect(resolveCityAlternativeIntro(CATALOG_CATEGORY, city(), [...CONTENT, exactCityIntro])).toBe(
+        exactCityIntro.text,
+      );
+    });
+
+    it("prefers exact city, then area, then state alternative intro content", () => {
+      const exact: CategoryRegionContent = {
+        categoryId: "cat-wilderness",
+        state: "CA",
+        areaPart: "SOUTHERN",
+        regionId: "region-san-diego",
+        text: "<p>Exact city intro</p>",
+      };
+      expect(resolveAlternativeIntro(CATALOG_CATEGORY, city(), [...CONTENT, exact])).toBe(exact.text);
+      expect(resolveAlternativeIntro(CATALOG_CATEGORY, city(), CONTENT)).toContain("Southern");
+    });
+
+    it("falls back to the static page-kind intro when no alternative content exists", () => {
+      const category = {
+        ...CATALOG_CATEGORY,
+        cityInit: "<p>Static city intro</p>",
+      };
+      expect(resolveAlternativeIntro(category, city(), [])).toBe("<p>Static city intro</p>");
+    });
   });
 
   it("keeps the state/area fallback when no exact city row exists", () => {

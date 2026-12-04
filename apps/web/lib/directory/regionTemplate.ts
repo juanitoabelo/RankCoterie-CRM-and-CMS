@@ -108,6 +108,11 @@ export async function resolveRegionTemplateView({
   ctx,
   introHtml,
   descHtml,
+  alternativeIntroHtml,
+  stateAlternativeIntroHtml,
+  cityAlternativeIntroHtml,
+  regionBox1Html,
+  regionBox2Html,
   faqs,
   heroImage,
 }: {
@@ -119,6 +124,12 @@ export async function resolveRegionTemplateView({
   introHtml: string;
   /** Region-resolved description — merged into the hero's description. */
   descHtml: string;
+  /** Alternative intro kept separate from the Region custom content boxes. */
+  alternativeIntroHtml: string;
+  stateAlternativeIntroHtml: string;
+  cityAlternativeIntroHtml: string;
+  regionBox1Html: string;
+  regionBox2Html: string;
   faqs: RegionFaqItem[];
   /** STATE/CITY position image for this region (hero fallback + bindings). */
   heroImage: CatalogCategoryImage | null;
@@ -189,6 +200,12 @@ export async function resolveRegionTemplateView({
       description: [introHtml, descHtml].filter(Boolean).join(""),
       resolvedIntro: introHtml,
       resolvedDescription: descHtml,
+      parentContent: renderLocalizedContent(cat.description, ctx),
+      alternativeIntro: alternativeIntroHtml,
+      stateAlternativeIntro: stateAlternativeIntroHtml,
+      cityAlternativeIntro: cityAlternativeIntroHtml,
+      stateContent: renderLocalizedContent(cat.stateDesc, ctx),
+      cityContent: renderLocalizedContent(cat.cityDesc, ctx),
       stateInit: renderLocalizedContent(cat.stateInit, ctx),
       cityInit: renderLocalizedContent(cat.cityInit, ctx),
       metaDesc: cat.metaDesc,
@@ -203,6 +220,8 @@ export async function resolveRegionTemplateView({
       city: reg.city,
       displayName: reg.city ? `${reg.city}, ${reg.state}` : reg.stateFull,
       url: geoRegionUrl(cat.slug, reg.slug),
+      contentBox1: regionBox1Html,
+      contentBox2: regionBox2Html,
     },
     categoryUrl: geoRegionUrl(cat.slug, reg.slug),
     heroImage: heroUrl,

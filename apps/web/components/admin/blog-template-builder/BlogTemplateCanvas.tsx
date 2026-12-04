@@ -61,6 +61,10 @@ function SortableBlock({
 
   const errors = validateBlock(block);
   const isSelected = selectedId === block.id;
+  const customName =
+    block.type === "geoBoundContent"
+      ? (block.props as Record<string, unknown>).blockName
+      : undefined;
 
   if (isSectionBlock(block)) {
     return (
@@ -286,6 +290,11 @@ function SortableBlock({
           </span>
           <span className="text-xs">{icon}</span>
           <span className="text-[11px] font-medium text-zinc-600">{label}</span>
+          {typeof customName === "string" && customName.trim() && (
+              <span className="text-[11px] font-medium text-zinc-500">
+                · {customName.trim()}
+              </span>
+          )}
           {errors.length > 0 && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
               {errors.length}

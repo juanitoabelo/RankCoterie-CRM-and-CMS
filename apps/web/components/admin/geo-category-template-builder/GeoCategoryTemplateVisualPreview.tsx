@@ -14,6 +14,11 @@ const SAMPLE_CATEGORY: GeoPreviewData = {
     slug: "wilderness-therapy",
     description:
       "<p>This is sample category content, shown here so you can preview the single-page template as visitors will see it. Use the Structure Display to select blocks and edit their settings — changes appear here in the visual preview.</p>",
+    parentContent:
+      "<p>This is sample category content, shown here so you can preview the single-page template as visitors will see it. Use the Structure Display to select blocks and edit their settings — changes appear here in the visual preview.</p>",
+    alternativeIntro: "<p>Sample state and city alternative intro.</p>",
+    stateContent: "<p>Sample static state content.</p>",
+    cityContent: "<p>Sample static city content.</p>",
     stateInit: "<p>Sample state intro for the bound content block.</p>",
     metaDesc: "A sample meta description for previewing your template.",
     seoTitle: "Sample SEO title",

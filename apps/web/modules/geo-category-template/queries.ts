@@ -7,6 +7,7 @@ import type { ContainerSettings } from "@/lib/geo-category-template/types";
 import { DEFAULT_CONTAINER_SETTINGS } from "@/lib/geo-category-template/types";
 import {
   DEFAULT_GEO_FULLWIDTH_BLOCKS,
+  DEFAULT_GEO_LEGACY_FLOW_BLOCKS,
   DEFAULT_GEO_RECOMMENDED_BLOCKS,
   DEFAULT_GEO_SIDEBAR_BLOCKS,
   type GeoCategoryTemplateBlock,
@@ -124,6 +125,12 @@ export async function ensureDefaultGeoCategoryTemplates(): Promise<void> {
       layout: "SIDEBAR",
       isDefault: false,
       blocks: DEFAULT_GEO_RECOMMENDED_BLOCKS,
+    },
+    {
+      name: "Legacy Content Flow — Parent, State & City",
+      layout: "FULLWIDTH",
+      isDefault: false,
+      blocks: DEFAULT_GEO_LEGACY_FLOW_BLOCKS,
     },
   ];
 

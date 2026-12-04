@@ -30,6 +30,11 @@ describe("resolveRegionTemplateView state navigation", () => {
       ctx: {},
       introHtml: "",
       descHtml: "",
+      alternativeIntroHtml: "",
+      stateAlternativeIntroHtml: "",
+      cityAlternativeIntroHtml: "",
+      regionBox1Html: "",
+      regionBox2Html: "",
       faqs: [],
       heroImage: null,
     });
