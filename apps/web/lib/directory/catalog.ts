@@ -57,6 +57,13 @@ export interface CatalogRegion {
   priority: number;
 }
 
+export interface CatalogRegionWidget {
+  title: string;
+  tokenName: string;
+  content: string;
+  position: number;
+}
+
 /** Per-category, per-state/area overrides — legacy tblSearchCategoryRegionContent. */
 export interface CategoryRegionContent {
   categoryId: string;
@@ -133,6 +140,8 @@ export interface CatalogRepo {
     position: "PRIMARY" | "STATE" | "CITY",
     regionId?: string | null,
   ): Promise<CatalogCategoryImage | null>;
+  /** Global Region Widgets (tokens available in all Region Content Box 1/2). */
+  getGlobalRegionWidgets?(): Promise<CatalogRegionWidget[]>;
 }
 
 /* ------------------------------------------------------------------ Mock seed
@@ -149,7 +158,7 @@ const REGIONS: CatalogRegion[] = [
     areaPart: null,
     slug: "California-CA",
     custom1:
-      "<h3>Christian Programs for Troubled Teen Girls {{in region}}</h3><p>Families searching {{in region}} for a Christ-centered program will find proven residential options here.</p>",
+      "<h3>Christian Programs for Troubled Teen Girls {{in region}}</h3><p>Families searching {{in region}} for a Christ-centered program will find proven residential options here. {{maingeocontentfeturedimage}}</p>",
     custom2: null,
     priority: 1,
   },
@@ -160,7 +169,7 @@ const REGIONS: CatalogRegion[] = [
     city: "San Diego",
     areaPart: "SOUTHERN",
     slug: "San-Diego-California-CA",
-    custom1: "<p>San Diego families {{in region}} have trusted these programs for generations.</p>",
+    custom1: "<p>San Diego families {{in region}} have trusted these programs for generations. {{thanksgiving}}</p>",
     custom2: null,
     priority: 2,
   },
@@ -220,14 +229,14 @@ const CATEGORIES: CatalogCategory[] = [
     ...DEFAULT_CATEGORY_SEO,
     seoTitle: "Wilderness Therapy for Troubled Teen Girls {{in region}}",
     description:
-      "Wilderness therapy programs help girls {{in region}} rebuild confidence and trust in a Christ-centered outdoor setting.",
+      "Wilderness therapy programs help girls {{in region}} rebuild confidence and trust in a Christ-centered outdoor setting. {{maingeocontentfeturedimage}}",
     stateInit:
       "Find wilderness therapy programs for girls {{in region}} — safe, faith-based and staffed by licensed counselors.",
     stateDesc:
-      "Our {{region}} wilderness therapy directory lists programs that combine clinical care with the healing power of creation.",
+      "Our {{region}} wilderness therapy directory lists programs that combine clinical care with the healing power of creation. {{stategeocontentfeturedimage}}",
     cityInit:
       "Families {{from region}} searching for wilderness therapy will find vetted Christian programs below.",
-    cityDesc: "Compare wilderness therapy options serving the {{region}} area.",
+    cityDesc: "Compare wilderness therapy options serving the {{region}} area. {{citygeocontentfeturedimage}}",
     faq: [],
   },
   {
@@ -389,6 +398,11 @@ export const catalogRepo: CatalogRepo = {
       listing,
       regionIds: LISTING_REGION_IDS[listing.id] ?? [],
     }));
+  },
+  async getGlobalRegionWidgets() {
+    return [
+      { title: "Thanksgiving", tokenName: "thanksgiving", content: "<p>Seasonal content in {{region}}</p>", position: 0 },
+    ];
   },
   async getCategoryImage(categoryId, position) {
     // Fixture: only wilderness-therapy carries images, one per position —

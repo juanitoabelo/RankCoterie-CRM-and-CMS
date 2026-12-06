@@ -24,6 +24,8 @@ import {
 } from "@/lib/seo/geoCategorySeo";
 import { geoAutoJsonLdHtml } from "@/lib/seo/geoAutoPageSchema";
 import { buildGeoInternalLinks, injectInternalLinks } from "@/lib/seo/internalLinks";
+import { buildGeoContentTokens } from "@/lib/directory/contentTokens";
+import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
 
 /** True when the template tree contains a block of the given type at any depth. */
 function hasBlockOfType(value: unknown, type: string): boolean {
@@ -62,6 +64,8 @@ export default async function CategoryPage({ params }: Props) {
   // Parent position image (CategoryImage PRIMARY — uploaded in the GeoCategory
   // edit page; alt/title/caption come from the Media Library edit drawer).
   const heroImage = await repo.getCategoryImage(cat.id, "PRIMARY");
+  const contentTokens = buildGeoContentTokens([], { primary: heroImage, state: null, city: null });
+  const ctx = { contentTokens };
 
   const allRegions = await repo.getRegions();
   const [states, cities] = await Promise.all([
@@ -92,9 +96,9 @@ export default async function CategoryPage({ params }: Props) {
       slug: state.slug,
     })),
   });
-  const intro = injectInternalLinks(renderLocalizedContent(cat.description, {}), internalLinks, {
+  const intro = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.description, ctx), internalLinks, {
     maxLinks: 4,
-  });
+  }));
   const customSchema = parseJsonSchema(cat.jsonSchema);
   const breadcrumbs = [
     { name: "Home", url: `${SITE_URL}/` },
@@ -152,24 +156,24 @@ export default async function CategoryPage({ params }: Props) {
           resolvedDescription: "",
           parentContent: intro,
           alternativeIntro: "",
-          stateAlternativeIntro: injectInternalLinks(renderLocalizedContent(cat.stateInit, {}), internalLinks, {
+          stateAlternativeIntro: sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.stateInit, ctx), internalLinks, {
             maxLinks: 2,
-          }),
-          cityAlternativeIntro: injectInternalLinks(renderLocalizedContent(cat.cityInit, {}), internalLinks, {
+          })),
+          cityAlternativeIntro: sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.cityInit, ctx), internalLinks, {
             maxLinks: 2,
-          }),
-          stateContent: injectInternalLinks(renderLocalizedContent(cat.stateDesc, {}), internalLinks, {
+          })),
+          stateContent: sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.stateDesc, ctx), internalLinks, {
             maxLinks: 2,
-          }),
-          cityContent: injectInternalLinks(renderLocalizedContent(cat.cityDesc, {}), internalLinks, {
+          })),
+          cityContent: sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.cityDesc, ctx), internalLinks, {
             maxLinks: 2,
-          }),
-          stateInit: injectInternalLinks(renderLocalizedContent(cat.stateInit, {}), internalLinks, {
+          })),
+          stateInit: sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.stateInit, ctx), internalLinks, {
             maxLinks: 2,
-          }),
-          cityInit: injectInternalLinks(renderLocalizedContent(cat.cityInit, {}), internalLinks, {
+          })),
+          cityInit: sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(cat.cityInit, ctx), internalLinks, {
             maxLinks: 2,
-          }),
+          })),
           metaDesc: cat.metaDesc,
           seoTitle: cat.seoTitle,
           focusKeyphrase: cat.focusKeyphrase,

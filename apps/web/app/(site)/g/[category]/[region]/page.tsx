@@ -22,6 +22,8 @@ import {
 } from "@/lib/seo/geoCategorySeo";
 import { geoAutoJsonLdHtml } from "@/lib/seo/geoAutoPageSchema";
 import { buildGeoInternalLinks, injectInternalLinks } from "@/lib/seo/internalLinks";
+import { buildGeoContentTokens } from "@/lib/directory/contentTokens";
+import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
 import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import { resolveGeoCategoryContainerStyle } from "@/modules/geo-category-template";
 import { resolveRegionFaqs, resolveRegionTemplateView } from "@/lib/directory/regionTemplate";
@@ -76,20 +78,31 @@ export default async function RegionPage({ params, searchParams }: Props) {
   ]);
   if (!cat || !reg) notFound();
 
-  const ctx = { ...regionContext(regionDisplayName(reg), reg.slug), categoryName: cat.title };
+  const [primaryImage, stateImage, cityImage, globalWidgets] = await Promise.all([
+    repo.getCategoryImage(cat.id, "PRIMARY"),
+    repo.getCategoryImage(cat.id, "STATE", reg.id),
+    repo.getCategoryImage(cat.id, "CITY", reg.id),
+    repo.getGlobalRegionWidgets ? repo.getGlobalRegionWidgets() : Promise.resolve([]),
+  ]);
+  const contentTokens = buildGeoContentTokens(globalWidgets, {
+    primary: primaryImage,
+    state: stateImage,
+    city: cityImage,
+  });
+  const listingCtx = {
+    ...regionContext(regionDisplayName(reg), reg.slug),
+    categoryName: cat.title,
+  };
+  const ctx = {
+    ...listingCtx,
+    contentTokens,
+  };
   const regionHeading = resolveRegionHeading(null, {
     regionName: ctx.regionName,
     regionUrlPart: reg.slug,
     categoryName: cat.title,
   });
-
-  // State pages show the STATE position image, city pages the CITY one
-  // (uploaded in the GeoCategory edit page; text from the Media Library).
-  const heroImage = await repo.getCategoryImage(
-    cat.id,
-    reg.city === null ? "STATE" : "CITY",
-    reg.id,
-  );
+  const heroImage = reg.city === null ? stateImage : cityImage;
 
   const allRegions = await repo.getRegions();
   const stateRegion =
@@ -129,33 +142,33 @@ export default async function RegionPage({ params, searchParams }: Props) {
     regionId: reg.id,
   });
   const resolved = resolveCategoryContent(cat, reg, contents);
-  const introHtml = injectInternalLinks(renderLocalizedContent(resolved.intro, ctx), internalLinks, {
+  const introHtml = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(resolved.intro, ctx), internalLinks, {
     maxLinks: 4,
-  });
-  const descHtml = injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
+  }));
+  const descHtml = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
     maxLinks: 2,
-  });
-  const alternativeIntroHtml = injectInternalLinks(
+  }));
+  const alternativeIntroHtml = sanitizeRegionContent(injectInternalLinks(
     renderLocalizedContent(resolveAlternativeIntro(cat, reg, contents), ctx),
     internalLinks,
     { maxLinks: 4 },
-  );
-  const stateAlternativeIntroHtml = injectInternalLinks(
+  ));
+  const stateAlternativeIntroHtml = sanitizeRegionContent(injectInternalLinks(
     renderLocalizedContent(resolveStateAlternativeIntro(cat, reg, contents), ctx),
     internalLinks,
     { maxLinks: 4 },
-  );
-  const cityAlternativeIntroHtml = injectInternalLinks(
+  ));
+  const cityAlternativeIntroHtml = sanitizeRegionContent(injectInternalLinks(
     renderLocalizedContent(resolveCityAlternativeIntro(cat, reg, contents), ctx),
     internalLinks,
     { maxLinks: 4 },
-  );
-  const regionBox1Html = injectInternalLinks(renderLocalizedContent(reg.custom1, ctx), internalLinks, {
+  ));
+  const regionBox1Html = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(reg.custom1, ctx), internalLinks, {
     maxLinks: 2,
-  });
-  const regionBox2Html = injectInternalLinks(renderLocalizedContent(reg.custom2, ctx), internalLinks, {
+  }));
+  const regionBox2Html = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(reg.custom2, ctx), internalLinks, {
     maxLinks: 2,
-  });
+  }));
 
   const faqs = resolveRegionFaqs(contents, reg, ctx, cat.faq);
 
@@ -268,7 +281,7 @@ export default async function RegionPage({ params, searchParams }: Props) {
                 regionSlug={reg.slug}
                 categoryId={cat.id}
                 regionId={reg.id}
-                regionCtx={ctx}
+                regionCtx={listingCtx}
                 page={parseInt(page, 10)}
                 sort={sort}
                 tierFilter={tier}
@@ -332,6 +345,13 @@ export default async function RegionPage({ params, searchParams }: Props) {
         />
       )}
 
+      {(regionBox1Html || regionBox2Html) && (
+        <section className="mt-8 max-w-3xl space-y-6" aria-label="Region content">
+          {regionBox1Html && <div className="prose-sm text-zinc-700" dangerouslySetInnerHTML={{ __html: regionBox1Html }} />}
+          {regionBox2Html && <div className="prose-sm text-zinc-700" dangerouslySetInnerHTML={{ __html: regionBox2Html }} />}
+        </section>
+      )}
+
       {faqs.length > 0 && (
         <section className="mt-8 max-w-3xl" aria-label="Frequently asked questions">
           <h2 className="text-lg font-semibold text-zinc-900">Frequently asked questions</h2>
@@ -377,7 +397,7 @@ export default async function RegionPage({ params, searchParams }: Props) {
         regionSlug={reg.slug}
         categoryId={cat.id}
         regionId={reg.id}
-        regionCtx={ctx}
+        regionCtx={listingCtx}
         page={parseInt(page, 10)}
         sort={sort}
         tierFilter={tier}

@@ -19,6 +19,8 @@ export interface RegionContext {
   categoryName?: string;
   /** Subcategory display name for {{subcat}} / {{subcattext}}. */
   subcategoryName?: string;
+  /** Additional named content tokens, such as region widgets and featured images. */
+  contentTokens?: Record<string, string>;
 }
 
 /** Builds the full phrase set for a region display name once. */
@@ -58,7 +60,17 @@ export function isRegionActive(ctx: RegionContext): boolean {
  * collapsed, matching the legacy ~region~ strip behaviour.
  */
 export function renderLocalizedContent(input: string | null | undefined, ctx: RegionContext): string {
-  const out = input ?? "";
+  let out = input ?? "";
+  for (const [name, value] of Object.entries(ctx.contentTokens ?? {})) {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const token = new RegExp(`\\{\\{\\s*${escapedName}\\s*\\}\\}`, "gi");
+    if (/<(?:address|blockquote|div|h[1-6]|ol|p|pre|section|table|ul)\b/i.test(value)) {
+      const paragraphToken = new RegExp(`<p\\b[^>]*>\\s*${token.source}\\s*<\\/p>`, "gi");
+      out = out.replace(paragraphToken, () => value);
+    }
+    out = out.replace(token, () => value);
+  }
+
   if (!isRegionActive(ctx)) {
     // Strip every token (with a preceding space) and normalize whitespace.
     return out

@@ -17,6 +17,9 @@ export const GEO_CATEGORY_TOKENS: Array<{ token: string; example: string; note?:
   { token: "{{in catName}}", example: "in Category name", note: "Template/listing contexts; may be empty on /g/ pages" },
   { token: "{{subcat}}", example: "Subcategory name", note: "Template/listing contexts; may be empty on /g/ pages" },
   { token: "{{subcattext}}", example: "Subcategory display text", note: "Template/listing contexts; may be empty on /g/ pages" },
+  { token: "{{maingeocontentfeturedimage}}", example: "GeoCategory parent featured image", note: "Uses the PRIMARY image" },
+  { token: "{{stategeocontentfeturedimage}}", example: "GeoCategory state featured image", note: "Uses the STATE image" },
+  { token: "{{citygeocontentfeturedimage}}", example: "GeoCategory city featured image", note: "Uses the CITY image" },
 ];
 
 /** Data-binding tokens available in listing content fields (form help + template builder). */

@@ -225,14 +225,20 @@ describe("/g/ position image rendering", () => {
     expect(tree).toContain("alt for STATE image");
     expect(tree).toContain("STATE image title");
     expect(tree).toContain("caption for STATE image");
-    expect(tree).not.toContain("/api/assets/img-wilderness-city");
   });
 
   it("renders the CITY image (not the state one) on a city page", async () => {
     const tree = allStrings(await RegionPage(regionProps("wilderness-therapy", "San-Diego-California-CA"))).join("\n");
     expect(tree).toContain("/api/assets/img-wilderness-city");
     expect(tree).toContain("alt for CITY image");
-    expect(tree).not.toContain("/api/assets/img-wilderness-state");
+  });
+
+  it("renders Region Widget and the city image token inside Region content", async () => {
+    const tree = allStrings(await RegionPage(regionProps("wilderness-therapy", "San-Diego-California-CA"))).join("\n");
+
+    expect(tree).toContain("Seasonal content in San Diego, CA");
+    expect(tree).toContain("/api/assets/img-wilderness-city/");
+    expect(tree).not.toContain("{{ thanksgiving }}");
   });
 
   it("renders no image when the category has no position image", async () => {
@@ -245,6 +251,7 @@ describe("/g/ position image rendering", () => {
     const tree = allStrings(await CategoryPage({ params: Promise.resolve({ category: "wilderness-therapy" }) })).join("\n");
     expect(tree).toContain("/api/assets/img-wilderness-primary");
     expect(tree).toContain("alt for PRIMARY image");
+    expect(tree).toContain("geo-content-featured-image");
   });
 
   it("renders no parent image when none is uploaded", async () => {

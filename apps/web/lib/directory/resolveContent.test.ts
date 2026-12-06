@@ -134,6 +134,19 @@ describe("resolveRegionFaqs", () => {
     );
   });
 
+  it("sanitizes token-resolved FAQ answers before they reach the HTML renderer", () => {
+    const unsafe: CategoryRegionContent = {
+      categoryId: "cat-wilderness",
+      state: "CA",
+      areaPart: "SOUTHERN",
+      regionId: "region-san-diego",
+      text: "<p>Unique intro.</p>",
+      faq: [{ q: "Safe question", a: '<a href="java&#x09;script:alert(1)">Answer</a>' }],
+    };
+
+    expect(resolveRegionFaqs([unsafe], city(), CTX)[0]?.a).toBe("<a>Answer</a>");
+  });
+
   it("falls back from empty exact FAQ to state/area/canonical", () => {
     const emptyExact: CategoryRegionContent = {
       categoryId: "cat-wilderness",

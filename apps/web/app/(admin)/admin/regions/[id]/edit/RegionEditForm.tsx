@@ -6,6 +6,7 @@ import { updateRegion, deleteRegion, type ActionResult } from "../../actions";
 import { US_STATES, AREA_PARTS } from "../../constants";
 import RichTextarea from "@/components/admin/RichTextarea";
 import WordCounter from "@/components/admin/WordCounter";
+import { RegionWidgetTokenHelp, type RegionWidgetDraft } from "@/components/admin/RegionWidgetEditor";
 
 interface Region {
   id: string;
@@ -17,7 +18,13 @@ interface Region {
   custom2?: string | null;
 }
 
-export default function RegionEditForm({ region }: { region: Region }) {
+export default function RegionEditForm({
+  region,
+  globalWidgets,
+}: {
+  region: Region;
+  globalWidgets: RegionWidgetDraft[];
+}) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -58,7 +65,6 @@ export default function RegionEditForm({ region }: { region: Region }) {
         </p>
       )}
 
-      {/* Region State */}
       <div className="rounded-xl border border-zinc-200 bg-white p-5">
         <label className="block text-sm font-medium text-zinc-800">Region State</label>
         <select
@@ -66,13 +72,12 @@ export default function RegionEditForm({ region }: { region: Region }) {
           onChange={(e) => setState(e.target.value)}
           className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
         >
-          {Object.entries(US_STATES).map(([abbr, name]) => (
+          {Object.entries(US_STATES).map(([abbr]) => (
             <option key={abbr} value={abbr}>{abbr}</option>
           ))}
         </select>
       </div>
 
-      {/* Region State Area */}
       <div className="rounded-xl border border-zinc-200 bg-white p-5">
         <label className="block text-sm font-medium text-zinc-800">
           Region State Area <span className="text-red-500">⚠</span>{" "}
@@ -92,7 +97,6 @@ export default function RegionEditForm({ region }: { region: Region }) {
         </select>
       </div>
 
-      {/* Region City */}
       <div className="rounded-xl border border-zinc-200 bg-white p-5">
         <label className="block text-sm font-medium text-zinc-800">
           Region City, Community, or County
@@ -105,30 +109,22 @@ export default function RegionEditForm({ region }: { region: Region }) {
         />
       </div>
 
-      {/* Region Content Box 1 */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
-        <label className="block text-sm font-semibold text-zinc-900">Region Content Box 1</label>
-        <input type="hidden" name="custom1" value={box1} />
-        <RichTextarea
-          name="_box1"
-          label=""
-          value={box1}
-          onChange={setBox1}
-          placeholder="Write content for region box 1..."
-        />
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Region Widgets are global. <a href="/admin/regions/widgets" className="font-medium underline">Manage Global Region Widgets</a>
       </div>
 
-      {/* Region Content Box 2 */}
+      <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+        <label className="block text-sm font-semibold text-zinc-900">Region Content Box 1</label>
+        <RegionWidgetTokenHelp widgets={globalWidgets} />
+        <input type="hidden" name="custom1" value={box1} />
+        <RichTextarea name="_box1" label="" value={box1} onChange={setBox1} placeholder="Write content for region box 1..." />
+      </div>
+
       <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
         <label className="block text-sm font-semibold text-zinc-900">Region Content Box 2</label>
+        <RegionWidgetTokenHelp widgets={globalWidgets} />
         <input type="hidden" name="custom2" value={box2} />
-        <RichTextarea
-          name="_box2"
-          label=""
-          value={box2}
-          onChange={setBox2}
-          placeholder="Write content for region box 2..."
-        />
+        <RichTextarea name="_box2" label="" value={box2} onChange={setBox2} placeholder="Write content for region box 2..." />
       </div>
 
       <div className="flex items-center gap-4">

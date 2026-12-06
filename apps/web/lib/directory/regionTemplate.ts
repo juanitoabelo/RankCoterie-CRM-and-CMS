@@ -20,6 +20,7 @@ import type {
 import { filterIndexableRegions } from "./indexGate";
 import { getListingPage } from "./listingQuery";
 import { renderLocalizedContent, type RegionContext } from "@/lib/localization/render";
+import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
 import { geoRegionUrl } from "@/lib/seo/geoCategorySeo";
 import {
   parseGeoCategoryTemplateData,
@@ -51,7 +52,7 @@ function renderFaqItems(
   return (faq ?? [])
     .map((f) => ({
       q: renderLocalizedContent(f.q, ctx),
-      a: renderLocalizedContent(f.a, ctx),
+      a: sanitizeRegionContent(renderLocalizedContent(f.a, ctx)),
     }))
     .filter((f) => f.q.trim() && f.a.trim());
 }
@@ -178,12 +179,13 @@ export async function resolveRegionTemplateView({
     })),
   }));
 
+  const listingCtx: RegionContext = { ...ctx, contentTokens: undefined };
   const listings: GeoTemplateListing[] = listingPage.visible.map((l) => ({
     id: l.id,
     title: l.title,
     slug: l.slug,
     href: `/listing/${l.slug}/`,
-    summary: renderLocalizedContent(l.summary, ctx),
+    summary: renderLocalizedContent(l.summary, listingCtx),
     city: l.city,
     state: l.state,
     image: l.avatarImage ? `/api/assets/${l.avatarImage}/` : null,
@@ -200,14 +202,14 @@ export async function resolveRegionTemplateView({
       description: [introHtml, descHtml].filter(Boolean).join(""),
       resolvedIntro: introHtml,
       resolvedDescription: descHtml,
-      parentContent: renderLocalizedContent(cat.description, ctx),
+      parentContent: sanitizeRegionContent(renderLocalizedContent(cat.description, ctx)),
       alternativeIntro: alternativeIntroHtml,
       stateAlternativeIntro: stateAlternativeIntroHtml,
       cityAlternativeIntro: cityAlternativeIntroHtml,
-      stateContent: renderLocalizedContent(cat.stateDesc, ctx),
-      cityContent: renderLocalizedContent(cat.cityDesc, ctx),
-      stateInit: renderLocalizedContent(cat.stateInit, ctx),
-      cityInit: renderLocalizedContent(cat.cityInit, ctx),
+      stateContent: sanitizeRegionContent(renderLocalizedContent(cat.stateDesc, ctx)),
+      cityContent: sanitizeRegionContent(renderLocalizedContent(cat.cityDesc, ctx)),
+      stateInit: sanitizeRegionContent(renderLocalizedContent(cat.stateInit, ctx)),
+      cityInit: sanitizeRegionContent(renderLocalizedContent(cat.cityInit, ctx)),
       metaDesc: cat.metaDesc,
       seoTitle: cat.seoTitle,
       focusKeyphrase: cat.focusKeyphrase,

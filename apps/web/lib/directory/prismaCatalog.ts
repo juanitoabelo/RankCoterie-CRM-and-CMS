@@ -161,6 +161,15 @@ function mapListing(l: {
 }
 
 export const prismaCatalogRepo: CatalogRepo = {
+  async getGlobalRegionWidgets() {
+    const rows = await prisma.regionWidget.findMany({
+      where: { tenantId: TENANT_ID },
+      orderBy: { position: "asc" },
+      select: { title: true, tokenName: true, content: true, position: true },
+    });
+    return rows.map((w) => ({ title: w.title, tokenName: w.tokenName, content: w.content, position: w.position }));
+  },
+
   async getCategories() {
     const rows = await prisma.category.findMany({
       where: { tenantId: TENANT_ID, status: "LIVE" },

@@ -24,7 +24,7 @@ export default function GeoCategoryTokenHelp({
         ))}
       </div>
       <p className="mt-3 text-xs text-zinc-500">
-        Tokens are case-insensitive. Parent /g/ pages strip them; state and city pages render them with the selected region.
+        Region tokens are case-insensitive. Parent pages strip region tokens; Region Widget and featured image tokens resolve wherever their data is available.
       </p>
     </details>
   );

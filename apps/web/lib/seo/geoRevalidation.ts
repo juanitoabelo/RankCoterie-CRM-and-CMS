@@ -25,3 +25,10 @@ export function revalidateAllGeoPages(): void {
     revalidatePath(`${root}/[region]/page/[pageNum]`, "page");
   }
 }
+
+export function revalidateGeoRegionPages(): void {
+  for (const root of ["/g/[category]/[region]", "/(site)/g/[category]/[region]"]) {
+    revalidatePath(root, "page");
+    revalidatePath(`${root}/page/[pageNum]`, "page");
+  }
+}

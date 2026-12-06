@@ -1,9 +1,11 @@
 import NewRegionForm from "./NewRegionForm";
 import WordCounter from "@/components/admin/WordCounter";
+import { getGlobalRegionWidgets } from "../widgets/actions";
 
 export const revalidate = 0;
 
 export default async function NewRegionPage() {
+  const globalWidgets = await getGlobalRegionWidgets();
   return (
     <div className="mx-auto max-w-4xl">
       <p className="text-sm text-zinc-500">
@@ -17,7 +19,7 @@ export default async function NewRegionPage() {
         <span className="text-xs text-zinc-400">Help with SEO (search engine optimization) ⦿</span>
       </div>
 
-      <NewRegionForm />
+      <NewRegionForm globalWidgets={globalWidgets.map((w) => ({ id: w.id, title: w.title, tokenName: w.tokenName, content: w.content }))} />
 
       <div className="mt-6">
         <WordCounter source="" />

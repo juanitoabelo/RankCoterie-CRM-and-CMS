@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 
-import { revalidateAllGeoPages, revalidateGeoCategoryPages } from "./geoRevalidation";
+import { revalidateAllGeoPages, revalidateGeoCategoryPages, revalidateGeoRegionPages } from "./geoRevalidation";
 
 describe("geo revalidation", () => {
   beforeEach(() => {
@@ -50,5 +50,14 @@ describe("geo revalidation", () => {
       "page",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/(site)/g/[category]", "page");
+  });
+
+  it("revalidates all Region page and pagination paths after a Region is deleted", () => {
+    revalidateGeoRegionPages();
+
+    expect(revalidatePath).toHaveBeenCalledWith("/g/[category]/[region]", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/g/[category]/[region]/page/[pageNum]", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/(site)/g/[category]/[region]", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/(site)/g/[category]/[region]/page/[pageNum]", "page");
   });
 });

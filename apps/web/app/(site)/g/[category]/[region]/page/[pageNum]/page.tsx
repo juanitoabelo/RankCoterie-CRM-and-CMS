@@ -22,6 +22,8 @@ import {
 } from "@/lib/seo/geoCategorySeo";
 import { geoAutoJsonLdHtml } from "@/lib/seo/geoAutoPageSchema";
 import { buildGeoInternalLinks, injectInternalLinks } from "@/lib/seo/internalLinks";
+import { buildGeoContentTokens } from "@/lib/directory/contentTokens";
+import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
 import { resolveRegionHeading } from "@/lib/seo/geo-tokens";
 import { resolveGeoCategoryContainerStyle } from "@/modules/geo-category-template";
 import { resolveRegionFaqs, resolveRegionTemplateView } from "@/lib/directory/regionTemplate";
@@ -76,9 +78,24 @@ export default async function RegionPagePaginated({ params }: Props) {
   ]);
   if (!cat || !reg) notFound();
 
-  const ctx = {
+  const [primaryImage, stateImage, cityImage, globalWidgets] = await Promise.all([
+    repo.getCategoryImage(cat.id, "PRIMARY"),
+    repo.getCategoryImage(cat.id, "STATE", reg.id),
+    repo.getCategoryImage(cat.id, "CITY", reg.id),
+    repo.getGlobalRegionWidgets ? repo.getGlobalRegionWidgets() : Promise.resolve([]),
+  ]);
+  const contentTokens = buildGeoContentTokens(globalWidgets, {
+    primary: primaryImage,
+    state: stateImage,
+    city: cityImage,
+  });
+  const listingCtx = {
     ...regionContext(reg.city ? `${reg.city}, ${reg.state}` : reg.stateFull, reg.slug),
     categoryName: cat.title,
+  };
+  const ctx = {
+    ...listingCtx,
+    contentTokens,
   };
   const customSchema = parseJsonSchema(cat.jsonSchema);
   const allRegions = await repo.getRegions();
@@ -119,39 +136,35 @@ export default async function RegionPagePaginated({ params }: Props) {
     regionId: reg.id,
   });
   const resolved = resolveCategoryContent(cat, reg, contents);
-  const introHtml = injectInternalLinks(renderLocalizedContent(resolved.intro, ctx), internalLinks, {
+  const introHtml = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(resolved.intro, ctx), internalLinks, {
     maxLinks: 4,
-  });
-  const descHtml = injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
+  }));
+  const descHtml = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(resolved.description, ctx), internalLinks, {
     maxLinks: 2,
-  });
-  const alternativeIntroHtml = injectInternalLinks(
+  }));
+  const alternativeIntroHtml = sanitizeRegionContent(injectInternalLinks(
     renderLocalizedContent(resolveAlternativeIntro(cat, reg, contents), ctx),
     internalLinks,
     { maxLinks: 4 },
-  );
-  const stateAlternativeIntroHtml = injectInternalLinks(
+  ));
+  const stateAlternativeIntroHtml = sanitizeRegionContent(injectInternalLinks(
     renderLocalizedContent(resolveStateAlternativeIntro(cat, reg, contents), ctx),
     internalLinks,
     { maxLinks: 4 },
-  );
-  const cityAlternativeIntroHtml = injectInternalLinks(
+  ));
+  const cityAlternativeIntroHtml = sanitizeRegionContent(injectInternalLinks(
     renderLocalizedContent(resolveCityAlternativeIntro(cat, reg, contents), ctx),
     internalLinks,
     { maxLinks: 4 },
-  );
-  const regionBox1Html = injectInternalLinks(renderLocalizedContent(reg.custom1, ctx), internalLinks, {
+  ));
+  const regionBox1Html = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(reg.custom1, ctx), internalLinks, {
     maxLinks: 2,
-  });
-  const regionBox2Html = injectInternalLinks(renderLocalizedContent(reg.custom2, ctx), internalLinks, {
+  }));
+  const regionBox2Html = sanitizeRegionContent(injectInternalLinks(renderLocalizedContent(reg.custom2, ctx), internalLinks, {
     maxLinks: 2,
-  });
+  }));
   const faqs = resolveRegionFaqs(contents, reg, ctx, cat.faq);
-  const heroImage = await repo.getCategoryImage(
-    cat.id,
-    reg.city === null ? "STATE" : "CITY",
-    reg.id,
-  );
+  const heroImage = reg.city === null ? stateImage : cityImage;
   const autoJsonLd = await geoAutoJsonLdHtml({
     page: {
       url: geoRegionPageUrl(cat.slug, reg.slug, resolvedPage),
@@ -205,7 +218,7 @@ export default async function RegionPagePaginated({ params }: Props) {
               regionSlug={reg.slug}
               categoryId={cat.id}
               regionId={reg.id}
-              regionCtx={ctx}
+              regionCtx={listingCtx}
               page={resolvedPage}
             />
           }
@@ -239,7 +252,7 @@ export default async function RegionPagePaginated({ params }: Props) {
         regionSlug={reg.slug}
         categoryId={cat.id}
         regionId={reg.id}
-        regionCtx={ctx}
+        regionCtx={listingCtx}
         page={resolvedPage}
       />
     </div>

@@ -66,3 +66,4 @@ describe("renderGlobalStyleGuide", () => {
     expect(css).toContain("font-family: var(--sg-body-font, Arial, Helvetica, sans-serif)");
   });
 });
+

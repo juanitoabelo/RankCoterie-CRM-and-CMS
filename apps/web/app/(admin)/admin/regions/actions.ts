@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
 import { TENANT_ID } from "@/modules/shared";
-import { sanitizeHtml } from "@/lib/style-guide";
+import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
 import { AREA_PARTS, US_STATES } from "./constants";
 import { requireSection } from "@/modules/auth";
 
@@ -55,8 +55,8 @@ export async function createRegion(formData: FormData): Promise<ActionResult> {
         stateFull,
         city,
         slug,
-        custom1: custom1 ? sanitizeHtml(custom1) : null,
-        custom2: custom2 ? sanitizeHtml(custom2) : null,
+        custom1: custom1 ? sanitizeRegionContent(custom1) : null,
+        custom2: custom2 ? sanitizeRegionContent(custom2) : null,
       },
     });
     await logAudit({
@@ -95,8 +95,8 @@ export async function updateRegion(id: string, formData: FormData): Promise<Acti
         city,
         areaPart,
         slug,
-        custom1: custom1 ? sanitizeHtml(custom1) : null,
-        custom2: custom2 ? sanitizeHtml(custom2) : null,
+        custom1: custom1 ? sanitizeRegionContent(custom1) : null,
+        custom2: custom2 ? sanitizeRegionContent(custom2) : null,
       },
     });
     await logAudit({
@@ -119,6 +119,7 @@ export async function deleteRegion(id: string, _formData: FormData): Promise<voi
     await prisma.region.delete({ where: { id } });
     await logAudit({ action: "REGION_DELETE", entity: "Region", entityId: id });
     revalidatePath("/admin/regions");
+    revalidateGeoRegionPages();
   } catch {
     // silently ignore — region may have relations
   }
@@ -126,5 +127,7 @@ export async function deleteRegion(id: string, _formData: FormData): Promise<voi
 
 export async function getRegion(id: string) {
   await requireSection("regions");
-  return prisma.region.findUnique({ where: { id } });
+  return prisma.region.findUnique({
+    where: { id },
+  });
 }

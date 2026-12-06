@@ -75,6 +75,7 @@ export const ADMIN_TOOL_GROUPS: AdminToolGroup[] = [
       { key: "categories.imageBulk", section: "categories", href: "/admin/geo-categories/images/bulk", label: "Bulk Add Images" },
       { key: "regions.list", section: "regions", href: "/admin/regions", label: "Regions" },
       { key: "regions.new", section: "regions", href: "/admin/regions/new", label: "Add New Region" },
+      { key: "regions.widgets", section: "regions", href: "/admin/regions/widgets", label: "Region Widgets (Global)" },
       { key: "geoImages.list", section: "geoImages", href: "/admin/geo-images", label: "Geo Category Images" },
     ],
   },

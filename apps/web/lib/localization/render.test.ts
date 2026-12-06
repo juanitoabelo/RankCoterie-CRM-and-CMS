@@ -42,6 +42,32 @@ describe("renderLocalizedContent — active region", () => {
       "Dentist in California",
     );
   });
+
+  it("resolves custom widget tokens before regional tokens", () => {
+    const content = "{{ THANKSGIVING }}";
+    const result = renderLocalizedContent(content, {
+      ...ctx,
+      contentTokens: { thanksgiving: "<p>Give thanks in {{region}}</p>" },
+    });
+
+    expect(result).toBe("<p>Give thanks in Sacramento, CA</p>");
+  });
+
+  it("replaces a paragraph-wrapped token cleanly when widget content is block HTML", () => {
+    expect(
+      renderLocalizedContent("<p>{{ thanksgiving }}</p>", {
+        contentTokens: { thanksgiving: "<p>Seasonal content</p>" },
+      }),
+    ).toBe("<p>Seasonal content</p>");
+  });
+
+  it("resolves custom image tokens on the parent page without a region", () => {
+    expect(
+      renderLocalizedContent("Intro {{maingeocontentfeturedimage}}", {
+        contentTokens: { maingeocontentfeturedimage: '<img src="/api/assets/primary/" />' },
+      }),
+    ).toBe('Intro <img src="/api/assets/primary/" />');
+  });
 });
 
 describe("renderLocalizedContent — no region (ALL pages)", () => {
