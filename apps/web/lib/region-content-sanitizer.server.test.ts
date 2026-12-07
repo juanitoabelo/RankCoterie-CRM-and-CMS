@@ -15,4 +15,14 @@ describe("sanitizeRegionContent", () => {
     expect(sanitized).toContain("Encoded");
     expect(sanitized).toContain("Whitespace");
   });
+
+  it("preserves common HTML layout tags and safe inline styles", () => {
+    const html = '<section class="hero"><div style="color: red; padding: 8px;"><table><thead><tr><th colspan="2">A</th></tr></thead><tbody><tr><td>B</td></tr></tbody></table></div></section>';
+    const sanitized = sanitizeRegionContent(html);
+    expect(sanitized).toContain('<section class="hero">');
+    expect(sanitized).toContain('<div style="color:red;padding:8px">');
+    expect(sanitized).toContain('<table>');
+    expect(sanitized).toContain('<th colspan="2">');
+    expect(sanitized).toContain('<td>B</td>');
+  });
 });

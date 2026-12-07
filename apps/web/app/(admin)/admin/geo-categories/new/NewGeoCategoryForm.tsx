@@ -131,11 +131,13 @@ export default function NewGeoCategoryForm({
   states,
   cityRegions,
   altIntroMinWords = DEFAULT_ALT_INTRO_MIN_WORDS,
+  regionWidgets = [],
 }: {
   sections: SectionOption[];
   states: StateOption[];
   cityRegions: CityRegionOption[];
   altIntroMinWords?: number;
+  regionWidgets?: Array<{ id: string; title: string; tokenName: string }>;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -476,7 +478,7 @@ export default function NewGeoCategoryForm({
             placeholder="Write parent page content..."
             value={parentContent}
             onChange={setParentContent}
-            hint={<GeoCategoryTokenHelp summary="Parent page tokens" />}
+            hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="Parent page tokens" />}
           />
           <ImageUploader
             name="parentImageAssetId"
@@ -516,7 +518,7 @@ export default function NewGeoCategoryForm({
             placeholder="Write state intro content..."
             value={stateInit}
             onChange={setStateInit}
-            hint={<GeoCategoryTokenHelp summary="State intro tokens" />}
+            hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="State intro tokens" />}
           />
           <RichTextarea
             name="stateDesc"
@@ -524,7 +526,7 @@ export default function NewGeoCategoryForm({
             placeholder="Write state static content..."
             value={stateDesc}
             onChange={setStateDesc}
-            hint={<GeoCategoryTokenHelp summary="State static content tokens" />}
+            hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="State static content tokens" />}
           />
           <ImageUploader
             name="stateImageAssetId"
@@ -542,7 +544,7 @@ export default function NewGeoCategoryForm({
             placeholder="Write city intro content..."
             value={cityInit}
             onChange={setCityInit}
-            hint={<GeoCategoryTokenHelp summary="City intro tokens" />}
+            hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="City intro tokens" />}
           />
           <RichTextarea
             name="cityDesc"
@@ -550,7 +552,7 @@ export default function NewGeoCategoryForm({
             placeholder="Write city static content..."
             value={cityDesc}
             onChange={setCityDesc}
-            hint={<GeoCategoryTokenHelp summary="City static content tokens" />}
+            hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="City static content tokens" />}
           />
           <ImageUploader
             name="cityImageAssetId"
@@ -679,7 +681,7 @@ export default function NewGeoCategoryForm({
                 placeholder="Write alternate intro content..."
                 value={row.content}
                 onChange={(html) => updateAltRow(row.id, { content: html, wordCount: countWordsFromHtml(html) })}
-                hint={<GeoCategoryTokenHelp summary="Alternate intro tokens" />}
+                hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="Alternate intro tokens" />}
               />
               <FaqEditor
                 prefix={`altFaq_${index}`}
@@ -806,7 +808,7 @@ export default function NewGeoCategoryForm({
                   placeholder="Write city-specific intro content..."
                   value={row.content}
                   onChange={(html) => updateCityAltRow(row.id, { content: html, wordCount: countWordsFromHtml(html) })}
-                  hint={<GeoCategoryTokenHelp summary="Per-city intro tokens" />}
+                  hint={<GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="Per-city intro tokens" />}
                 />
                 <FaqEditor
                   prefix={`cityFaq_${index}`}
@@ -855,7 +857,7 @@ export default function NewGeoCategoryForm({
             region pages always self-canonicalize. JSON-LD schema does not process tokens. Robots settings apply to all
             /g/ pages of this GeoCategory.
           </p>
-          <GeoCategoryTokenHelp summary="SEO title & meta description tokens" />
+          <GeoCategoryTokenHelp regionWidgets={regionWidgets} summary="SEO title & meta description tokens" />
           <SeoFields data={seoData} onChange={setSeoData} slugPreview={slug} />
         </div>
 

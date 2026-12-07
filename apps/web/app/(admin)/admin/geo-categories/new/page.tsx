@@ -3,7 +3,7 @@ import { getGeoCategoryFormOptions } from "../actions";
 import NewGeoCategoryForm from "./NewGeoCategoryForm";
 
 export default async function NewGeoCategoryPage() {
-  const [{ sections, states, cityRegions }, altIntroMinWords] = await Promise.all([
+  const [{ sections, states, cityRegions, regionWidgets }, altIntroMinWords] = await Promise.all([
     getGeoCategoryFormOptions(),
     getAltIntroMinWords(),
   ]);
@@ -13,6 +13,7 @@ export default async function NewGeoCategoryPage() {
       states={states}
       cityRegions={cityRegions}
       altIntroMinWords={altIntroMinWords}
+      regionWidgets={regionWidgets}
     />
   );
 }

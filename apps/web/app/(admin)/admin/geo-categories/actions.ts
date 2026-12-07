@@ -329,7 +329,7 @@ async function findUnknownCityRegion(
 
 export async function getGeoCategoryFormOptions(categoryId?: string) {
   await requireSection("categories");
-  const [sections, stateRegions, cityRegions] = await Promise.all([
+  const [sections, stateRegions, cityRegions, regionWidgets] = await Promise.all([
     prisma.section.findMany({
       where: categoryId
         ? { tenantId: TENANT_ID, OR: [{ categoryId: null }, { categoryId }] }
@@ -348,8 +348,13 @@ export async function getGeoCategoryFormOptions(categoryId?: string) {
       orderBy: [{ state: "asc" }, { city: "asc" }],
       select: { id: true, state: true, stateFull: true, city: true, slug: true, areaPart: true },
     }),
+    prisma.regionWidget.findMany({
+      where: { tenantId: TENANT_ID },
+      orderBy: { position: "asc" },
+      select: { id: true, title: true, tokenName: true },
+    }),
   ]);
-  return { sections, states: stateRegions, cityRegions };
+  return { sections, states: stateRegions, cityRegions, regionWidgets };
 }
 
 export async function createGeoCategory(formData: FormData): Promise<ActionResult> {

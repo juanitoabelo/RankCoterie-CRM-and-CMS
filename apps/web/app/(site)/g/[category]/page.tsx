@@ -63,8 +63,13 @@ export default async function CategoryPage({ params }: Props) {
 
   // Parent position image (CategoryImage PRIMARY — uploaded in the GeoCategory
   // edit page; alt/title/caption come from the Media Library edit drawer).
-  const heroImage = await repo.getCategoryImage(cat.id, "PRIMARY");
-  const contentTokens = buildGeoContentTokens([], { primary: heroImage, state: null, city: null });
+  // Region Widgets are global, so their tokens resolve on the parent
+  // GeoCategory page as well as on region pages.
+  const [heroImage, globalWidgets] = await Promise.all([
+    repo.getCategoryImage(cat.id, "PRIMARY"),
+    repo.getGlobalRegionWidgets ? repo.getGlobalRegionWidgets() : Promise.resolve([]),
+  ]);
+  const contentTokens = buildGeoContentTokens(globalWidgets, { primary: heroImage, state: null, city: null });
   const ctx = { contentTokens };
 
   const allRegions = await repo.getRegions();

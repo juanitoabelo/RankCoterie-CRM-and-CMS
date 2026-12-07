@@ -31,6 +31,7 @@ export default async function EditGeoCategoryPage({
       geoTemplates={geoTemplates}
       assignedTemplateId={assignment?.geoCategoryTemplateId ?? null}
       altIntroMinWords={altIntroMinWords}
+      regionWidgets={options.regionWidgets}
     />
   );
 }

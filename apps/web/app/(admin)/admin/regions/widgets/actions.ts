@@ -5,7 +5,7 @@ import { prisma, TENANT_ID } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
 import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
 import { RESERVED_REGION_WIDGET_TOKENS } from "@/lib/directory/contentTokens";
-import { revalidateGeoRegionPages } from "@/lib/seo/geoRevalidation";
+import { revalidateAllGeoPages } from "@/lib/seo/geoRevalidation";
 import { requireSection } from "@/modules/auth";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -38,7 +38,8 @@ function revalidateWidgetPaths(id?: string) {
   revalidatePath("/admin/regions/widgets");
   if (id) revalidatePath(`/admin/regions/widgets/${id}`);
   if (id) revalidatePath(`/admin/regions/widgets/${id}/edit`);
-  revalidateGeoRegionPages();
+  // Widgets resolve on both the GeoCategory parent pages and the region pages.
+  revalidateAllGeoPages();
 }
 
 export async function listRegionWidgets() {

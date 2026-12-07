@@ -9,6 +9,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { TextAlign } from "@tiptap/extension-text-align";
 import { Color } from "@tiptap/extension-color";
 import { TextStyle } from "@tiptap/extension-text-style";
+import { HTML_BLOCK_EXTENSIONS } from "./extensions/htmlBlocks";
 
 function ToolButton({
   label,
@@ -64,6 +65,11 @@ export default function RichTextEditor({
   const [sourceMode, setSourceMode] = useState(false);
   const [draft, setDraft] = useState(value);
   const lastEmittedRef = useRef(value);
+  // Raw HTML most recently authored in source mode (before TipTap normalizes it).
+  const lastSourceRef = useRef(value);
+  const visuallyEditedRef = useRef(false);
+  // Suppress onUpdate while we programmatically sync content during mode toggles.
+  const suppressUpdateRef = useRef(false);
 
   const editor = useEditor({
     extensions: [
@@ -76,13 +82,16 @@ export default function RichTextEditor({
       TextStyle,
       Color,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
+      ...HTML_BLOCK_EXTENSIONS,
     ],
     content: value,
     immediatelyRender: false,
     onUpdate: ({ editor }) => {
+      if (suppressUpdateRef.current) return;
       const html = editor.getHTML();
       if (html === lastEmittedRef.current) return;
       lastEmittedRef.current = html;
+      visuallyEditedRef.current = true;
       onChange(html);
     },
   });
@@ -92,18 +101,39 @@ export default function RichTextEditor({
     if (value === lastEmittedRef.current) return;
     editor.commands.setContent(value, { emitUpdate: false });
     lastEmittedRef.current = value;
+    lastSourceRef.current = value;
+    setDraft(value);
+    visuallyEditedRef.current = false;
   }, [value, editor]);
 
   const toggleSource = () => {
     if (!editor) return;
     if (sourceMode) {
+      // Source → Visual. Parse the raw HTML and remember the raw source so an
+      // unedited round-trip can restore it exactly (TipTap normalizes HTML).
+      suppressUpdateRef.current = true;
       editor.commands.setContent(draft, { emitUpdate: false });
       lastEmittedRef.current = draft;
-      onChange(draft);
+      lastSourceRef.current = draft;
+      visuallyEditedRef.current = false;
       editor.setEditable(true);
       setSourceMode(false);
+      setTimeout(() => {
+        suppressUpdateRef.current = false;
+        // Sync baseline to the editor's normalized form so a late async onUpdate
+        // doesn't mark the content as a user edit and discard the raw source.
+        const normalized = editor.getHTML();
+        lastEmittedRef.current = normalized;
+      }, 0);
+      onChange(draft);
     } else {
-      setDraft(editor.getHTML());
+      // Visual → Source. If nothing was edited visually, keep the raw source
+      // the author typed instead of TipTap's normalized output.
+      const currentHtml = editor.getHTML();
+      const nextSource = visuallyEditedRef.current ? currentHtml : lastSourceRef.current;
+      setDraft(nextSource);
+      lastSourceRef.current = nextSource;
+      lastEmittedRef.current = nextSource;
       editor.setEditable(false);
       setSourceMode(true);
     }
@@ -145,7 +175,13 @@ export default function RichTextEditor({
           </div>
           <textarea
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDraft(next);
+              lastSourceRef.current = next;
+              lastEmittedRef.current = next;
+              onChange(next);
+            }}
             rows={Math.max(6, Math.round(minHeight / 20))}
             className="w-full resize-y rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-zinc-900 focus:border-zinc-500 focus:outline-none"
             spellCheck="false"

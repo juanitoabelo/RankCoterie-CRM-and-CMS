@@ -73,11 +73,21 @@ function esc(s: string): string {
 }
 
 const SAFE_TAGS = new Set([
-  "a", "abbr", "b", "blockquote", "br", "code", "div", "em", "h1", "h2", "h3",
-  "h4", "h5", "h6", "hr", "i", "img", "li", "ol", "p", "pre", "span", "strong",
-  "table", "tbody", "td", "th", "thead", "tr", "ul",
+  "a", "abbr", "address", "article", "aside", "b", "bdi", "bdo", "blockquote",
+  "br", "button", "caption", "cite", "code", "col", "colgroup", "data", "dd",
+  "del", "details", "dfn", "div", "dl", "dt", "em", "figcaption", "figure",
+  "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "i", "img",
+  "ins", "kbd", "label", "li", "main", "mark", "nav", "ol", "p", "picture",
+  "pre", "q", "rp", "rt", "ruby", "s", "samp", "section", "small", "source",
+  "span", "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot",
+  "th", "thead", "time", "tr", "u", "ul", "var", "wbr",
 ]);
-const SAFE_ATTRS = new Set(["href", "src", "alt", "title", "class", "id", "colspan", "rowspan"]);
+const SAFE_ATTRS = new Set([
+  "href", "src", "alt", "title", "class", "id", "style", "colspan", "rowspan",
+  "headers", "scope", "start", "type", "value", "datetime", "name", "target",
+  "rel", "role", "aria-label", "aria-hidden", "tabindex", "dir", "lang",
+  "width", "height", "loading", "srcset", "sizes", "media", "disabled", "span",
+]);
 const UNSAFE_PROTOCOLS = /javascript:|data:|vbscript:/i;
 
 function stripTags(html: string): string {
