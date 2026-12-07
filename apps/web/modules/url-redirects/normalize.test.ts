@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isExternalDestination, normalizeSourcePath } from "./normalize";
+import { isExternalDestination, isSafeDestination, normalizeSourcePath } from "./normalize";
 
 describe("normalizeSourcePath", () => {
   it("adds a leading slash and trims trailing slashes", () => {
@@ -43,5 +43,21 @@ describe("isExternalDestination", () => {
     expect(isExternalDestination("https://example.com/x")).toBe(true);
     expect(isExternalDestination("http://example.com")).toBe(true);
     expect(isExternalDestination("/internal")).toBe(false);
+  });
+});
+
+describe("isSafeDestination", () => {
+  it("allows internal paths and full http(s) URLs", () => {
+    expect(isSafeDestination("/new/")).toBe(true);
+    expect(isSafeDestination("https://example.com/x")).toBe(true);
+    expect(isSafeDestination("http://example.com")).toBe(true);
+  });
+
+  it("rejects protocol-relative, backslash, control-char and non-http schemes", () => {
+    expect(isSafeDestination("//evil.com")).toBe(false);
+    expect(isSafeDestination("/\\evil.com")).toBe(false);
+    expect(isSafeDestination("/path\nnext")).toBe(false);
+    expect(isSafeDestination("javascript:alert(1)")).toBe(false);
+    expect(isSafeDestination("")).toBe(false);
   });
 });

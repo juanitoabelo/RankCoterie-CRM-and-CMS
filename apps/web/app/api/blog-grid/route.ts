@@ -36,9 +36,7 @@ export async function GET(request: Request) {
     const page = await getBlogGridPage(params);
     return NextResponse.json(page);
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to load posts." },
-      { status: 500 },
-    );
+    console.error("Failed to load posts:", e);
+    return NextResponse.json({ error: "Failed to load posts." }, { status: 500 });
   }
 }

@@ -5,7 +5,7 @@
  * source paths that already exist in the DB. No I/O here so it stays testable.
  */
 
-import { isExternalDestination, normalizeSourcePath } from "@/modules/url-redirects/normalize";
+import { isExternalDestination, isSafeDestination, normalizeSourcePath } from "@/modules/url-redirects/normalize";
 
 export const MAX_URL_REDIRECT_IMPORT_ROWS = 1000;
 const MAX_PATH_LENGTH = 2048;
@@ -220,8 +220,8 @@ export function parseUrlRedirectImport(
       errors.push("Destination is required.");
     } else if (destination.length > MAX_PATH_LENGTH) {
       errors.push(`Destination must be ${MAX_PATH_LENGTH} characters or fewer.`);
-    } else if (!isExternalDestination(destination) && !destination.startsWith("/")) {
-      errors.push("Destination must start with / (internal) or be a full http(s) URL.");
+    } else if (!isSafeDestination(destination)) {
+      errors.push("Destination must be a safe internal path (/…) or a full http(s) URL.");
     } else if (
       sourcePath &&
       !isExternalDestination(destination) &&

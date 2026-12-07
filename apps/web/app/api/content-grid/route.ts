@@ -98,9 +98,7 @@ export async function GET(request: Request) {
     totalPages: Math.max(1, Math.ceil(total / perPage)),
   });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to load content." },
-      { status: 500 },
-    );
+    console.error("Failed to load content:", e);
+    return NextResponse.json({ error: "Failed to load content." }, { status: 500 });
   }
 }

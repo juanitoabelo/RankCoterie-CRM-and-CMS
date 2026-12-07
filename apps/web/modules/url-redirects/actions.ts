@@ -5,7 +5,7 @@ import { prisma, TENANT_ID } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
 import { requireSection } from "@/modules/auth";
 import { invalidateUrlRedirectCache } from "./lookup";
-import { isExternalDestination, normalizeSourcePath } from "./normalize";
+import { isExternalDestination, isSafeDestination, normalizeSourcePath } from "./normalize";
 
 export type RedirectActionResult = { ok: true } | { ok: false; error: string };
 
@@ -44,9 +44,9 @@ function parseRedirect(
   if (destination.length > MAX_PATH_LENGTH) {
     return { error: `Destination must be ${MAX_PATH_LENGTH} characters or fewer.` };
   }
-  if (!isExternalDestination(destination) && !destination.startsWith("/")) {
+  if (!isSafeDestination(destination)) {
     return {
-      error: "Destination must start with / (internal) or be a full http(s) URL.",
+      error: "Destination must be a safe internal path (/…) or a full http(s) URL.",
     };
   }
   if (!ALLOWED_STATUS_CODES.has(statusCode)) {

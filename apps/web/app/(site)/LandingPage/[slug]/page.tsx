@@ -10,6 +10,7 @@ import ListingTemplateRenderer from "@/components/site/listing/ListingTemplateRe
 import ListingTemplateTreeRenderer from "@/components/site/listing/ListingTemplateTreeRenderer";
 import { parseListingTemplateData } from "@/lib/listing-templates/tree-types";
 import type { ListingBlock, SidebarWidget } from "@/lib/listing-templates/types";
+import { sanitizeHtml } from "@/lib/style-guide";
 
 export const revalidate = 0;
 
@@ -358,7 +359,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
               <h2 className="mb-3 text-lg font-semibold text-zinc-900">About {name}</h2>
               <div
                 className="prose-custom space-y-3 text-sm leading-6 text-zinc-700"
-                dangerouslySetInnerHTML={{ __html: listing.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(listing.description) }}
               />
             </section>
           )}
@@ -384,7 +385,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
               <h2 className="mb-3 text-lg font-semibold text-zinc-900">Staff</h2>
               <div
                 className="space-y-2 text-sm leading-6 text-zinc-700"
-                dangerouslySetInnerHTML={{ __html: listing.staff }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(listing.staff) }}
               />
             </section>
           )}

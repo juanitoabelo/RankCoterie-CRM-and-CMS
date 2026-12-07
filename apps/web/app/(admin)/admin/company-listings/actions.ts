@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import { prisma, TENANT_ID } from "@/modules/shared";
 import { requireSection } from "@/modules/auth";
 import { logAudit } from "@/lib/audit";
+import { sanitizeHtml } from "@/lib/style-guide";
 import { saveCustomFieldValues } from "../custom-fields/actions";
 import { createInvoicePaymentLink, deactivateInvoicePaymentLink } from "@/lib/billing/client-payments";
 import { activateListingFromInvoice } from "@/lib/billing/listing-activation";
@@ -102,8 +103,8 @@ function parseForm(fd: FormData): Parsed | { error: string } {
     city: str(fd, "city") || null,
     state: str(fd, "state") || null,
     zip: str(fd, "zip") || null,
-    description: str(fd, "description") || null,
-    staff: str(fd, "staff") || null,
+    description: str(fd, "description") ? sanitizeHtml(str(fd, "description")) : null,
+    staff: str(fd, "staff") ? sanitizeHtml(str(fd, "staff")) : null,
     specialties: parseSpecialties(str(fd, "specialties")),
     keywords: str(fd, "keywords") || null,
     avatarImage: str(fd, "avatarImage") || null,

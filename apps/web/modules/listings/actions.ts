@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/directory/prismaCatalog";
 import { logAudit } from "@/lib/audit";
+import { sanitizeHtml } from "@/lib/style-guide";
 import { createSession, requireSection, requireUser } from "@/modules/auth";
 import { hashPassword } from "@/lib/passwords";
 import { throttle } from "@/lib/throttle";
@@ -20,6 +21,13 @@ import { normalizeUsername, validateUsername } from "@/lib/auth/username";
 import { saveCustomFieldValues } from "@/app/(admin)/admin/custom-fields/actions";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+/** Sanitize author-supplied rich HTML, preserving `undefined` when it was blank. */
+function sanitizeOptionalHtml(value: string | undefined | null): string | undefined {
+  if (!value) return undefined;
+  const clean = sanitizeHtml(value).trim();
+  return clean || undefined;
+}
 
 export type DuplicateListing = {
   id: string;
@@ -112,7 +120,7 @@ function parseForm(formData: FormData): ListingFormInput {
     lat: asString("lat"),
     lng: asString("lng"),
     summary: asString("summary"),
-    description: asString("description"),
+    description: sanitizeOptionalHtml(asString("description")),
     isLandingPage: formData.get("isLandingPage") === "on",
     categoryIds: formData.getAll("categoryIds").map(String),
     regionIds: formData.getAll("regionIds").map(String),
@@ -499,6 +507,9 @@ function parseOwnerForm(formData: FormData): Record<string, string | number | nu
     } else {
       data[key] = asString(key);
     }
+  }
+  if (typeof data.description === "string") {
+    data.description = data.description ? sanitizeHtml(data.description) : null;
   }
   return data;
 }

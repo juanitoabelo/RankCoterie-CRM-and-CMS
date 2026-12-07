@@ -8,6 +8,8 @@
  * it, and per-block styles override it where they are set.
  */
 
+import sanitizeHtmlLib from "sanitize-html";
+
 export interface StyleGuideFonts {
   /** Font family for heading tags (h1–h6). */
   heading: string;
@@ -88,38 +90,59 @@ const SAFE_ATTRS = new Set([
   "rel", "role", "aria-label", "aria-hidden", "tabindex", "dir", "lang",
   "width", "height", "loading", "srcset", "sizes", "media", "disabled", "span",
 ]);
-const UNSAFE_PROTOCOLS = /javascript:|data:|vbscript:/i;
+const COLOR = [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/i, /^hsla?\([\d\s.,%deg]+\)$/i, /^[a-z]+$/i];
+const LENGTH = [/^\d+(?:\.\d+)?(?:px|em|rem|%|pt|vw|vh)$/i, /^0$/];
+const SAFE_STYLES: Record<string, RegExp[]> = {
+  color: COLOR,
+  "background-color": COLOR,
+  "font-size": LENGTH,
+  "font-weight": [/^(?:normal|bold|bolder|lighter|[1-9]00)$/i],
+  "font-style": [/^(?:normal|italic|oblique)$/i],
+  "text-align": [/^(?:left|right|center|justify)$/i],
+  "text-decoration": [/^(?:none|underline|line-through|overline)(?:\s+(?:none|underline|line-through|overline))*$/i],
+  "line-height": [/^(?:normal|\d+(?:\.\d+)?(?:px|em|rem|%)?)$/i],
+  margin: LENGTH,
+  "margin-top": LENGTH,
+  "margin-right": LENGTH,
+  "margin-bottom": LENGTH,
+  "margin-left": LENGTH,
+  padding: LENGTH,
+  "padding-top": LENGTH,
+  "padding-right": LENGTH,
+  "padding-bottom": LENGTH,
+  "padding-left": LENGTH,
+};
 
-function stripTags(html: string): string {
-  return html.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (match, tag) => {
-    if (!SAFE_TAGS.has(tag.toLowerCase())) return "";
-    return match;
-  });
-}
-
-function stripUnsafeAttrs(html: string): string {
-  return html.replace(/<([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g, (match, tag, attrs) => {
-    if (!attrs) return match;
-    const cleaned = attrs.replace(/\s+([a-zA-Z-]+)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/g, (m: string, attr: string) => {
-      if (!SAFE_ATTRS.has(attr.toLowerCase())) return "";
-      if (UNSAFE_PROTOCOLS.test(m)) return "";
-      return m;
-    });
-    return `<${tag}${cleaned}>`;
-  });
-}
-
+/**
+ * Sanitize untrusted HTML with a strict allowlist.
+ *
+ * Uses the `sanitize-html` parser (not regexes) so entity-encoded or
+ * whitespace-obfuscated `javascript:` URLs, malformed tags, and mutation
+ * tricks are handled correctly. Only known-safe tags/attributes/schemes and a
+ * small set of CSS properties survive.
+ */
 export function sanitizeHtml(html: string): string {
-  let result = html;
-  result = result.replace(/<script[\s\S]*?<\/script>/gi, "");
-  result = result.replace(/<style[\s\S]*?<\/style>/gi, "");
-  result = result.replace(/<iframe[\s\S]*?<\/iframe>/gi, "");
-  result = result.replace(/<object[\s\S]*?<\/object>/gi, "");
-  result = result.replace(/<embed[\s\S]*?\/?>/gi, "");
-  result = result.replace(/<!--[\s\S]*?-->/g, "");
-  result = stripTags(result);
-  result = stripUnsafeAttrs(result);
-  return result;
+  if (!html) return "";
+  return sanitizeHtmlLib(html, {
+    allowedTags: [...SAFE_TAGS],
+    allowedAttributes: { "*": [...SAFE_ATTRS] },
+    allowedSchemes: ["http", "https", "mailto", "tel"],
+    allowedSchemesByTag: { img: ["http", "https"], source: ["http", "https"] },
+    allowProtocolRelative: false,
+    disallowedTagsMode: "discard",
+    allowedStyles: { "*": SAFE_STYLES },
+    transformTags: {
+      a: (tagName, attribs) => {
+        if (attribs.target === "_blank") {
+          const rel = new Set((attribs.rel ?? "").split(/\s+/).filter(Boolean));
+          rel.add("noopener");
+          rel.add("noreferrer");
+          attribs.rel = [...rel].join(" ");
+        }
+        return { tagName, attribs };
+      },
+    },
+  });
 }
 
 /**

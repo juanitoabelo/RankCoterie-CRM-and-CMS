@@ -6,13 +6,30 @@
  * redirect target and whether a given user may sign in (separation of
  * company owners from the staff admin).
  */
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma, TENANT_ID } from "@/modules/shared";
 import { createSession } from "@/modules/auth";
 import { verifyPassword } from "@/lib/passwords";
+import { rateLimit } from "@/lib/rate-limit";
 
 const MAX_ATTEMPTS = 5;
+const IP_MAX_ATTEMPTS = 30;
 const WINDOW_MS = 15 * 60 * 1000;
+
+/** Best-effort caller IP from proxy headers; null outside a request (tests). */
+async function currentClientIp(): Promise<string | null> {
+  try {
+    const store = await headers();
+    return (
+      store.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      store.get("x-real-ip") ||
+      null
+    );
+  } catch {
+    return null;
+  }
+}
 
 export type PortalUser = {
   id: string;
@@ -33,6 +50,16 @@ export async function authenticatePortalUser(
   const identifier = identifierRaw.trim().toLowerCase();
   if (!identifier || !password) {
     return { ok: false, error: "Email/username and password are required." };
+  }
+
+  // Per-IP throttle complements the per-identifier limiter below: it blunts
+  // distributed guessing and stops one attacker from locking out many accounts.
+  const ip = await currentClientIp();
+  if (ip) {
+    const ipLimit = rateLimit(`loginIp:${ip}`, IP_MAX_ATTEMPTS, WINDOW_MS);
+    if (!ipLimit.ok) {
+      return { ok: false, error: "Too many login attempts. Try again later." };
+    }
   }
 
   const now = Date.now();

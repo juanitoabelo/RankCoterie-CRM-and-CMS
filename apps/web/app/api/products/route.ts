@@ -20,9 +20,7 @@ export async function GET(request: Request) {
     const items = await getProductsByIds(ids);
     return NextResponse.json({ items });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to load products." },
-      { status: 500 },
-    );
+    console.error("Failed to load products:", e);
+    return NextResponse.json({ error: "Failed to load products." }, { status: 500 });
   }
 }

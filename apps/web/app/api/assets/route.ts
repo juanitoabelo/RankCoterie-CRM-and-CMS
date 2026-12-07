@@ -67,9 +67,7 @@ export async function GET(request: Request) {
     total,
   });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to load assets." },
-      { status: 500 },
-    );
+    console.error("Failed to load assets:", e);
+    return NextResponse.json({ error: "Failed to load assets." }, { status: 500 });
   }
 }

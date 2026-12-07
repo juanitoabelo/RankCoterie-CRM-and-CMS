@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STYLE_GUIDE,
   renderGlobalStyleGuide,
+  sanitizeHtml,
   styleGuideVars,
   type StyleGuide,
 } from "./style-guide";
@@ -67,3 +68,24 @@ describe("renderGlobalStyleGuide", () => {
   });
 });
 
+
+describe("sanitizeHtml", () => {
+  it("removes scripts and inline event handlers", () => {
+    const out = sanitizeHtml('<p onclick="x()">Hi</p><script>alert(1)</script>');
+    expect(out).not.toContain("<script");
+    expect(out).not.toContain("onclick");
+    expect(out).toContain("Hi");
+  });
+
+  it("blocks entity-encoded javascript: URLs", () => {
+    const out = sanitizeHtml('<a href="&#106;avascript:alert(1)">x</a>');
+    expect(out).not.toMatch(/javascript:/i);
+    expect(out).not.toContain("&#106;");
+  });
+
+  it("adds rel=noopener to target=_blank links", () => {
+    const out = sanitizeHtml('<a href="https://example.com" target="_blank">x</a>');
+    expect(out).toContain('href="https://example.com"');
+    expect(out).toMatch(/rel="[^"]*noopener/);
+  });
+});

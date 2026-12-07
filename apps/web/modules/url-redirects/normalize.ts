@@ -11,6 +11,32 @@ export function isExternalDestination(value: string): boolean {
   return /^https?:\/\//i.test(value.trim());
 }
 
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Validate an authored destination: a safe internal absolute path, or a full
+ * http(s) URL. Rejects protocol-relative (`//evil`), backslash (`/\evil`), and
+ * control-character payloads that browsers can normalize into another origin.
+ */
+export function isSafeDestination(value: string): boolean {
+  const v = String(value ?? "").trim();
+  if (!v || v.length > 2048) return false;
+  if (CONTROL_CHARS.test(v)) return false;
+
+  if (/^https?:\/\//i.test(v)) {
+    try {
+      const url = new URL(v);
+      return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  if (v.includes("\\")) return false;
+  if (v.startsWith("//")) return false;
+  return v.startsWith("/");
+}
+
 /**
  * Canonicalize a source path for storage and matching.
  * Returns `null` for empty input, otherwise a leading-slash path with no query,

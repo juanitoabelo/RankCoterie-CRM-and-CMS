@@ -49,9 +49,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ url: `/api/assets/${asset.id}/` });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to save asset." },
-      { status: 500 },
-    );
+    console.error("Failed to save asset:", e);
+    return NextResponse.json({ error: "Failed to save asset." }, { status: 500 });
   }
 }

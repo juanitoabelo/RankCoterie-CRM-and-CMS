@@ -41,9 +41,7 @@ export async function GET(request: Request) {
     const items = await getSliderItems(query);
     return NextResponse.json({ items });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to load slider content." },
-      { status: 500 },
-    );
+    console.error("Failed to load slider content:", e);
+    return NextResponse.json({ error: "Failed to load slider content." }, { status: 500 });
   }
 }

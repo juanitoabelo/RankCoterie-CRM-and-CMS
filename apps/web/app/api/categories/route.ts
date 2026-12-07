@@ -14,9 +14,7 @@ export async function GET() {
   });
   return NextResponse.json(rows);
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Failed to load categories." },
-      { status: 500 },
-    );
+    console.error("Failed to load categories:", e);
+    return NextResponse.json({ error: "Failed to load categories." }, { status: 500 });
   }
 }

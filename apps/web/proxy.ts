@@ -15,6 +15,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, readSessionValue } from "@/lib/session-token";
 import { resolveUrlRedirect } from "@/modules/url-redirects/lookup";
+import { isSafeDestination } from "@/modules/url-redirects/normalize";
 
 const G_PREFIX = "/g/";
 const LEGACY_INDEX = /^\/g\/(index\.(html?|php))\/?$/i;
@@ -67,6 +68,9 @@ async function urlRedirect(req: NextRequest): Promise<NextResponse | null> {
   const { pathname, search } = req.nextUrl;
   const resolved = await resolveUrlRedirect(pathname);
   if (!resolved) return null;
+  // Defense in depth: never honour a stored destination that isn't a safe
+  // internal path or a full http(s) URL (guards against legacy/tampered rows).
+  if (!isSafeDestination(resolved.destination)) return null;
 
   if (/^https?:\/\//i.test(resolved.destination)) {
     return NextResponse.redirect(resolved.destination, resolved.statusCode);

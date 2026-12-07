@@ -55,7 +55,7 @@ describe("parseUrlRedirectImport", () => {
     if (!result.ok) return;
     expect(result.rows[0].sourcePath).toBe("/old");
     expect(result.rows[0].errors).toEqual([]);
-    expect(result.rows[1].errors.join(" ")).toContain("Destination must start with");
+    expect(result.rows[1].errors.join(" ")).toContain("Destination must be a safe internal path");
     expect(result.rows[2].errors.join(" ")).toContain("cannot be the same path");
   });
 

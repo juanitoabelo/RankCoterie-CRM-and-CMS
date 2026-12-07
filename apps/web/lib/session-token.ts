@@ -11,13 +11,16 @@ export const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12h
 
 function secretKey(): string {
   const secret = process.env.SESSION_SECRET;
-  if (!secret) {
-    if (process.env.NODE_ENV === "production" || process.env.VERCEL || process.env.RAILWAY_STATIC_URL) {
-      throw new Error("SESSION_SECRET is required in production.");
-    }
+  if (secret) return secret;
+
+  const env = process.env.NODE_ENV;
+  if (env === "development" || env === "test") {
+    // Local-only convenience. Never reachable in a production build (`next
+    // start`/`next build` set NODE_ENV=production), so a hosted deploy without
+    // SESSION_SECRET fails closed instead of using a public constant.
     return "canopy-dev-session-secret-change-me";
   }
-  return secret;
+  throw new Error("SESSION_SECRET is required in production.");
 }
 
 async function importKey(): Promise<CryptoKey> {

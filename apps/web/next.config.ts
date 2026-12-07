@@ -9,6 +9,27 @@ const securityHeaders = [
   // Legacy cross-site redirects (PayPal/Square returns) must not downgrade.
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Defense-in-depth against XSS. `script-src`/`style-src` stay permissive
+  // (`'unsafe-inline'`/`https:`) because the page builders and payment/analytics
+  // embeds rely on inline and third-party assets. The high-value directives —
+  // object-src, base-uri, frame-ancestors, default-src — are locked down.
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+      "style-src 'self' 'unsafe-inline' https:",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https:",
+      "connect-src 'self' https: ws: wss:",
+      "media-src 'self' data: blob: https:",
+      "frame-src 'self' https:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self' https:",
+      "frame-ancestors 'self'",
+    ].join("; "),
+  },
 ];
 
 const nextConfig: NextConfig = {
