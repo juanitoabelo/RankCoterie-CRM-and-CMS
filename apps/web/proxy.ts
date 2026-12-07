@@ -1,6 +1,9 @@
 /**
- * Rank Coterie — proxy: legacy /g/ normalization + admin guard.
+ * Rank Coterie — proxy: URL redirects, legacy /g/ normalization, admin guard.
  *
+ * 0. Admin-defined URL redirects (Admin → System Tools → URL Redirects) are
+ *    matched first so migrated/retired slugs never 404. Active redirects are
+ *    cached in-memory with a short TTL (see modules/url-redirects/lookup).
  * 1. Legacy /g/ URLs (.html/.php, index.php, missing trailing slash) → 301 to the
  *    canonical Next.js form. Region slugs are legacy DomainKeys — mixed case IS
  *    canonical (e.g. "San-Diego-California-CA"), so paths are NOT lowercased here.
@@ -11,6 +14,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, readSessionValue } from "@/lib/session-token";
+import { resolveUrlRedirect } from "@/modules/url-redirects/lookup";
 
 const G_PREFIX = "/g/";
 const LEGACY_INDEX = /^\/g\/(index\.(html?|php))\/?$/i;
@@ -51,6 +55,30 @@ function legacyGRedirect(pathname: string, req: NextRequest): NextResponse | nul
   return null;
 }
 
+function withTrailingSlash(path: string): string {
+  if (path === "/" || path.endsWith("/")) return path;
+  const lastSegment = path.slice(path.lastIndexOf("/") + 1);
+  // Leave file-like destinations (contain a dot) untouched.
+  if (/\.[a-z0-9]+$/i.test(lastSegment)) return path;
+  return `${path}/`;
+}
+
+async function urlRedirect(req: NextRequest): Promise<NextResponse | null> {
+  const { pathname, search } = req.nextUrl;
+  const resolved = await resolveUrlRedirect(pathname);
+  if (!resolved) return null;
+
+  if (/^https?:\/\//i.test(resolved.destination)) {
+    return NextResponse.redirect(resolved.destination, resolved.statusCode);
+  }
+
+  const [rawPath, query] = resolved.destination.split("?");
+  const url = req.nextUrl.clone();
+  url.pathname = withTrailingSlash(rawPath || "/");
+  url.search = query !== undefined ? `?${query}` : search;
+  return NextResponse.redirect(url, resolved.statusCode);
+}
+
 async function adminGuard(req: NextRequest): Promise<NextResponse | null> {
   const { pathname } = req.nextUrl;
   if (!ADMIN_ROUTE.test(pathname)) return null;
@@ -72,6 +100,10 @@ async function adminGuard(req: NextRequest): Promise<NextResponse | null> {
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // Admin-defined redirects take priority (migrated/retired URLs).
+  const redirect = await urlRedirect(req);
+  if (redirect) return redirect;
 
   const gRedirect = legacyGRedirect(pathname, req);
   if (gRedirect) return gRedirect;

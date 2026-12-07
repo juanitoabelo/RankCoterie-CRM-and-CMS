@@ -252,6 +252,23 @@ model RegionWidget {
   @@index([tenantId, position])
 }
 
+model UrlRedirect {
+  id          String    @id @default(cuid())
+  tenantId    String
+  sourcePath  String    @db.VarChar(2048)
+  destination String    @db.VarChar(2048)
+  statusCode  Int       @default(301)
+  note        String?   @db.VarChar(300)
+  isActive    Boolean   @default(true)
+  hitCount    Int       @default(0)
+  lastHitAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([tenantId, sourcePath])
+  @@index([tenantId, isActive])
+}
+
 model CategoryRegionFeed {
   id         String   @id @default(cuid())
   categoryId String
