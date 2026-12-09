@@ -75,8 +75,7 @@ function mapCategory(c: {
   author: string | null;
   authorUser: { firstName: string | null; lastName: string | null; authorUrl: string | null } | null;
 }): CatalogCategory {
-  const authorName = c.author
-    ?? `${c.authorUser?.firstName ?? ""} ${c.authorUser?.lastName ?? ""}`.trim() || null;
+  const authorName = (c.author ?? `${c.authorUser?.firstName ?? ""} ${c.authorUser?.lastName ?? ""}`.trim() || null);
   return {
     id: c.id,
     slug: c.slug,
