@@ -9,6 +9,7 @@
  */
 import { createContext, useContext, useState, useRef, useCallback, useLayoutEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { Block } from "@/lib/page-builder/types";
 import { PB_CONTAINER } from "@/components/admin/visual-editor/constants";
 import type { HeaderFooterBlock, ContainerSettings, AdvancedMenuPanel } from "@/lib/header-footer/types";
@@ -132,10 +133,16 @@ function LogoRenderer({ block }: { block: Block }) {
           {p.src ? (
             <>
               {imgScoped.node}
-              <img
+              <Image
                 src={p.src as string}
                 alt={(p.alt as string) || ""}
                 className={`hover:opacity-75 ${imgScoped.className}`.trim()}
+                width={(p.imageWidth as number) || 174}
+                height={(p.imageHeight as number) || 140}
+                loading="eager"
+                decoding="async"
+                priority
+                sizes="(max-width: 640px) 140px, 174px"
               />
             </>
           ) : (

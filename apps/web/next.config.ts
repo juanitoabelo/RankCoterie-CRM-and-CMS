@@ -44,6 +44,18 @@ const nextConfig: NextConfig = {
   images: {
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "rankcoterie.abelocreative.com",
+        pathname: "/:path*",
+      },
+      {
+        protocol: "https",
+        hostname: "abelocreative.com",
+        pathname: "/:path*",
+      },
+    ],
   },
   // Pre-existing type debt must not block production builds — CI enforces types
   // separately with `tsc --noEmit`. Revisit once the baseline errors are cleared.

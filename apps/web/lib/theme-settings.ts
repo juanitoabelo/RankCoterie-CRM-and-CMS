@@ -6,6 +6,7 @@
  * Unlike the per-block style guide, these are global defaults that blocks inherit.
  */
 
+import type { ReactNode } from "react";
 import type { CustomFontFile } from "./custom-fonts";
 
 /* ──────────────────────────────────────────────────────────────────────────── */
@@ -415,17 +416,12 @@ export function renderThemeSettingsCSS(
         : "gap-6";
 
   const googleFonts = collectGoogleFonts(fonts, customFonts);
-  // Params are already `+`-separated, so they must not be re-encoded.
-  const fontLink = googleFonts.length
-    ? `@import url('https://fonts.googleapis.com/css2?${googleFonts.map((f) => `family=${f}`).join("&")}&display=swap');\n`
-    : "";
 
   // Emitted into @layer base so Tailwind utilities (e.g. `text-white`) can
   // still override the theme. Un-layered author CSS would otherwise beat every
   // layered utility and recolor nav links/buttons that intentionally use white
-  // text on a dark background. The `@import` for Google Fonts must stay above
-  // any other rule, so it is kept outside the layer block.
-  return `${fontLink}@layer base {
+  // text on a dark background.
+  return `@layer base {
 :root {
   --theme-bg: ${esc(colors.background)};
   --theme-text: ${esc(colors.text)};
@@ -584,4 +580,26 @@ function collectGoogleFonts(fonts: FontSettings, customFonts: CustomFontFile[] =
   }
 
   return [...families];
+}
+
+/** Non-blocking React elements for Google Fonts: preconnect + stylesheet that
+ * loads on `media="print"` then flips to `all` once loaded, so it never blocks
+ * first paint. Returns `[]` when no Google Fonts are configured. */
+export function renderGoogleFontLinks(fonts: FontSettings, customFonts: CustomFontFile[] = []): ReactNode[] {
+  const googleFonts = collectGoogleFonts(fonts, customFonts);
+  if (!googleFonts.length) return [];
+  const params = googleFonts.map((f) => `family=${f}`).join("&");
+  const href = `https://fonts.googleapis.com/css2?${params}&display=swap`;
+  return [
+    <link key="gfonts-preconnect" rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />,
+    <link
+      key="gfonts-stylesheet"
+      rel="stylesheet"
+      href={href}
+      media="print"
+      onLoad={(e: React.SyntheticEvent<HTMLLinkElement>) => {
+        (e.target as HTMLLinkElement).media = "all";
+      }}
+    />,
+  ];
 }

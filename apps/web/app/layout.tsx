@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getThemeStyles, renderCustomFontFaces, renderGlobalStyleGuide, renderThemeSettingsCSS } from "@/lib/theme-styles.server";
+import { renderGoogleFontLinks } from "@/lib/theme-settings";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <style dangerouslySetInnerHTML={{ __html: renderGlobalStyleGuide(guide) }} />
         <style dangerouslySetInnerHTML={{ __html: renderThemeSettingsCSS(themeSettings, customFonts) }} />
+        {renderGoogleFontLinks(themeSettings.fonts, customFonts)}
         {noindex && <meta name="robots" content="noindex, nofollow" />}
       </head>
       <body className="min-h-full flex flex-col">{children}</body>

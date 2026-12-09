@@ -9,6 +9,7 @@
  * so a block only ever needs one implementation.
  */
 import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import type {
   Block,
   StyleBreakpoints,
@@ -394,8 +395,19 @@ function LogosView({ block, ctx }: { block: LogosBlock; ctx: RegionContext }) {
                 : p.grayscale
                   ? "opacity-60 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
                   : "opacity-90 transition duration-300 hover:opacity-100";
-              // eslint-disable-next-line @next/next/no-img-element
-              const img = <img src={item.src} alt={item.alt} className={`mx-auto h-11 w-auto max-w-[180px] object-contain ${mono}`} />;
+              const img = (
+                <Image
+                  key={item.id}
+                  src={item.src}
+                  alt={item.alt}
+                  className={`mx-auto h-11 w-auto max-w-[180px] object-contain ${mono}`}
+                  width={180}
+                  height={60}
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(max-width: 640px) 140px, 180px"
+                />
+              );
               return item.url ? (
                 <a key={item.id} href={item.url} data-lp-el="item">
                   {img}
