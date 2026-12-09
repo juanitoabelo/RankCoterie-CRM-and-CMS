@@ -17,7 +17,7 @@ import { isRowBlock, isSectionBlock } from "@/lib/page-builder/types";
 import { resolveColumnWidths, renderColumnSpanClass } from "@/lib/page-builder/spans";
 import { styleScopeClass, renderStyleGuide, scopeDynamicStyle } from "@/lib/page-builder/style";
 import type { StyleBreakpoints } from "@/lib/page-builder/types";
-import { elementStylesNode, renderElementStyles, type ElementStyles } from "@/lib/page-builder/element-style";
+import { elementStylesNode, renderElementStyles, type ElementStyle, type ElementStyles } from "@/lib/page-builder/element-style";
 import {
   getEntranceAnimationClass,
   getVisibilityClasses,
@@ -351,10 +351,19 @@ function GeoHeroRenderer({ block }: { block: Block }) {
   const centered = p.layout === "centered";
   const banner = p.layout === "banner";
   const backgroundImage = banner ? p.bgImage || geo?.heroImage || null : null;
-  const heroScoped = scopeDynamicStyle(`${block.id}-hero`, {
-    backgroundColor: p.bgColor || undefined,
+  const elementStyles = (p as Record<string, unknown>).elementStyles as ElementStyles | undefined;
+  const container = elementStyles?.container?.mobile as ElementStyle | undefined;
+  const containerStyles: React.CSSProperties = {
     color: p.textColor || undefined,
-  });
+    borderWidth: container?.borderWidth,
+    borderStyle: container?.borderStyle,
+    borderRadius: container?.borderRadius,
+  };
+  if (!banner) {
+    containerStyles.backgroundColor = container?.backgroundColor ?? p.bgColor ?? "#ffffff";
+    containerStyles.borderColor = container?.borderColor ?? "#e5e7eb";
+  }
+  const heroScoped = scopeDynamicStyle(`${block.id}-hero`, containerStyles);
   const image = p.showImage !== false && imageSrc ? (
     <figure className={`mt-5 ${centered ? "mx-auto max-w-3xl" : "max-w-3xl"}`} data-lp-el="image">
       <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
@@ -383,7 +392,7 @@ function GeoHeroRenderer({ block }: { block: Block }) {
   return (
     <BlockAdvancedFrame block={block}>
       <div
-        className={`relative overflow-hidden rounded-xl border ${banner ? "border-transparent bg-cover bg-center" : "border-zinc-200 bg-white"} ${centered ? "text-center" : ""} ${heroScoped.className}`.trim()}
+        className={`relative overflow-hidden rounded-xl border ${banner ? "border-transparent bg-cover bg-center" : ""} ${centered ? "text-center" : ""} ${heroScoped.className}`.trim()}
         style={{
           ...(backgroundImage ? { backgroundImage: `url("${backgroundImage.replace(/["\\]/g, "")}")` } : {}),
           ...(banner ? { color: p.textColor || "#ffffff" } : {}),
