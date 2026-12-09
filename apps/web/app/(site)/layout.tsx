@@ -76,43 +76,51 @@ function safeScriptValue(value: string) {
  */
 async function getSharedLayoutData(): Promise<SharedLayoutCache> {
   return loadSharedSiteLayoutCache(async () => {
-    const [tenant, headerMenu, footerMenu, resolvedHeader, resolvedFooter] = await Promise.all([
-      safeDb(() => prisma.tenant.findUnique({ where: { id: TENANT_ID } }), null),
-      safeDb(
-        () =>
-          prisma.menu.findFirst({
-            where: { tenantId: TENANT_ID, location: "HEADER" },
-            include: {
-              items: {
-                where: { parentId: null },
-                orderBy: { order: "asc" },
-                include: { children: { orderBy: { order: "asc" } } },
-              },
-            },
-          }),
-        null,
-      ),
-      safeDb(
-        () =>
-          prisma.menu.findFirst({
-            where: { tenantId: TENANT_ID, location: "FOOTER" },
-            include: {
-              items: {
-                where: { parentId: null },
-                orderBy: { order: "asc" },
-                include: { children: { orderBy: { order: "asc" } } },
-              },
-            },
-          }),
-        null,
-      ),
-      resolveHeaderFooter("HEADER").catch(() => null),
-      resolveHeaderFooter("FOOTER").catch(() => null),
-    ]);
+    // Fire the company-by-tenant lookup in parallel with the initial batch.
+    const companyByTenant = safeDb(() =>
+      prisma.company.findUnique({ where: { tenantId: TENANT_ID } }),
+    );
 
-    const company = tenant?.companyId
+    const [tenant, headerMenu, footerMenu, resolvedHeader, resolvedFooter, companyByTenantResolved] =
+      await Promise.all([
+        companyByTenant,
+        safeDb(() => prisma.tenant.findUnique({ where: { id: TENANT_ID } }), null),
+        safeDb(
+          () =>
+            prisma.menu.findFirst({
+              where: { tenantId: TENANT_ID, location: "HEADER" },
+              include: {
+                items: {
+                  where: { parentId: null },
+                  orderBy: { order: "asc" },
+                  include: { children: { orderBy: { order: "asc" } } },
+                },
+              },
+            }),
+          null,
+        ),
+        safeDb(
+          () =>
+            prisma.menu.findFirst({
+              where: { tenantId: TENANT_ID, location: "FOOTER" },
+              include: {
+                items: {
+                  where: { parentId: null },
+                  orderBy: { order: "asc" },
+                  include: { children: { orderBy: { order: "asc" } } },
+                },
+              },
+            }),
+          null,
+        ),
+        resolveHeaderFooter("HEADER").catch(() => null),
+        resolveHeaderFooter("FOOTER").catch(() => null),
+      ]);
+
+    const companyById = tenant?.companyId
       ? await safeDb(() => prisma.company.findUnique({ where: { id: tenant.companyId! } }), null)
-      : await safeDb(() => prisma.company.findUnique({ where: { tenantId: TENANT_ID } }), null);
+      : null;
+    const company = companyById ?? companyByTenantResolved;
 
     let headerBlocks: HeaderFooterBlock[] = DEFAULT_HEADER_BLOCKS;
     let headerContainerSettings: ContainerSettings = DEFAULT_CONTAINER_SETTINGS;
