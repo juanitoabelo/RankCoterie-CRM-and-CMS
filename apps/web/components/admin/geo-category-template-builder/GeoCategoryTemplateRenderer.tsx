@@ -1090,6 +1090,42 @@ function GeoSidebarRenderer({ block }: { block: Block }) {
   );
 }
 
+/* ── Geo Category Author — shows the authoring user on single pages ─────────── */
+
+function GeoCategoryAuthorRenderer({ block }: { block: Block }) {
+  const { geo } = useContext(GeoDataContext);
+  const p = block.props as { heading?: string; label?: string };
+  const author = geo?.category?.author ?? null;
+  const authorUrl = geo?.category?.authorUrl ?? null;
+  if (!author) return null;
+
+  return (
+    <BlockAdvancedFrame block={block}>
+      <section className="py-4" aria-label="Article author" data-lp-el="author">
+        {p.heading && (
+          <h2 className="mb-2 text-sm font-semibold text-zinc-900 uppercase tracking-wider" data-lp-el="heading">
+            {p.heading}
+          </h2>
+        )}
+        <p className="mb-1 text-sm font-medium text-zinc-900" data-lp-el="name">
+          {p.label ? `${p.label}: ` : ""}{author}
+        </p>
+        {authorUrl && (
+          <a
+            href={authorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-zinc-600 hover:text-zinc-900 underline underline-offset-4"
+            data-lp-el="url"
+          >
+            View profile →
+          </a>
+        )}
+      </section>
+    </BlockAdvancedFrame>
+  );
+}
+
 /* ── Block Dispatch ───────────────────────────────────────────────────────── */
 
 const GEO_BLOCK_RENDERERS: Record<string, (props: { block: Block }) => React.ReactNode> = {
@@ -1102,6 +1138,7 @@ const GEO_BLOCK_RENDERERS: Record<string, (props: { block: Block }) => React.Rea
   geoListings: GeoListingsRenderer,
   geoFaq: GeoFaqRenderer,
   geoSidebar: GeoSidebarRenderer,
+  geoCategoryAuthor: GeoCategoryAuthorRenderer,
   geoRegionChips: GeoRegionChipsRenderer,
   // useSearchParams() requires a Suspense boundary during static prerender of
   // the /g/* pages; fall back to a null shell until the client hydrates.

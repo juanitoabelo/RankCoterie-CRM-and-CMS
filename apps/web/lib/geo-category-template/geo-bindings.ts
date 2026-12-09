@@ -29,6 +29,8 @@ export interface GeoCategoryBindingData {
   metaDesc?: string | null;
   seoTitle?: string | null;
   focusKeyphrase?: string | null;
+  author?: string | null;
+  authorUrl?: string | null;
 }
 
 export interface GeoRegionBindingData {
@@ -85,6 +87,8 @@ export const GEO_BINDING_FIELDS: GeoBindingField[] = [
   { key: "category.metaDesc", label: "Meta description", valueType: "text" },
   { key: "category.seoTitle", label: "SEO title", valueType: "text" },
   { key: "category.focusKeyphrase", label: "Focus keyphrase", valueType: "text" },
+  { key: "category.author", label: "Author", valueType: "text" },
+  { key: "category.authorUrl", label: "Author URL", valueType: "url" },
   { key: "categoryUrl", label: "Page URL", valueType: "url" },
   { key: "region.displayName", label: "Region name", valueType: "text" },
   { key: "region.stateFull", label: "State name", valueType: "text" },
@@ -168,6 +172,10 @@ const TARGETS_BY_BLOCK: Record<string, Record<string, { label: string; valueType
   geoCityDirectory: { heading: { label: "Heading", valueType: "text" } },
   geoListings: { heading: { label: "Heading", valueType: "text" } },
   geoFaq: { heading: { label: "Heading", valueType: "text" } },
+  geoCategoryAuthor: {
+    heading: { label: "Heading", valueType: "text" },
+    label: { label: "Author label", valueType: "text" },
+  },
   geoSidebar: {},
   geoRegionChips: { heading: { label: "Heading", valueType: "text" } },
   geoFilterBar: {},

@@ -72,7 +72,11 @@ function mapCategory(c: {
   robotsFollow: boolean;
   jsonSchema: string | null;
   parent: { slug: string } | null;
+  author: string | null;
+  authorUser: { firstName: string | null; lastName: string | null; authorUrl: string | null } | null;
 }): CatalogCategory {
+  const authorName = c.author
+    ?? `${c.authorUser?.firstName ?? ""} ${c.authorUser?.lastName ?? ""}`.trim() || null;
   return {
     id: c.id,
     slug: c.slug,
@@ -93,6 +97,8 @@ function mapCategory(c: {
     robotsIndex: c.robotsIndex,
     robotsFollow: c.robotsFollow,
     jsonSchema: c.jsonSchema,
+    author: authorName,
+    authorUrl: c.authorUser?.authorUrl ?? null,
   };
 }
 
@@ -173,7 +179,10 @@ export const prismaCatalogRepo: CatalogRepo = {
   async getCategories() {
     const rows = await prisma.category.findMany({
       where: { tenantId: TENANT_ID, status: "LIVE" },
-      include: { parent: { select: { slug: true } } },
+      include: {
+        parent: { select: { slug: true } },
+        authorUser: { select: { firstName: true, lastName: true, authorUrl: true } },
+      },
       orderBy: { slug: "asc" },
     });
     return rows.map(mapCategory);
@@ -182,7 +191,10 @@ export const prismaCatalogRepo: CatalogRepo = {
   async getCategoryBySlug(slug) {
     const row = await prisma.category.findFirst({
       where: { tenantId: TENANT_ID, slug, status: "LIVE" },
-      include: { parent: { select: { slug: true } } },
+      include: {
+        parent: { select: { slug: true } },
+        authorUser: { select: { firstName: true, lastName: true, authorUrl: true } },
+      },
     });
     return row ? mapCategory(row) : null;
   },

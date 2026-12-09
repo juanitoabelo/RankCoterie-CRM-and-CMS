@@ -294,6 +294,7 @@ export const GEO_TEMPLATE_LEAF_BLOCK_TYPES: GeoCategoryTemplateBlockType[] = [
   "geoFaq",
   "geoSidebar",
   "geoRegionChips",
+  "geoCategoryAuthor",
   "geoFilterBar",
   // Standard blocks
   "hero",
@@ -470,6 +471,17 @@ export function createGeoCategoryTemplateBlock(
         type: "geoFilterBar",
         props: {},
       } as GeoFilterBarBlock;
+
+    case "geoCategoryAuthor":
+      return {
+        id: crypto.randomUUID(),
+        type: "geoCategoryAuthor",
+        props: {
+          showOn: "all",
+          heading: "Author",
+          label: "Written by",
+        },
+      } as GeoCategoryTemplateBlock;
 
     default:
       return createBlock(type) as GeoCategoryTemplateBlock;

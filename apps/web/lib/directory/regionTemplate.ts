@@ -213,6 +213,8 @@ export async function resolveRegionTemplateView({
       metaDesc: cat.metaDesc,
       seoTitle: cat.seoTitle,
       focusKeyphrase: cat.focusKeyphrase,
+      author: cat.author ?? null,
+      authorUrl: cat.authorUrl ?? null,
     },
     pageKind: reg.city === null ? "state" : "city",
     region: {

@@ -74,6 +74,7 @@ model User {
   roles                    UserRole[] // replaces tblUserPermissions
   createdAt                DateTime             @default(now())
   customPostsAuthored      CustomPost[]         @relation("CustomPostAuthor")
+  authoredCategories       Category[]           @relation("CategoryAuthor")
   // E-commerce relations
   vendorProducts           Product[]            @relation("ProductVendor")
   ordersAsCustomer         Order[]              @relation("OrderCustomer")
@@ -170,7 +171,9 @@ model Category {
   slug               String // legacy DomainKey, e.g. "wilderness-therapy"
   title              String
   description        String? // category-level blob, tokens allowed (catalog description)
-  author             String? // topic author name
+  author             String? // topic author display name
+  authorId           String? // the user who created this category/geo-category
+  authorUser         User?   @relation("CategoryAuthor", fields: [authorId], references: [id])
   parentId           String? // legacy tblSearchCategoryParent / Sub hierarchy
   parent             Category?               @relation("CatTree", fields: [parentId], references: [id])
   children           Category[]              @relation("CatTree")

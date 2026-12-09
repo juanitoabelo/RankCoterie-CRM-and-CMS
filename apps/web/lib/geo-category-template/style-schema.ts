@@ -106,6 +106,15 @@ export const GEO_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "chip", label: "City chip", fields: [...BODY_TEXT, { key: "backgroundColor", label: "Background", kind: "color" }, ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS.slice(0, 1)] },
     ],
   },
+  geoCategoryAuthor: {
+    blockType: "geoCategoryAuthor",
+    blockLabel: "Category Author",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "name", label: "Author name", fields: BODY_TEXT },
+    ],
+  },
   geoFilterBar: {
     blockType: "geoFilterBar",
     blockLabel: "Filter Bar",

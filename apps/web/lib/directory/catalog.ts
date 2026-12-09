@@ -34,6 +34,8 @@ export interface CatalogCategory {
   robotsIndex: boolean;
   robotsFollow: boolean;
   jsonSchema: string | null; // JSON-LD injected on /g/* pages
+  author: string | null; // display name of the authoring user
+  authorUrl: string | null; // link to the author's staff page
 }
 
 /** Position image on a GeoCategory (PRIMARY/STATE/CITY) with the WP-style

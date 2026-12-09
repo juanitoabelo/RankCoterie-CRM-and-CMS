@@ -422,6 +422,9 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
         cityInit,
         cityDesc,
         faq: parsedCanonicalFaq.faq as unknown as Prisma.InputJsonValue,
+        authorId: actor.id,
+        author:
+          `${actor.firstName ?? ""} ${actor.lastName ?? ""}`.trim() || null,
         status: "LIVE",
         ...parsedSeo.seo,
       },

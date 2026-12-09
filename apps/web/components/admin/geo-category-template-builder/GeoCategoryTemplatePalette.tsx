@@ -45,6 +45,7 @@ const GEO_BLOCKS: Array<{ type: string; icon: string; label: string }> = [
   { type: "geoCityDirectory", icon: "🏙", label: "City Directory" },
   { type: "geoListings", icon: "🏛", label: "Listings" },
   { type: "geoFaq", icon: "❓", label: "Category FAQ" },
+  { type: "geoCategoryAuthor", icon: "✍️", label: "Category Author" },
   { type: "geoSidebar", icon: "📋", label: "Sidebar" },
   { type: "geoRegionChips", icon: "🏙", label: "City Chips" },
   { type: "geoFilterBar", icon: "⚙️", label: "Filter Bar" },
