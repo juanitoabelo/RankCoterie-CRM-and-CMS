@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getThemeStyles, renderCustomFontFaces, renderGlobalStyleGuide, renderThemeSettingsCSS } from "@/lib/theme-styles.server";
-import { renderGoogleFontLinks } from "@/lib/theme-settings";
+import { renderGoogleFontHref } from "@/lib/theme-settings";
+import { GoogleFonts } from "@/components/site/GoogleFonts";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -50,7 +51,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <style dangerouslySetInnerHTML={{ __html: renderGlobalStyleGuide(guide) }} />
         <style dangerouslySetInnerHTML={{ __html: renderThemeSettingsCSS(themeSettings, customFonts) }} />
-        {renderGoogleFontLinks(themeSettings.fonts, customFonts)}
+        {renderGoogleFontHref(themeSettings.fonts, customFonts) && (
+          <GoogleFonts href={renderGoogleFontHref(themeSettings.fonts, customFonts)} />
+        )}
         <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="" />
         <link rel="preconnect" href="https://www.google.com" crossOrigin="" />
         <link rel="preconnect" href="https://connect.facebook.net" crossOrigin="" />

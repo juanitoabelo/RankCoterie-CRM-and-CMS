@@ -6,7 +6,6 @@
  * Unlike the per-block style guide, these are global defaults that blocks inherit.
  */
 
-import type { ReactNode } from "react";
 import type { CustomFontFile } from "./custom-fonts";
 
 /* ──────────────────────────────────────────────────────────────────────────── */
@@ -582,24 +581,14 @@ function collectGoogleFonts(fonts: FontSettings, customFonts: CustomFontFile[] =
   return [...families];
 }
 
-/** Non-blocking React elements for Google Fonts: preconnect + stylesheet that
- * loads on `media="print"` then flips to `all` once loaded, so it never blocks
- * first paint. Returns `[]` when no Google Fonts are configured. */
-export function renderGoogleFontLinks(fonts: FontSettings, customFonts: CustomFontFile[] = []): ReactNode[] {
+/** Non-blocking Google Fonts support.
+ * Returns the Google Fonts stylesheet href when Google Fonts are configured,
+ * otherwise returns null. The caller renders the <link> in a Client Component
+ * so the media=print → all flip can use onLoad safely.
+ */
+export function renderGoogleFontHref(fonts: FontSettings, customFonts: CustomFontFile[] = []): string | null {
   const googleFonts = collectGoogleFonts(fonts, customFonts);
-  if (!googleFonts.length) return [];
+  if (!googleFonts.length) return null;
   const params = googleFonts.map((f) => `family=${f}`).join("&");
-  const href = `https://fonts.googleapis.com/css2?${params}&display=swap`;
-  return [
-    <link key="gfonts-preconnect" rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />,
-    <link
-      key="gfonts-stylesheet"
-      rel="stylesheet"
-      href={href}
-      media="print"
-      onLoad={(e: React.SyntheticEvent<HTMLLinkElement>) => {
-        (e.target as HTMLLinkElement).media = "all";
-      }}
-    />,
-  ];
+  return `https://fonts.googleapis.com/css2?${params}&display=swap`;
 }
