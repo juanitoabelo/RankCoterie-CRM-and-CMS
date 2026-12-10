@@ -92,6 +92,8 @@ interface GeoCategory {
   robotsIndex?: boolean;
   robotsFollow?: boolean;
   jsonSchema?: string | null;
+  author?: string | null;
+  authorUser?: { id: string; firstName: string | null; lastName: string | null; email: string } | null;
   images: GeoCategoryImage[];
   regionContent: AltIntro[];
   cityIntros: CityIntro[];
@@ -191,6 +193,8 @@ export default function EditGeoCategoryForm({
   assignedTemplateId = null,
   altIntroMinWords = DEFAULT_ALT_INTRO_MIN_WORDS,
   regionWidgets = [],
+  users = [],
+  currentUserId = "",
 }: {
   category: GeoCategory;
   sections: SectionOption[];
@@ -200,6 +204,8 @@ export default function EditGeoCategoryForm({
   assignedTemplateId?: string | null;
   altIntroMinWords?: number;
   regionWidgets?: Array<{ id: string; title: string; tokenName: string }>;
+  users?: Array<{ id: string; firstName: string | null; lastName: string | null; email: string }>;
+  currentUserId?: string;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -247,6 +253,7 @@ export default function EditGeoCategoryForm({
   const [cityAiError, setCityAiError] = useState<string | null>(null);
   const [categoryTitle, setCategoryTitle] = useState(category.title);
   const [slug, setSlug] = useState(category.slug);
+  const [authorId, setAuthorId] = useState(category.authorUser?.id || currentUserId || "");
   const [seoData, setSeoData] = useState<SeoData>({
     seoTitle: category.seoTitle ?? "",
     metaDesc: category.metaDesc ?? "",
@@ -274,6 +281,7 @@ export default function EditGeoCategoryForm({
     formData.set("robotsIndex", seoData.robotsIndex ? "true" : "false");
     formData.set("robotsFollow", seoData.robotsFollow ? "true" : "false");
     formData.set("jsonSchema", seoData.jsonSchema);
+    formData.set("authorId", authorId);
     const geoTemplateId = formData.get("geoTemplateId");
     startTransition(async () => {
       const res = await updateGeoCategory(category.id, formData);
@@ -565,15 +573,36 @@ export default function EditGeoCategoryForm({
           </div>
           <div>
             <label className="block text-sm font-medium text-zinc-800">Slug * (lowercase, hyphens)</label>
-            <input
-              name="slug"
-              required
-              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              className={inputCls}
-            />
-          </div>
+          <input
+            name="slug"
+            required
+            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            className={inputCls}
+          />
+          <label className="mt-3 block text-sm font-medium text-zinc-800">
+            Author / Owner
+          </label>
+          <select
+            name="authorId"
+            value={authorId}
+            onChange={(e) => setAuthorId(e.target.value)}
+            className={inputCls}
+          >
+            <option value="" disabled>
+              -- Select Author --
+            </option>
+            {users?.map((u) => {
+              const name = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email;
+              return (
+                <option key={u.id} value={u.id}>
+                  {name}
+                </option>
+              );
+            })}
+          </select>
+        </div>
         </div>
 
         {/* Parent Page Content */}

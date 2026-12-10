@@ -13,7 +13,7 @@ import {
   validateCityAlternateIntroRows,
   validateGeoCategorySeoFields,
 } from "@/lib/admin/geo-category-content-validation";
-import { requireSection } from "@/modules/auth";
+import { requireSection, requireUser } from "@/modules/auth";
 import { TENANT_ID } from "@/modules/shared";
 import { saveCustomFieldValues } from "../custom-fields/actions";
 
@@ -96,8 +96,27 @@ export async function getGeoCategory(id: string) {
         select: { regionId: true, customText: true, faq: true },
       },
       contentSections: { select: { id: true } },
+      authorUser: { select: { id: true, firstName: true, lastName: true, email: true } },
     },
   });
+}
+
+/** Active users eligible to be assigned as author on a GeoCategory. */
+export async function getGeoCategoryAuthorOptions() {
+  await requireSection("categories");
+  const [actor, users] = await Promise.all([
+    requireUser(),
+    prisma.user.findMany({
+      where: {
+        tenantId: TENANT_ID,
+        active: true,
+        roles: { some: { role: { in: ["SUPER_ADMIN", "ADMIN", "EDITOR", "MARKETING"] } } },
+      },
+      select: { id: true, firstName: true, lastName: true, email: true },
+      orderBy: [{ firstName: "asc" }, { lastName: "asc" }, { email: "asc" }],
+    }),
+  ]);
+  return { actor, users };
 }
 
 export async function getGeoCategoryOptions() {
@@ -371,6 +390,8 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
   const stateImageAssetId = String(formData.get("stateImageAssetId") ?? "").trim() || null;
   const cityImageAssetId = String(formData.get("cityImageAssetId") ?? "").trim() || null;
 
+  const authorId = String(formData.get("authorId") ?? "").trim() || actor.id;
+
   if (!title) return { ok: false, error: "Title is required." };
   if (!slug) return { ok: false, error: "Slug is required." };
 
@@ -411,6 +432,13 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
       }
     }
 
+    const authorUser = await prisma.user.findUnique({
+      where: { id: authorId, tenantId: TENANT_ID },
+      select: { firstName: true, lastName: true },
+    });
+    const authorName =
+      `${authorUser?.firstName ?? ""} ${authorUser?.lastName ?? ""}`.trim() || null;
+
     const row = await prisma.category.create({
       data: {
         tenantId: TENANT_ID,
@@ -422,9 +450,8 @@ export async function createGeoCategory(formData: FormData): Promise<ActionResul
         cityInit,
         cityDesc,
         faq: parsedCanonicalFaq.faq as unknown as Prisma.InputJsonValue,
-        authorId: actor.id,
-        author:
-          `${actor.firstName ?? ""} ${actor.lastName ?? ""}`.trim() || null,
+        authorId,
+        author: authorName,
         status: "LIVE",
         ...parsedSeo.seo,
       },
@@ -511,6 +538,8 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
   const stateImageAssetId = String(formData.get("stateImageAssetId") ?? "").trim() || null;
   const cityImageAssetId = String(formData.get("cityImageAssetId") ?? "").trim() || null;
 
+  const authorId = String(formData.get("authorId") ?? "").trim() || null;
+
   if (!title) return { ok: false, error: "Title is required." };
   if (!slug) return { ok: false, error: "Slug is required." };
 
@@ -545,6 +574,14 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
       select: { slug: true },
     });
 
+    let authorUser: { firstName: string | null; lastName: string | null } | null = null;
+    if (authorId) {
+      authorUser = await prisma.user.findUnique({
+        where: { id: authorId, tenantId: TENANT_ID },
+        select: { firstName: true, lastName: true },
+      });
+    }
+
     let eligibleSectionIds: string[] = [];
     if (sectionIds.length) {
       const eligible = await prisma.section.findMany({
@@ -568,6 +605,13 @@ export async function updateGeoCategory(id: string, formData: FormData): Promise
         cityInit,
         cityDesc,
         faq: parsedCanonicalFaq.faq as unknown as Prisma.InputJsonValue,
+        ...(authorId
+          ? {
+              authorId,
+              author:
+                `${authorUser?.firstName ?? ""} ${authorUser?.lastName ?? ""}`.trim() || null,
+            }
+          : {}),
         ...parsedSeo.seo,
       },
     });

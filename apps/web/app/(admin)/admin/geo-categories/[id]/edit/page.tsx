@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getGeoCategory, getGeoCategoryFormOptions } from "../../actions";
+import { getGeoCategory, getGeoCategoryFormOptions, getGeoCategoryAuthorOptions } from "../../actions";
 import { listGeoCategoryTemplates } from "../../../geo-category-template/actions";
 import { getGeoCategoryTemplateAssignment } from "@/modules/geo-category-template";
 import { getAltIntroMinWords } from "@/lib/admin/general-settings";
@@ -13,13 +13,15 @@ export default async function EditGeoCategoryPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [category, options, geoTemplates, assignment, altIntroMinWords] = await Promise.all([
-    getGeoCategory(id),
-    getGeoCategoryFormOptions(id),
-    listGeoCategoryTemplates(),
-    getGeoCategoryTemplateAssignment(id),
-    getAltIntroMinWords(),
-  ]);
+  const [category, options, geoTemplates, assignment, altIntroMinWords, { actor, users }] =
+    await Promise.all([
+      getGeoCategory(id),
+      getGeoCategoryFormOptions(id),
+      listGeoCategoryTemplates(),
+      getGeoCategoryTemplateAssignment(id),
+      getAltIntroMinWords(),
+      getGeoCategoryAuthorOptions(),
+    ]);
   if (!category) return notFound();
 
   return (
@@ -32,6 +34,8 @@ export default async function EditGeoCategoryPage({
       assignedTemplateId={assignment?.geoCategoryTemplateId ?? null}
       altIntroMinWords={altIntroMinWords}
       regionWidgets={options.regionWidgets}
+      users={users}
+      currentUserId={actor.id}
     />
   );
 }

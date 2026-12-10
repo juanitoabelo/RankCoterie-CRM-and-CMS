@@ -132,12 +132,16 @@ export default function NewGeoCategoryForm({
   cityRegions,
   altIntroMinWords = DEFAULT_ALT_INTRO_MIN_WORDS,
   regionWidgets = [],
+  users = [],
+  currentUserId = "",
 }: {
   sections: SectionOption[];
   states: StateOption[];
   cityRegions: CityRegionOption[];
   altIntroMinWords?: number;
   regionWidgets?: Array<{ id: string; title: string; tokenName: string }>;
+  users?: Array<{ id: string; firstName: string | null; lastName: string | null; email: string }>;
+  currentUserId?: string;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -167,6 +171,7 @@ export default function NewGeoCategoryForm({
   const [cityAiError, setCityAiError] = useState<string | null>(null);
   const [categoryTitle, setCategoryTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [authorId, setAuthorId] = useState(currentUserId || "");
   const [seoData, setSeoData] = useState<SeoData>(DEFAULT_SEO_DATA);
 
   function onSubmit(formData: FormData) {
@@ -180,6 +185,7 @@ export default function NewGeoCategoryForm({
     formData.set("robotsIndex", seoData.robotsIndex ? "true" : "false");
     formData.set("robotsFollow", seoData.robotsFollow ? "true" : "false");
     formData.set("jsonSchema", seoData.jsonSchema);
+    formData.set("authorId", authorId);
     startTransition(async () => {
       const res = await createGeoCategory(formData);
       setMessage(res);
@@ -432,6 +438,27 @@ export default function NewGeoCategoryForm({
             onChange={(e) => setSlug(e.target.value)}
             className={inputCls}
           />
+          <label className="mt-3 block text-sm font-medium text-zinc-800">
+            Author / Owner
+          </label>
+          <select
+            name="authorId"
+            value={authorId}
+            onChange={(e) => setAuthorId(e.target.value)}
+            className={inputCls}
+          >
+            <option value="" disabled>
+              -- Select Author --
+            </option>
+            {users?.map((u) => {
+              const name = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email;
+              return (
+                <option key={u.id} value={u.id}>
+                  {name}
+                </option>
+              );
+            })}
+          </select>
         </div>
 
         {/* Parent Page Content */}
