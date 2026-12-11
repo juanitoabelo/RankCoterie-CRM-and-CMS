@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma, TENANT_ID } from "@/modules/shared";
+import { renderLocalizedContent } from "@/lib/localization/render";
 import {
   buildListingViewContext,
   type ListingRowLike,
@@ -132,9 +133,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const listing = await getListing(decodeURIComponent(slug));
   if (!listing) return { title: "Company Page Not Found" };
+  const regionName = [listing.city, listing.state].filter(Boolean).join(", ") || null;
+  const summary = renderLocalizedContent(listing.summary, { regionName });
   const name = listing.companyName || listing.title;
-  const title = listing.summary ? `${name} — ${listing.summary}` : name;
-  const description = listing.summary || stripHtml(listing.description) || undefined;
+  const title = summary ? `${name} — ${summary}` : name;
+  const description =
+    summary || stripHtml(renderLocalizedContent(listing.description, { regionName })) || undefined;
   const noindex = listing.spiderIgnore || listing.status !== "LIVE";
   return {
     title,
@@ -162,11 +166,19 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
   const location = [listing.city, listing.state].filter(Boolean).join(", ");
   const fullAddress = [listing.address, location, listing.zip].filter(Boolean).join(", ");
 
+  // Localization tokens ({{in region}}, {{region}}, …) resolve against the
+  // listing's own location so the system layout, metadata, and JSON-LD all
+  // show real region data instead of raw tokens.
+  const regionName = location || null;
+  const renderedSummary = renderLocalizedContent(listing.summary, { regionName });
+  const renderedDescription = renderLocalizedContent(listing.description, { regionName });
+  const renderedStaff = renderLocalizedContent(listing.staff, { regionName });
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name,
-    description: listing.summary || stripHtml(listing.description, 300) || undefined,
+    description: renderedSummary || stripHtml(renderedDescription, 300) || undefined,
     url: `${process.env.SITE_URL ?? "http://localhost:3000"}/LandingPage/${listing.slug}/`,
     telephone: listing.phone ?? undefined,
     email: listing.email ?? undefined,
@@ -310,7 +322,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">{name}</h1>
-              {listing.summary && <p className="mt-1 text-zinc-500">{listing.summary}</p>}
+              {renderedSummary && <p className="mt-1 text-zinc-500">{renderedSummary}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {listing.tier === "PREMIUM" && (
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
@@ -354,12 +366,12 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         {/* Main content */}
         <div className="space-y-6 lg:col-span-2">
-          {listing.description && (
+          {renderedDescription && (
             <section className="rounded-2xl border border-zinc-200 bg-white p-6">
               <h2 className="mb-3 text-lg font-semibold text-zinc-900">About {name}</h2>
               <div
                 className="prose-custom space-y-3 text-sm leading-6 text-zinc-700"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(listing.description) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedDescription) }}
               />
             </section>
           )}
@@ -380,12 +392,12 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             </section>
           )}
 
-          {listing.staff && (
+          {renderedStaff && (
             <section className="rounded-2xl border border-zinc-200 bg-white p-6">
               <h2 className="mb-3 text-lg font-semibold text-zinc-900">Staff</h2>
               <div
                 className="space-y-2 text-sm leading-6 text-zinc-700"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(listing.staff) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedStaff) }}
               />
             </section>
           )}
