@@ -32,6 +32,7 @@ import type {
   GeoFaqItem,
   GeoStateLink,
   GeoTemplateListing,
+  GeoTopicLink,
 } from "@/components/admin/geo-category-template-builder/GeoCategoryTemplateRenderer";
 
 export type RegionFaqItem = GeoFaqItem;
@@ -98,6 +99,7 @@ export interface RegionTemplateView {
   containerSettings: ContainerSettings;
   geo: GeoBindingData;
   states: GeoStateLink[];
+  topics: GeoTopicLink[];
   faq: GeoFaqItem[];
   listings: GeoTemplateListing[];
 }
@@ -149,7 +151,7 @@ export async function resolveRegionTemplateView({
   // Same state index as the parent page — feeds geoRegionNav and the sidebar's
   // "Programs by state" widget on region pages. City children are grouped by
   // exact state code so the accordions match the state-page city chips.
-  const [states, cities] = await Promise.all([
+  const [states, cities, allCategories] = await Promise.all([
     filterIndexableRegions(
       repo,
       cat.id,
@@ -160,6 +162,7 @@ export async function resolveRegionTemplateView({
       cat.id,
       allRegions.filter((r) => r.city !== null),
     ),
+    repo.getCategories(),
   ]);
   const citiesByState = new Map<string, typeof cities>();
   for (const city of cities) {
@@ -237,11 +240,17 @@ export async function resolveRegionTemplateView({
     listingsCount: listingPage.total,
   };
 
+  const topics: GeoTopicLink[] = allCategories
+    .filter((c) => c.id !== cat.id)
+    .slice(0, 8)
+    .map((c) => ({ slug: c.slug, title: c.title, url: `/g/${c.slug}/` }));
+
   return {
     blocks: blocks as unknown as Block[],
     containerSettings,
     geo,
     states: stateLinks,
+    topics,
     faq: faqs,
     listings,
   };

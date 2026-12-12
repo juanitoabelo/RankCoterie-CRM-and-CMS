@@ -34,6 +34,9 @@ export interface ListingReviewRef {
 }
 
 /** Loose structural shape of the listing row the templates render. */
+export interface ListingSectionRef { title: string; url: string | null; }
+export interface ListingSubTopicRef { title: string; slug: string; }
+
 export interface ListingRowLike {
   id: string;
   slug: string;
@@ -57,6 +60,7 @@ export interface ListingRowLike {
   googleMapsUrl: string | null;
   lat: number | null;
   lng: number | null;
+  isLandingPage?: boolean;
   featuredUntil: Date | string | null;
   claimedById: string | null;
   badges: unknown;
@@ -73,6 +77,8 @@ export interface ListingRowLike {
   categories: ListingCategoryRef[];
   regions: Array<{ regionId: string }>;
   reviews: ListingReviewRef[];
+  sectionLinks?: ListingSectionRef[];
+  subTopicLinks?: ListingSubTopicRef[];
 }
 
 export interface RegionRow {
@@ -80,6 +86,7 @@ export interface RegionRow {
   state: string | null;
   stateFull: string | null;
   city: string | null;
+  slug?: string | null;
 }
 
 export interface ListingViewContext {
@@ -96,7 +103,9 @@ export interface ListingViewContext {
   amenities: string[];
   certifications: string[];
   insurance: string[];
-  regionChips: Array<{ id: string; label: string }>;
+  regionChips: Array<{ id: string; label: string; href?: string }>;
+  sectionLinks: ListingSectionRef[];
+  subTopicLinks: ListingSubTopicRef[];
   regionName: string | null;
   categoryName: string | null;
   renderedSummary: string;
@@ -119,8 +128,9 @@ export function buildListingViewContext(
   const regionLabels = new Map(
     regionRows.map((r) => [r.id, r.city ? `${r.city}, ${r.stateFull}` : r.stateFull ?? r.id]),
   );
+  const regionHref = new Map(regionRows.map((r) => [r.id, r.slug ? `/r/${r.slug}` : undefined]));
   const regionChips = listing.regions
-    .map((r) => ({ id: r.regionId, label: regionLabels.get(r.regionId) ?? r.regionId }))
+    .map((r) => ({ id: r.regionId, label: regionLabels.get(r.regionId) ?? r.regionId, href: regionHref.get(r.regionId) }))
     .filter((r) => Boolean(r.label));
 
   // Prefer a service region in the listing's own state so {{tokens}} render
@@ -185,6 +195,8 @@ export function buildListingViewContext(
     certifications: parseJson<string[]>(listing.certifications, []),
     insurance: parseJson<string[]>(listing.insuranceAccepted, []),
     regionChips,
+    sectionLinks: listing.sectionLinks ?? [],
+    subTopicLinks: listing.subTopicLinks ?? [],
     regionName,
     categoryName,
     renderedSummary,
@@ -204,12 +216,13 @@ export function buildListingJsonLd(ctx: ListingViewContext) {
     ? { "@type": "GeoCoordinates", latitude: listing.lat, longitude: listing.lng }
     : undefined;
   const socialUrls = Object.values(ctx.social).filter(Boolean);
+  const pagePath = listing.isLandingPage ? `/LandingPage/${listing.slug}/` : `/listing/${listing.slug}/`;
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
-    name: listing.title,
-    url: `${ctx.siteUrl}/listing/${listing.slug}`,
-    description: ctx.renderedSummary || listing.summary || listing.description,
+    name: listing.companyName || listing.title,
+    url: `${ctx.siteUrl}${pagePath}`,
+    description: ctx.renderedSummary || listing.summary || ctx.renderedDescription || listing.description,
     telephone: listing.phone,
     email: listing.email,
     address: {

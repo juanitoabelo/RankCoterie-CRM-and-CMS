@@ -18,8 +18,6 @@ export type ActionResult = { ok: true; id?: string } | { ok: false; error: strin
 /** Seed the 5 built-in presets once (first visit to Listing Layouts). */
 export async function ensureListingTemplatePresets(): Promise<void> {
   await requireSection("listings");
-  const existing = await prisma.listingTemplate.count({ where: { isPreset: true } });
-  if (existing > 0) return;
   for (const preset of PRESET_TEMPLATES) {
     await prisma.listingTemplate.upsert({
       where: { slug: preset.slug },

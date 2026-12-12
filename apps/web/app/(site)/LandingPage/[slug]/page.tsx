@@ -48,7 +48,7 @@ async function getListing(slug: string) {
       feedImage: true,
       videoUrl: true,
       spiderIgnore: true,
-      listingTemplateId: true,
+      companyListingTemplateId: true,
       updatedAt: true,
       categories: { select: { category: { select: { title: true, slug: true } } } },
       regions: { select: { regionId: true } },
@@ -195,14 +195,19 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
   const siteUrl = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
-  // Explicit template assignment only — null keeps the system layout so
-  // existing pages never change appearance by side effect.
-  const templateRow = listing.listingTemplateId
-    ? await prisma.listingTemplate.findUnique({ where: { id: listing.listingTemplateId } })
+  // Company landing pages use CompanyListingTemplate (admin "Company Listing
+  // Custom Landing Page Layout"). Fall back to the site default so every
+  // company page gets a presentable layout even without an explicit assignment.
+  const assignedTemplate = listing.companyListingTemplateId
+    ? await prisma.companyListingTemplate.findUnique({ where: { id: listing.companyListingTemplateId } })
     : null;
-  const parsedTemplate = templateRow ? parseListingTemplateData(templateRow.blocks) : null;
+  const effectiveTemplate =
+    assignedTemplate
+    ?? await prisma.companyListingTemplate.findFirst({ where: { isDefault: true }, orderBy: { updatedAt: "desc" } })
+    ?? await prisma.companyListingTemplate.findFirst({ orderBy: [{ isPreset: "desc" }, { updatedAt: "desc" }] });
+  const parsedTemplate = effectiveTemplate ? parseListingTemplateData(effectiveTemplate.blocks) : null;
   const templateListing =
-    templateRow && parsedTemplate
+    effectiveTemplate && parsedTemplate
       ? await prisma.listing.findUnique({
           where: { id: listing.id },
           include: {
@@ -210,14 +215,15 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             regions: true,
             subscription: true,
             reviews: { where: { status: "APPROVED" }, take: 10, orderBy: { createdAt: "desc" } },
-            listingTemplate: true,
+            sectionLinks: { include: { section: true }, orderBy: { order: "asc" } },
+            subTopicLinks: { include: { template: true }, orderBy: { order: "asc" } },
           },
         })
       : null;
   const regionRows: RegionRow[] = templateListing
     ? ((await prisma.region.findMany({
         where: { id: { in: templateListing.regions.map((r) => r.regionId) } },
-        select: { id: true, state: true, stateFull: true, city: true },
+        select: { id: true, state: true, stateFull: true, city: true, slug: true },
       })) as RegionRow[])
     : [];
 
@@ -228,8 +234,8 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {templateRow && parsedTemplate && templateListing ? (
-        /* Admin-chosen template — same pipeline as directory listings. */
+      {effectiveTemplate && parsedTemplate && templateListing ? (
+        /* Company landing template (assigned or site default) — same block pipeline as listings. */
         <>
           {parsedTemplate.model === "tree" ? (
             <ListingTemplateTreeRenderer
@@ -258,6 +264,9 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 googleMapsUrl: templateListing.googleMapsUrl,
                 lat: templateListing.lat,
                 lng: templateListing.lng,
+                isLandingPage: true,
+                sectionLinks: templateListing.sectionLinks?.map((s) => ({ title: s.section.title, url: s.section.url })),
+                subTopicLinks: templateListing.subTopicLinks?.map((s) => ({ title: s.template.title, slug: s.template.slug })),
                 featuredUntil: templateListing.featuredUntil,
                 claimedById: templateListing.claimedById,
                 badges: templateListing.badges,

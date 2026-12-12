@@ -298,7 +298,7 @@ async function SiteHeader() {
           </Link>
           <div className="flex items-center gap-4">
             <nav className="flex items-center gap-6 text-sm text-zinc-600">
-              {(headerMenu?.items.length ? headerMenu.items : [
+              {(headerMenu?.items?.length ? headerMenu.items : [
                 { id: "home", label: "Home", href: "/", target: null },
                 { id: "search", label: "Search", href: "/search", target: null },
                 { id: "directory", label: "Directory", href: "/", target: null },
@@ -341,7 +341,7 @@ async function SiteFooter() {
         />
       ) : (
         <>
-          {footerMenu?.items.length ? (
+          {footerMenu?.items?.length ? (
             <div className="mx-auto max-w-5xl px-4 py-6">
               <nav className="flex flex-wrap items-center justify-center gap-4 text-sm text-zinc-600">
                 {footerMenu.items.map((item) => (

@@ -239,6 +239,7 @@ export default async function RegionPage({ params, searchParams }: Props) {
           containerSettings={templateView.containerSettings}
           geo={templateView.geo}
           states={templateView.states}
+          topics={templateView.topics}
           faq={templateView.faq}
           listings={templateView.listings}
           cities={cities.map((c) => ({

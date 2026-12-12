@@ -67,6 +67,8 @@ export type SidebarWidgetType =
   | "hours"
   | "areas"
   | "categories"
+  | "sections"
+  | "topics"
   | "social"
   | "quickFacts"
   | "map"
@@ -120,6 +122,8 @@ export const SIDEBAR_WIDGET_META: Array<{ type: SidebarWidgetType; label: string
   { type: "hours", label: "Hours", description: "Compact hours list" },
   { type: "areas", label: "Areas Served", description: "Region chips" },
   { type: "categories", label: "Categories", description: "Category chips" },
+  { type: "sections", label: "Sections", description: "Linked sections" },
+  { type: "topics", label: "Topics / Subtopics", description: "Linked topic pages" },
   { type: "social", label: "Social Links", description: "Social profile icons" },
   { type: "map", label: "Map", description: "Location map" },
   { type: "claim", label: "Claim Card", description: "Own-this-business CTA" },

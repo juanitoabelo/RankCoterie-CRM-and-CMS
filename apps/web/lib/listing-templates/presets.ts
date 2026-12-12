@@ -139,6 +139,18 @@ const categories = (prefix: string): ListingCategoriesBlock => ({
   props: { title: "Categories" },
 });
 
+const sections = (prefix: string): ListingTemplateBlock => ({
+  id: `${prefix}-sections`,
+  type: "listingSections" as never,
+  props: { title: "Sections", hideIfEmpty: true },
+}) as unknown as ListingTemplateBlock;
+
+const topics = (prefix: string): ListingTemplateBlock => ({
+  id: `${prefix}-topics`,
+  type: "listingTopics" as never,
+  props: { title: "Related Topics", hideIfEmpty: true },
+}) as unknown as ListingTemplateBlock;
+
 const social = (prefix: string): ListingSocialBlock => ({
   id: `${prefix}-social`,
   type: "listingSocial",
@@ -335,6 +347,41 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
           areas("modern"),
           social("modern"),
           claim("modern"),
+        ],
+      ),
+    ],
+  },
+  {
+    name: "Company Landing",
+    slug: "company-landing",
+    description: "SEO-friendly company landing page: hero, services/about, gallery/video/map, reviews, and sidebar with contact, areas, topics, sections, and claim CTA.",
+    layout: "sidebar",
+    heroVariant: "corporate",
+    containerSettings: DEFAULT_CONTAINER_SETTINGS,
+    blocks: [
+      hero("company", "corporate"),
+      layoutSection(
+        "company",
+        [
+          about("About {{company_name}}", "corporate"),
+          description("Services & Details", "corporate"),
+          details("Company Details", "corporate"),
+          gallery(8, "corporate"),
+          video("corporate"),
+          map("corporate"),
+          reviews("Customer Reviews", 5, "corporate"),
+          reviewForm("Leave a Review", "corporate"),
+        ],
+        [
+          contactForm("Request a Quote", "corporate"),
+          quickFacts("corporate"),
+          hours("corporate"),
+          areas("corporate"),
+          categories("corporate"),
+          topics("corporate"),
+          sections("corporate"),
+          social("corporate"),
+          claim("corporate"),
         ],
       ),
     ],

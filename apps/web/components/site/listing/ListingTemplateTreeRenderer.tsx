@@ -33,6 +33,8 @@ import { elementStylesNode, type ElementStyles } from "@/lib/page-builder/elemen
 import {
   AreasCard,
   CategoriesCard,
+  SectionsCard,
+  TopicsCard,
   ClaimCard,
   ContactCard,
   DetailsGrid,
@@ -665,6 +667,36 @@ function ListingCategoriesRenderer({ block }: { block: Block }) {
   );
 }
 
+function ListingSectionsRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { title?: string; hideIfEmpty?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  if (p.hideIfEmpty && ctx.sectionLinks.length === 0) return null;
+  return (
+    <>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <SectionsCard ctx={ctx} title={ctx.bind(p.title) || "Sections"} className={blockStyle.className} />
+    </>
+  );
+}
+
+function ListingTopicsRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { title?: string; hideIfEmpty?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  if (p.hideIfEmpty && ctx.subTopicLinks.length === 0) return null;
+  return (
+    <>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <TopicsCard ctx={ctx} title={ctx.bind(p.title) || "Topics"} className={blockStyle.className} />
+    </>
+  );
+}
+
 function ListingSocialRenderer({ block }: { block: Block }) {
   const ctx = useListingCtx();
   if (!ctx) return null;
@@ -801,6 +833,8 @@ const LISTING_BLOCK_RENDERERS: Record<string, React.ComponentType<{ block: Block
   listingHours: ListingHoursRenderer,
   listingAreas: ListingAreasRenderer,
   listingCategories: ListingCategoriesRenderer,
+  listingSections: ListingSectionsRenderer,
+  listingTopics: ListingTopicsRenderer,
   listingSocial: ListingSocialRenderer,
   listingClaim: ListingClaimRenderer,
   heading: HeadingLeaf,

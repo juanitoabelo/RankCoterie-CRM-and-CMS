@@ -90,10 +90,17 @@ export interface GeoCityLink {
   url: string;
 }
 
+export interface GeoTopicLink {
+  slug: string;
+  title: string;
+  url: string;
+}
+
 export interface GeoTemplateContextValue {
   geo?: GeoBindingData | null;
   pageKind?: GeoPageKind | null;
   states?: GeoStateLink[];
+  topics?: GeoTopicLink[];
   faq?: GeoFaqItem[];
   listings?: GeoTemplateListing[];
   /** Child-region links for a state page (feeds geoRegionChips). */
@@ -1001,7 +1008,7 @@ function GeoFilterBarRenderer({ block }: { block: Block }) {
 }
 
 function GeoSidebarWidgetView({ widget }: { widget: GeoSidebarWidget }) {
-  const { states = [], listings = [], faq = [] } = useContext(GeoDataContext);
+  const { states = [], listings = [], faq = [], topics = [] } = useContext(GeoDataContext);
 
   let body: React.ReactNode = null;
   if (widget.type === "states") {
@@ -1052,6 +1059,21 @@ function GeoSidebarWidgetView({ widget }: { widget: GeoSidebarWidget }) {
       </ul>
     ) : (
       <p className="text-xs text-zinc-400">No FAQs yet.</p>
+    );
+  } else if (widget.type === "topics") {
+    const items = topics.slice(0, widget.limit ?? 8);
+    body = items.length ? (
+      <ul className="space-y-1.5">
+        {items.map((t) => (
+          <li key={t.slug}>
+            <Link href={t.url} className="text-sm text-zinc-700 hover:text-amber-700 hover:underline">
+              {t.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-xs text-zinc-400">No related topics yet.</p>
     );
   } else {
     body = (
@@ -1315,6 +1337,7 @@ export default function GeoCategoryTemplateRenderer({
   containerSettings,
   geo,
   states,
+  topics,
   faq,
   listings,
   cities,
@@ -1325,6 +1348,7 @@ export default function GeoCategoryTemplateRenderer({
   containerSettings?: ContainerSettings;
   geo?: GeoBindingData | null;
   states?: GeoStateLink[];
+  topics?: GeoTopicLink[];
   faq?: GeoFaqItem[];
   listings?: GeoTemplateListing[];
   cities?: GeoCityLink[];
@@ -1393,6 +1417,7 @@ export default function GeoCategoryTemplateRenderer({
         geo,
         pageKind: geo?.pageKind ?? (geo?.region ? (geo.region.city ? "city" : "state") : "parent"),
         states,
+        topics,
         faq,
         listings,
         cities,

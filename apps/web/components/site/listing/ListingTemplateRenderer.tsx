@@ -8,6 +8,8 @@ import {
   AreasCard,
   BadgeRow,
   CategoriesCard,
+  SectionsCard,
+  TopicsCard,
   ClaimCard,
   ContactCard,
   ContactLine,
@@ -312,6 +314,10 @@ function WidgetView({ widget, ctx }: { widget: SidebarWidget; ctx: ListingViewCo
       return <AreasCard ctx={ctx} title={title || "Areas Served"} />;
     case "categories":
       return <CategoriesCard ctx={ctx} title={title || "Categories"} />;
+    case "sections":
+      return <SectionsCard ctx={ctx} title={title || "Sections"} />;
+    case "topics":
+      return <TopicsCard ctx={ctx} title={title || "Topics"} />;
     case "social":
       return <SocialCard ctx={ctx} title={title || "Connect"} />;
     case "map":

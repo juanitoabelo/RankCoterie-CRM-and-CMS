@@ -175,6 +175,26 @@ export interface ListingCategoriesBlock extends BlockBase {
   };
 }
 
+export interface ListingSectionsBlock extends BlockBase {
+  type: "listingSections";
+  props: {
+    title: string;
+    hideIfEmpty: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
+export interface ListingTopicsBlock extends BlockBase {
+  type: "listingTopics";
+  props: {
+    title: string;
+    hideIfEmpty: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
 export interface ListingSocialBlock extends BlockBase {
   type: "listingSocial";
   props: {
@@ -266,6 +286,8 @@ export const LISTING_BLOCK_META: Array<{ type: string; label: string; descriptio
   { type: "listingHours", label: "Hours", description: "Compact hours list", icon: "🕒" },
   { type: "listingAreas", label: "Areas Served", description: "Region chips", icon: "📍" },
   { type: "listingCategories", label: "Categories", description: "Category chips", icon: "🏷" },
+  { type: "listingSections", label: "Section List", description: "Linked sections (legacy widget)", icon: "📑" },
+  { type: "listingTopics", label: "Topics / Subtopics", description: "Linked subtopics (legacy widget)", icon: "🧩" },
   { type: "listingSocial", label: "Social Links", description: "Social profile icons", icon: "🔗" },
   { type: "listingClaim", label: "Claim Card", description: "Own-this-business CTA", icon: "🚩" },
 ];
@@ -337,6 +359,10 @@ export function createListingTemplateBlock(type: string): ListingTemplateBlock {
       return { id: crypto.randomUUID(), type: "listingAreas", props: { title: "Areas Served" } } as ListingAreasBlock;
     case "listingCategories":
       return { id: crypto.randomUUID(), type: "listingCategories", props: { title: "Categories" } } as ListingCategoriesBlock;
+    case "listingSections":
+      return { id: crypto.randomUUID(), type: "listingSections", props: { title: "Sections", hideIfEmpty: true } } as ListingSectionsBlock;
+    case "listingTopics":
+      return { id: crypto.randomUUID(), type: "listingTopics", props: { title: "Topics", hideIfEmpty: true } } as ListingTopicsBlock;
     case "listingSocial":
       return { id: crypto.randomUUID(), type: "listingSocial", props: { title: "Connect" } } as ListingSocialBlock;
     case "listingClaim":

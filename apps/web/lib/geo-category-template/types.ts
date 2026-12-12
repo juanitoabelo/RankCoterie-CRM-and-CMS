@@ -226,6 +226,7 @@ export type GeoSidebarWidget =
   | { type: "states"; heading?: string; limit?: number }
   | { type: "listings"; heading?: string; limit?: number }
   | { type: "faq"; heading?: string; limit?: number }
+  | { type: "topics"; heading?: string; limit?: number }
   | { type: "custom"; heading?: string; content?: string };
 
 export interface GeoSidebarBlock extends BlockBase {

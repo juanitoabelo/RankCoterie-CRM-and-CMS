@@ -209,6 +209,11 @@ export default async function CategoryPage({ params }: Props) {
         })),
       }));
 
+      const relatedTopics = (await repo.getCategories())
+        .filter((c) => c.id !== cat.id)
+        .slice(0, 8)
+        .map((c) => ({ slug: c.slug, title: c.title, url: `/g/${c.slug}/` }));
+
       const autoJsonLd = await geoAutoJsonLdHtml({
         page: {
           url: geoCategoryUrl(cat.slug),
@@ -229,6 +234,7 @@ export default async function CategoryPage({ params }: Props) {
             containerSettings={containerSettings}
             geo={geo}
             states={stateLinks}
+            topics={relatedTopics}
             faq={faq}
             listings={listings}
           />

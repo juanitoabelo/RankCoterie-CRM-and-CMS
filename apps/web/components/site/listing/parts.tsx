@@ -444,7 +444,11 @@ export function AreasCard({ ctx, title = "Areas Served", className = "", style }
       <h3 className="mb-4 text-lg font-semibold text-zinc-900" data-lp-el="heading">{title}</h3>
       <div className="flex flex-wrap gap-2">
         {ctx.regionChips.map((r) => (
-          <span key={r.id} className="rounded bg-zinc-100 px-3 py-1 text-sm text-zinc-700" data-lp-el="chip">{r.label}</span>
+          r.href ? (
+            <Link key={r.id} href={r.href} className="rounded bg-zinc-100 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-200" data-lp-el="chip">{r.label}</Link>
+          ) : (
+            <span key={r.id} className="rounded bg-zinc-100 px-3 py-1 text-sm text-zinc-700" data-lp-el="chip">{r.label}</span>
+          )
         ))}
       </div>
     </div>
@@ -462,6 +466,38 @@ export function CategoriesCard({ ctx, title = "Categories", className = "", styl
           <Link key={c.category.id} href={`/g/${c.category.slug}`} className="rounded bg-zinc-100 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-200" data-lp-el="chip">
             {c.category.title}
           </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Sections list card (legacy "Section List" widget). */
+export function SectionsCard({ ctx, title = "Sections", className = "", style }: { ctx: ListingViewContext; title?: string; className?: string; style?: React.CSSProperties }) {
+  if (ctx.sectionLinks.length === 0) return null;
+  return (
+    <div className={`rounded-xl border border-zinc-200 bg-white p-6 ${className}`} style={style}>
+      <h3 className="mb-4 text-lg font-semibold text-zinc-900" data-lp-el="heading">{title}</h3>
+      <ul className="space-y-2">
+        {ctx.sectionLinks.map((s, i) => (
+          <li key={`${s.title}-${i}`}>
+            {s.url ? <a href={s.url} className="text-sm text-zinc-700 hover:text-zinc-900 hover:underline">{s.title}</a> : <span className="text-sm text-zinc-700">{s.title}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Topics/Subtopics card (legacy "SubTopic List" / topic widget). */
+export function TopicsCard({ ctx, title = "Topics", className = "", style }: { ctx: ListingViewContext; title?: string; className?: string; style?: React.CSSProperties }) {
+  if (ctx.subTopicLinks.length === 0) return null;
+  return (
+    <div className={`rounded-xl border border-zinc-200 bg-white p-6 ${className}`} style={style}>
+      <h3 className="mb-4 text-lg font-semibold text-zinc-900" data-lp-el="heading">{title}</h3>
+      <div className="flex flex-wrap gap-2">
+        {ctx.subTopicLinks.map((t) => (
+          <Link key={t.slug} href={`/t/${t.slug}/`} className="rounded border border-zinc-200 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-50" data-lp-el="chip">{t.title}</Link>
         ))}
       </div>
     </div>
