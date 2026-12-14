@@ -89,7 +89,7 @@ export interface ListingFormInput {
   canonicalUrl?: string;
   robotsIndex?: boolean;
   robotsFollow?: boolean;
-  listingTemplateId?: string;
+  companyListingTemplateId?: string;
 }
 
 function parseForm(formData: FormData): ListingFormInput {
@@ -142,7 +142,7 @@ function parseForm(formData: FormData): ListingFormInput {
     canonicalUrl: asString("canonicalUrl"),
     robotsIndex: asBool("robotsIndex"),
     robotsFollow: asBool("robotsFollow"),
-    listingTemplateId: asString("listingTemplateId"),
+    companyListingTemplateId: asString("companyListingTemplateId"),
   };
 }
 
@@ -207,7 +207,7 @@ export async function createListing(formData: FormData): Promise<ActionResult> {
         canonicalUrl: input.canonicalUrl,
         robotsIndex: input.robotsIndex ?? true,
         robotsFollow: input.robotsFollow ?? true,
-        listingTemplateId: input.listingTemplateId || null,
+        companyListingTemplateId: input.companyListingTemplateId || null,
         categories: { create: input.categoryIds.map((categoryId) => ({ categoryId })) },
         regions: { create: input.regionIds.map((regionId) => ({ regionId })) },
       },
@@ -287,7 +287,7 @@ export async function updateListing(id: string, formData: FormData): Promise<Act
         canonicalUrl: input.canonicalUrl,
         robotsIndex: input.robotsIndex ?? true,
         robotsFollow: input.robotsFollow ?? true,
-        listingTemplateId: input.listingTemplateId || null,
+        companyListingTemplateId: input.companyListingTemplateId || null,
         categories: { create: input.categoryIds.map((categoryId) => ({ categoryId })) },
         regions: { create: input.regionIds.map((regionId) => ({ regionId })) },
       },
