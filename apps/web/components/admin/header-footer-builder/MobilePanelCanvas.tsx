@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import type { Block } from "@/lib/page-builder/types";
+import type { Block, HeaderFooterBlock } from "@/lib/header-footer/types";
 import LayoutEditor from "./LayoutEditor";
 import { blockIcon } from "@/components/admin/visual-editor/labels";
 
 interface MobilePanelCanvasProps {
-  blocks: Block[];
+  blocks: HeaderFooterBlock[];
   /** Updater-style callback into the advanced menu block's mobileLayout. */
   onMobileLayoutChange: (blockId: string, updater: (blocks: Block[]) => Block[]) => void;
   /** Flat menu items (top-level), used for the "menu links" hint. */
@@ -26,6 +26,7 @@ export default function MobilePanelCanvas({
   onMobileLayoutChange,
 }: MobilePanelCanvasProps) {
   const menus = useMemo(() => blocks.filter((b) => b.type === "advancedMenu"), [blocks]);
+  const p = menus[0]?.props as Record<string, unknown> ?? {};
   if (menus.length === 0) return null;
 
   return (

@@ -37,6 +37,22 @@ export interface ListingReviewRef {
 export interface ListingSectionRef { title: string; url: string | null; }
 export interface ListingSubTopicRef { title: string; slug: string; }
 
+/** Compact row for the "Related Companies" block. */
+export interface RelatedListingRef {
+  id: string;
+  slug: string;
+  title: string;
+  companyName: string | null;
+  summary: string | null;
+  avatarImage: string | null;
+  feedImage: string | null;
+  city: string | null;
+  state: string | null;
+  averageRating: number;
+  reviewCount: number;
+  categoryName?: string | null;
+}
+
 export interface ListingRowLike {
   id: string;
   slug: string;
@@ -44,6 +60,7 @@ export interface ListingRowLike {
   companyName: string | null;
   summary: string | null;
   description: string | null;
+  staff?: string | null;
   phone: string | null;
   email: string | null;
   website: string | null;
@@ -71,6 +88,10 @@ export interface ListingRowLike {
   insuranceAccepted: unknown;
   hoursOfOperation: unknown;
   pricing?: unknown;
+  languages?: unknown;
+  acceptsPayment?: unknown;
+  credentials?: string | null;
+  clientFocus?: string | null;
   reviewCount: number;
   averageRating: number;
   createdAt: Date | string;
@@ -106,10 +127,15 @@ export interface ListingViewContext {
   regionChips: Array<{ id: string; label: string; href?: string }>;
   sectionLinks: ListingSectionRef[];
   subTopicLinks: ListingSubTopicRef[];
+  pricingEntries: Array<{ label: string; price: number }>;
+  languages: string[];
+  paymentMethods: string[];
+  relatedListings: RelatedListingRef[];
   regionName: string | null;
   categoryName: string | null;
   renderedSummary: string;
   renderedDescription: string;
+  renderedStaff: string;
   tierBadge: { label: string; class: string };
   statusBadge: { label: string; class: string };
   isFeatured: boolean;
@@ -118,10 +144,33 @@ export interface ListingViewContext {
   bind: (text: string | null | undefined) => string;
 }
 
+/** Normalize a JSON string array that may be stored as text or an object. */
+function toStringList(value: unknown): string[] {
+  const parsed = typeof value === "string" ? parseJson<unknown>(value, []) : value;
+  if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === "string" && v.trim() !== "");
+  if (parsed && typeof parsed === "object") {
+    return Object.entries(parsed as Record<string, unknown>)
+      .filter(([, v]) => v === true || v === "true")
+      .map(([k]) => k);
+  }
+  return [];
+}
+
+/** Service price list from the listing `pricing` JSON (name → amount). */
+function toPricingEntries(value: unknown): Array<{ label: string; price: number }> {
+  const parsed = typeof value === "string" ? parseJson<unknown>(value, {}) : value;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [];
+  return Object.entries(parsed as Record<string, unknown>)
+    .filter(([label]) => label.trim() !== "")
+    .map(([label, raw]) => ({ label, price: Number(raw) || 0 }))
+    .sort((a, b) => a.price - b.price);
+}
+
 export function buildListingViewContext(
   listing: ListingRowLike,
   regionRows: RegionRow[],
   siteUrl?: string,
+  relatedListings: RelatedListingRef[] = [],
 ): ListingViewContext {
   const url = siteUrl ?? (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
@@ -197,10 +246,15 @@ export function buildListingViewContext(
     regionChips,
     sectionLinks: listing.sectionLinks ?? [],
     subTopicLinks: listing.subTopicLinks ?? [],
+    pricingEntries: toPricingEntries(listing.pricing),
+    languages: toStringList(listing.languages),
+    paymentMethods: toStringList(listing.acceptsPayment),
+    relatedListings,
     regionName,
     categoryName,
     renderedSummary,
     renderedDescription: bind(listing.description ?? "") || renderLocalizedContent(listing.description, { regionName }),
+    renderedStaff: bind(listing.staff ?? "") || renderLocalizedContent(listing.staff ?? "", { regionName }),
     tierBadge: getTierBadge(listing.tier),
     statusBadge: getStatusBadge(listing.status),
     isFeatured: Boolean(listing.featuredUntil && new Date(listing.featuredUntil) > new Date()),

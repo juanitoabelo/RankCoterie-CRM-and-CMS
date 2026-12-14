@@ -24,6 +24,7 @@ import {
   type ListingRowLike,
   type ListingViewContext,
   type RegionRow,
+  type RelatedListingRef,
 } from "./listing-view-model";
 import { ListingHero } from "./ListingTemplateRenderer";
 import { ContentSliderBlockBody } from "@/components/admin/page-builder/ContentSliderFrontend";
@@ -725,6 +726,210 @@ function ListingClaimRenderer({ block }: { block: Block }) {
   );
 }
 
+function ListingStaffRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx || !ctx.renderedStaff) return null;
+  const p = block.props as { heading?: string; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  return (
+    <div className={blockStyle.className}>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <section className={card()}>
+        {p.heading !== "" && (
+          <h2 className="text-lg font-semibold text-zinc-900" data-lp-el="heading">{ctx.bind(p.heading) || "Our Team"}</h2>
+        )}
+        <div
+          className="prose prose-zinc mt-4 max-w-none"
+          data-lp-el="content"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(ctx.renderedStaff) }}
+        />
+      </section>
+    </div>
+  );
+}
+
+function formatPrice(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+  }).format(value);
+}
+
+function ListingPricingRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { heading?: string; note?: string; hideIfEmpty?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  if (ctx.pricingEntries.length === 0 && p.hideIfEmpty !== false) return null;
+  return (
+    <section className={`${card()} ${blockStyle.className}`}>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <h2 className="text-lg font-semibold text-zinc-900" data-lp-el="heading">{ctx.bind(p.heading) || "Pricing"}</h2>
+      {ctx.pricingEntries.length > 0 ? (
+        <dl className="mt-4 divide-y divide-zinc-100" data-lp-el="list">
+          {ctx.pricingEntries.map((entry, i) => (
+            <div key={`${entry.label}-${i}`} className="flex items-baseline justify-between gap-4 py-2.5" data-lp-el="item">
+              <dt className="text-sm text-zinc-600">{entry.label}</dt>
+              <dd className="text-sm font-semibold text-zinc-900">{formatPrice(entry.price)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {p.note ? <p className="mt-4 text-xs text-zinc-500" data-lp-el="note">{ctx.bind(p.note)}</p> : null}
+    </section>
+  );
+}
+
+function ListingLanguagesRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { heading?: string; hideIfEmpty?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  const isEmpty = ctx.languages.length === 0 && ctx.paymentMethods.length === 0;
+  if (isEmpty && p.hideIfEmpty !== false) return null;
+  return (
+    <section className={`${card()} ${blockStyle.className}`}>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <h2 className="text-lg font-semibold text-zinc-900" data-lp-el="heading">{ctx.bind(p.heading) || "Languages & Payments"}</h2>
+      {ctx.languages.length > 0 && (
+        <div className="mt-4" data-lp-el="group">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Languages</h3>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ctx.languages.map((language) => (
+              <span key={language} className="rounded bg-zinc-100 px-3 py-1 text-sm text-zinc-700" data-lp-el="chip">{language}</span>
+            ))}
+          </div>
+        </div>
+      )}
+      {ctx.paymentMethods.length > 0 && (
+        <div className="mt-4" data-lp-el="group">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Payment Methods</h3>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ctx.paymentMethods.map((method) => (
+              <span key={method} className="rounded border border-zinc-200 px-3 py-1 text-sm text-zinc-700" data-lp-el="chip">{method}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ListingFaqRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { heading?: string; items?: Array<{ question?: string; answer?: string }>; hideIfEmpty?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  const items = (p.items ?? []).filter((item) => (item.question ?? "").trim() !== "");
+  if (items.length === 0 && p.hideIfEmpty !== false) return null;
+  return (
+    <section className={`${card()} ${blockStyle.className}`}>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <h2 className="text-lg font-semibold text-zinc-900" data-lp-el="heading">{ctx.bind(p.heading) || "Frequently Asked Questions"}</h2>
+      <div className="mt-4 divide-y divide-zinc-100">
+        {items.map((item, i) => (
+          <details key={i} className="group py-3" data-lp-el="item">
+            <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-medium text-zinc-900 marker:content-none">
+              <span>{ctx.bind(item.question)}</span>
+              <span className="text-zinc-400 transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="mt-2 text-sm leading-6 text-zinc-600">{ctx.bind(item.answer)}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ListingStickyCtaRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { showCall?: boolean; showEmail?: boolean; showDirections?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const { listing } = ctx;
+  const directions = listing.googleMapsUrl
+    || ([listing.address, listing.city, listing.state, listing.zip].filter(Boolean).length > 0
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([listing.address, listing.city, listing.state, listing.zip].filter(Boolean).join(", "))}`
+      : null);
+  const actions = [
+    p.showCall !== false && listing.phone ? { label: "Call", href: `tel:${listing.phone}` } : null,
+    p.showEmail !== false && listing.email ? { label: "Message", href: `mailto:${listing.email}` } : null,
+    p.showDirections !== false && directions ? { label: "Directions", href: directions } : null,
+  ].filter((a): a is { label: string; href: string } => a !== null);
+  if (actions.length === 0) return null;
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 p-3 backdrop-blur lg:hidden" data-lp-el="bar">
+      <div className="mx-auto flex max-w-6xl gap-2">
+        {actions.map((action, i) => (
+          <a
+            key={action.label}
+            href={action.href}
+            target={action.href.startsWith("http") ? "_blank" : undefined}
+            rel={action.href.startsWith("http") ? "noopener noreferrer" : undefined}
+            className={`flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-semibold ${i === 0 ? "bg-zinc-900 text-white" : "border border-zinc-300 text-zinc-800"}`}
+            data-lp-el="button"
+          >
+            {action.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ListingRelatedRenderer({ block }: { block: Block }) {
+  const ctx = useListingCtx();
+  if (!ctx) return null;
+  const p = block.props as { heading?: string; limit?: number; hideIfEmpty?: boolean; style?: import("@/lib/page-builder/types").StyleBreakpoints } & Record<string, unknown>;
+  const blockStyle = applyBlockStyle(block.id, p.style, p);
+  if (ctx.relatedListings.length === 0 && p.hideIfEmpty !== false) return null;
+  const items = ctx.relatedListings.slice(0, p.limit ?? 3);
+  if (items.length === 0) return null;
+  return (
+    <section className={`${card()} ${blockStyle.className}`}>
+      {blockStyle.node}
+      {elementStylesNode(block.id, p.elementStyles as ElementStyles | undefined)}
+      <h2 className="text-lg font-semibold text-zinc-900" data-lp-el="heading">{ctx.bind(p.heading) || "Related Companies"}</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => {
+          const href = item.slug ? `/listing/${item.slug}/` : null;
+          const name = item.companyName || item.title;
+          const place = [item.city, item.state].filter(Boolean).join(", ");
+          const image = item.feedImage || item.avatarImage;
+          const body = (
+            <>
+              {image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image.startsWith("http") || image.startsWith("/") ? image : `/api/assets/${image}/`}
+                  alt={name}
+                  className="h-32 w-full rounded-lg border border-zinc-200 object-cover"
+                  loading="lazy"
+                />
+              ) : null}
+              <h3 className="mt-3 text-sm font-semibold text-zinc-900">{name}</h3>
+              {item.categoryName ? <p className="text-xs text-zinc-500">{item.categoryName}</p> : null}
+              {place ? <p className="text-xs text-zinc-500">{place}</p> : null}
+              {item.reviewCount > 0 ? (
+                <p className="mt-1 text-xs text-amber-600">★ {item.averageRating.toFixed(1)} ({item.reviewCount})</p>
+              ) : null}
+            </>
+          );
+          return href ? (
+            <Link key={item.id} href={href} className="block rounded-lg p-2 hover:bg-zinc-50" data-lp-el="item">{body}</Link>
+          ) : (
+            <div key={item.id} className="block rounded-lg p-2" data-lp-el="item">{body}</div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /* ── Generic Leaf Renderers (token-bound) ─────────────────────────────────── */
 
 function HeadingLeaf({ block }: { block: Block }) {
@@ -837,6 +1042,12 @@ const LISTING_BLOCK_RENDERERS: Record<string, React.ComponentType<{ block: Block
   listingTopics: ListingTopicsRenderer,
   listingSocial: ListingSocialRenderer,
   listingClaim: ListingClaimRenderer,
+  listingStaff: ListingStaffRenderer,
+  listingPricing: ListingPricingRenderer,
+  listingLanguages: ListingLanguagesRenderer,
+  listingFaq: ListingFaqRenderer,
+  listingStickyCta: ListingStickyCtaRenderer,
+  listingRelated: ListingRelatedRenderer,
   heading: HeadingLeaf,
   text: TextLeaf,
   image: ImageLeaf,
@@ -921,16 +1132,18 @@ export default function ListingTemplateTreeRenderer({
   listing,
   regionRows,
   siteUrl,
+  relatedListings,
 }: {
   blocks: Block[];
   containerSettings?: ContainerSettings;
   listing: ListingRowLike;
   regionRows: RegionRow[];
   siteUrl?: string;
+  relatedListings?: RelatedListingRef[];
 }) {
   const ctx = useMemo(
-    () => buildListingViewContext(listing, regionRows, siteUrl),
-    [listing, regionRows, siteUrl],
+    () => buildListingViewContext(listing, regionRows, siteUrl, relatedListings ?? []),
+    [listing, regionRows, siteUrl, relatedListings],
   );
 
   const outerStyle: React.CSSProperties = { width: "100%" };

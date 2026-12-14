@@ -227,6 +227,48 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       })) as RegionRow[])
     : [];
 
+  // "Related Companies" block: other live listings in the same categories.
+  const relatedRows = templateListing
+    ? await prisma.listing.findMany({
+        where: {
+          tenantId: TENANT_ID,
+          status: "LIVE",
+          id: { not: templateListing.id },
+          categories: { some: { categoryId: { in: templateListing.categories.map((c) => c.categoryId) } } },
+        },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          companyName: true,
+          summary: true,
+          avatarImage: true,
+          feedImage: true,
+          city: true,
+          state: true,
+          averageRating: true,
+          reviewCount: true,
+          categories: { select: { category: { select: { title: true } } } },
+        },
+        orderBy: [{ averageRating: "desc" }, { reviewCount: "desc" }],
+        take: 3,
+      })
+    : [];
+  const relatedListings = relatedRows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    companyName: row.companyName,
+    summary: row.summary,
+    avatarImage: row.avatarImage,
+    feedImage: row.feedImage,
+    city: row.city,
+    state: row.state,
+    averageRating: row.averageRating,
+    reviewCount: row.reviewCount,
+    categoryName: row.categories[0]?.category?.title ?? null,
+  }));
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <script
@@ -248,6 +290,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 companyName: templateListing.companyName,
                 summary: templateListing.summary,
                 description: templateListing.description,
+                staff: templateListing.staff,
                 phone: templateListing.phone,
                 email: templateListing.email,
                 website: templateListing.website,
@@ -265,7 +308,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 lat: templateListing.lat,
                 lng: templateListing.lng,
                 isLandingPage: true,
-                sectionLinks: templateListing.sectionLinks?.map((s) => ({ title: s.section.title, url: s.section.url })),
+                sectionLinks: templateListing.sectionLinks?.map((s) => ({ title: s.section.title, url: null })),
                 subTopicLinks: templateListing.subTopicLinks?.map((s) => ({ title: s.template.title, slug: s.template.slug })),
                 featuredUntil: templateListing.featuredUntil,
                 claimedById: templateListing.claimedById,
@@ -276,6 +319,9 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 certifications: templateListing.certifications,
                 insuranceAccepted: templateListing.insuranceAccepted,
                 hoursOfOperation: templateListing.hoursOfOperation,
+                pricing: templateListing.pricing,
+                languages: templateListing.languages,
+                acceptsPayment: templateListing.acceptsPayment,
                 reviewCount: templateListing.reviewCount,
                 averageRating: templateListing.averageRating,
                 createdAt: templateListing.createdAt,
@@ -284,16 +330,17 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 reviews: templateListing.reviews,
               }}
               regionRows={regionRows}
+              relatedListings={relatedListings}
               siteUrl={siteUrl}
             />
           ) : (
             <ListingTemplateRenderer
               template={{
-                id: templateRow.id,
-                name: templateRow.name,
-                slug: templateRow.slug,
-                layout: templateRow.layout,
-                heroVariant: templateRow.heroVariant,
+                id: effectiveTemplate.id,
+                name: effectiveTemplate.name,
+                slug: effectiveTemplate.slug,
+                layout: effectiveTemplate.layout,
+                heroVariant: effectiveTemplate.heroVariant,
                 blocks: parsedTemplate.legacyBlocks as ListingBlock[],
                 sidebar: parsedTemplate.legacySidebar as SidebarWidget[],
               }}

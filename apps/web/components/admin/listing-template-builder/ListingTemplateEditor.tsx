@@ -389,6 +389,171 @@ function StyleOnlyEditor({ block, onChange }: EditorProps) {
 
 /* ── Editor Map ─────────────────────────────────────────────────────────── */
 
+/* ── Pricing ─────────────────────────────────────────────────────────────── */
+
+function ListingPricingEditor({ block, onChange }: EditorProps) {
+  const [activeTab, setActiveTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+
+  return (
+    <div className="space-y-3">
+      <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {activeTab === "content" && (
+        <ContentShell showTokens>
+          <label className={labelCls}>Heading
+            <input type="text" value={(p.heading as string) || ""} onChange={(e) => set({ heading: e.target.value })} className={inputCls} placeholder="Pricing" />
+          </label>
+          <label className={labelCls}>Note under the list
+            <input type="text" value={(p.note as string) || ""} onChange={(e) => set({ note: e.target.value })} className={inputCls} placeholder="Leave empty to hide the note" />
+          </label>
+          <ToggleRow label="Hide when the listing has no prices" value={p.hideIfEmpty !== false} onChange={(v) => set({ hideIfEmpty: v })} />
+          <p className="text-[11px] text-zinc-400">Prices come from the listing&apos;s Pricing rows (service name and amount).</p>
+        </ContentShell>
+      )}
+      {activeTab === "style" && <ListingStyleTab blockType={block.type} p={p} set={set} />}
+      {activeTab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
+/* ── Heading + hide toggle (languages / related) ────────────────────────── */
+
+function HeadingWithHideEditor({ block, onChange, placeholder }: EditorProps & { placeholder: string }) {
+  const [activeTab, setActiveTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+
+  return (
+    <div className="space-y-3">
+      <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {activeTab === "content" && (
+        <ContentShell showTokens>
+          <label className={labelCls}>Heading
+            <input type="text" value={(p.heading as string) || ""} onChange={(e) => set({ heading: e.target.value })} className={inputCls} placeholder={placeholder} />
+          </label>
+          <ToggleRow label="Hide when the listing has no data" value={p.hideIfEmpty !== false} onChange={(v) => set({ hideIfEmpty: v })} />
+        </ContentShell>
+      )}
+      {activeTab === "style" && <ListingStyleTab blockType={block.type} p={p} set={set} />}
+      {activeTab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
+/* ── FAQ ─────────────────────────────────────────────────────────────────── */
+
+function ListingFaqEditor({ block, onChange }: EditorProps) {
+  const [activeTab, setActiveTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+  const items = Array.isArray(p.items) ? (p.items as Array<{ question?: string; answer?: string }>) : [];
+
+  const updateItem = (index: number, patch: { question?: string; answer?: string }) => {
+    set({ items: items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+  };
+
+  return (
+    <div className="space-y-3">
+      <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {activeTab === "content" && (
+        <ContentShell showTokens>
+          <label className={labelCls}>Heading
+            <input type="text" value={(p.heading as string) || ""} onChange={(e) => set({ heading: e.target.value })} className={inputCls} />
+          </label>
+          <div className="space-y-2">
+            {items.map((item, i) => (
+              <div key={i} className="rounded-lg border border-zinc-200 p-2">
+                <input
+                  type="text"
+                  value={item.question || ""}
+                  onChange={(e) => updateItem(i, { question: e.target.value })}
+                  className={inputCls}
+                  placeholder="Question"
+                />
+                <textarea
+                  value={item.answer || ""}
+                  onChange={(e) => updateItem(i, { answer: e.target.value })}
+                  className={`${inputCls} mt-1`}
+                  rows={2}
+                  placeholder="Answer"
+                />
+                <button
+                  type="button"
+                  onClick={() => set({ items: items.filter((_, idx) => idx !== i) })}
+                  className="mt-1 text-[10px] text-red-500 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => set({ items: [...items, { question: "", answer: "" }] })}
+            className="w-full rounded border border-dashed border-zinc-300 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50"
+          >
+            + Add question
+          </button>
+        </ContentShell>
+      )}
+      {activeTab === "style" && <ListingStyleTab blockType={block.type} p={p} set={set} />}
+      {activeTab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
+/* ── Related companies ──────────────────────────────────────────────────── */
+
+function ListingRelatedEditor({ block, onChange }: EditorProps) {
+  const [activeTab, setActiveTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+
+  return (
+    <div className="space-y-3">
+      <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {activeTab === "content" && (
+        <ContentShell showTokens>
+          <label className={labelCls}>Heading
+            <input type="text" value={(p.heading as string) || ""} onChange={(e) => set({ heading: e.target.value })} className={inputCls} />
+          </label>
+          <label className={labelCls}>Companies to show
+            <input type="number" min={1} max={9} value={(p.limit as number) ?? 3} onChange={(e) => set({ limit: Number(e.target.value) })} className={inputCls} />
+          </label>
+          <ToggleRow label="Hide when there are no related companies" value={p.hideIfEmpty !== false} onChange={(v) => set({ hideIfEmpty: v })} />
+        </ContentShell>
+      )}
+      {activeTab === "style" && <ListingStyleTab blockType={block.type} p={p} set={set} />}
+      {activeTab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
+/* ── Mobile action bar ──────────────────────────────────────────────────── */
+
+function ListingStickyCtaEditor({ block, onChange }: EditorProps) {
+  const [activeTab, setActiveTab] = useState<"content" | "style" | "advanced">("content");
+  const p = block.props as Record<string, unknown>;
+  const set = createSetter(block, onChange);
+
+  return (
+    <div className="space-y-3">
+      <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {activeTab === "content" && (
+        <ContentShell>
+          <ToggleRow label="Show call button" value={p.showCall !== false} onChange={(v) => set({ showCall: v })} />
+          <ToggleRow label="Show message (email) button" value={p.showEmail !== false} onChange={(v) => set({ showEmail: v })} />
+          <ToggleRow label="Show directions button" value={p.showDirections !== false} onChange={(v) => set({ showDirections: v })} />
+          <p className="text-[11px] text-zinc-400">The bar shows only on small screens, fixed to the bottom of the page.</p>
+        </ContentShell>
+      )}
+      {activeTab === "style" && <ListingStyleTab blockType={block.type} p={p} set={set} />}
+      {activeTab === "advanced" && <BlockAdvancedTab props={p} set={set} />}
+    </div>
+  );
+}
+
 const EDITOR_MAP: Record<string, React.ComponentType<EditorProps>> = {
   listingHero: ListingHeroEditor,
   listingAbout: (props) => <HeadingFieldEditor {...props} tokenField="title" />,
@@ -406,6 +571,12 @@ const EDITOR_MAP: Record<string, React.ComponentType<EditorProps>> = {
   listingCategories: (props) => <TitleFieldEditor {...props} titleKey="title" placeholder="Categories" />,
   listingSocial: (props) => <TitleFieldEditor {...props} titleKey="title" placeholder="Connect" />,
   listingClaim: StyleOnlyEditor,
+  listingStaff: (props) => <HeadingFieldEditor {...props} tokenField="title" />,
+  listingPricing: ListingPricingEditor,
+  listingLanguages: (props) => <HeadingWithHideEditor {...props} placeholder="Languages & Payments" />,
+  listingFaq: ListingFaqEditor,
+  listingRelated: ListingRelatedEditor,
+  listingStickyCta: ListingStickyCtaEditor,
 };
 
 /* ── Main Editor ────────────────────────────────────────────────────────── */

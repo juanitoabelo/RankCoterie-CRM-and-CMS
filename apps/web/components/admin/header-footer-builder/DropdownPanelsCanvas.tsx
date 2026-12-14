@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import type { Block } from "@/lib/page-builder/types";
-import type { AdvancedMenuPanel } from "@/lib/header-footer/types";
+import type { AdvancedMenuPanel, HeaderFooterBlock } from "@/lib/header-footer/types";
 import LayoutEditor from "./LayoutEditor";
 import { blockIcon } from "@/components/admin/visual-editor/labels";
 
@@ -29,7 +29,7 @@ function DropBox({
 }
 
 interface DropdownPanelsCanvasProps {
-  blocks: Block[];
+  blocks: HeaderFooterBlock[];
   /** Called with an updater for a dropdown panel's layout tree. */
   onPanelLayoutChange: (blockId: string, panelId: string, updater: (blocks: Block[]) => Block[]) => void;
   /** Called when a dropdown panel's settings change. */
@@ -74,6 +74,7 @@ export default function DropdownPanelsCanvas({
         panels: panels.map((panel, index) => ({ panel, index })),
       });
     }
+    return result;
     return result;
   }, [blocks]);
 

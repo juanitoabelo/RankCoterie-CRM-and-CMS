@@ -212,6 +212,74 @@ export interface ListingClaimBlock extends BlockBase {
   };
 }
 
+export interface ListingStaffBlock extends BlockBase {
+  type: "listingStaff";
+  props: {
+    heading: string;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
+export interface ListingPricingBlock extends BlockBase {
+  type: "listingPricing";
+  props: {
+    heading: string;
+    note: string;
+    hideIfEmpty: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
+export interface ListingLanguagesBlock extends BlockBase {
+  type: "listingLanguages";
+  props: {
+    heading: string;
+    hideIfEmpty: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
+export interface ListingFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface ListingFaqBlock extends BlockBase {
+  type: "listingFaq";
+  props: {
+    heading: string;
+    items: ListingFaqItem[];
+    hideIfEmpty: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
+export interface ListingStickyCtaBlock extends BlockBase {
+  type: "listingStickyCta";
+  props: {
+    showCall: boolean;
+    showEmail: boolean;
+    showDirections: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
+export interface ListingRelatedBlock extends BlockBase {
+  type: "listingRelated";
+  props: {
+    heading: string;
+    limit: number;
+    hideIfEmpty: boolean;
+    style?: StyleBreakpoints;
+    bindings?: ListingBlockBindings;
+  };
+}
+
 /* ──────────────────────────────────────────────────────────────────────────── */
 /*  Block Union + Type Lists                                                   */
 /* ──────────────────────────────────────────────────────────────────────────── */
@@ -233,6 +301,14 @@ export type ListingTemplateLeafBlock =
   | ListingCategoriesBlock
   | ListingSocialBlock
   | ListingClaimBlock
+  | ListingSectionsBlock
+  | ListingTopicsBlock
+  | ListingStaffBlock
+  | ListingPricingBlock
+  | ListingLanguagesBlock
+  | ListingFaqBlock
+  | ListingStickyCtaBlock
+  | ListingRelatedBlock
   | TextBlock
   | HeadingBlock
   | ImageBlock
@@ -261,6 +337,12 @@ export const LISTING_TEMPLATE_LEAF_BLOCK_TYPES: string[] = [
   "listingCategories",
   "listingSocial",
   "listingClaim",
+  "listingStaff",
+  "listingPricing",
+  "listingLanguages",
+  "listingFaq",
+  "listingStickyCta",
+  "listingRelated",
   "text",
   "heading",
   "image",
@@ -290,6 +372,12 @@ export const LISTING_BLOCK_META: Array<{ type: string; label: string; descriptio
   { type: "listingTopics", label: "Topics / Subtopics", description: "Linked subtopics (legacy widget)", icon: "🧩" },
   { type: "listingSocial", label: "Social Links", description: "Social profile icons", icon: "🔗" },
   { type: "listingClaim", label: "Claim Card", description: "Own-this-business CTA", icon: "🚩" },
+  { type: "listingStaff", label: "Staff / Team", description: "Company staff section (HTML)", icon: "👥" },
+  { type: "listingPricing", label: "Pricing", description: "Service price list", icon: "💲" },
+  { type: "listingLanguages", label: "Languages & Payments", description: "Languages and payment methods", icon: "🌐" },
+  { type: "listingFaq", label: "FAQ", description: "Question and answer list", icon: "❓" },
+  { type: "listingStickyCta", label: "Mobile Action Bar", description: "Fixed call/message bar on mobile", icon: "📱" },
+  { type: "listingRelated", label: "Related Companies", description: "Other companies in the same categories", icon: "🧭" },
 ];
 
 /** Listing-relevant row layouts (subset of ROW_LAYOUTS + full-width row). */
@@ -367,6 +455,45 @@ export function createListingTemplateBlock(type: string): ListingTemplateBlock {
       return { id: crypto.randomUUID(), type: "listingSocial", props: { title: "Connect" } } as ListingSocialBlock;
     case "listingClaim":
       return { id: crypto.randomUUID(), type: "listingClaim", props: {} } as ListingClaimBlock;
+    case "listingStaff":
+      return { id: crypto.randomUUID(), type: "listingStaff", props: { heading: "Our Team" } } as ListingStaffBlock;
+    case "listingPricing":
+      return {
+        id: crypto.randomUUID(),
+        type: "listingPricing",
+        props: { heading: "Pricing", note: "Contact us for a custom quote.", hideIfEmpty: true },
+      } as ListingPricingBlock;
+    case "listingLanguages":
+      return {
+        id: crypto.randomUUID(),
+        type: "listingLanguages",
+        props: { heading: "Languages & Payments", hideIfEmpty: true },
+      } as ListingLanguagesBlock;
+    case "listingFaq":
+      return {
+        id: crypto.randomUUID(),
+        type: "listingFaq",
+        props: {
+          heading: "Frequently Asked Questions",
+          items: [
+            { question: "What areas do you serve?", answer: "We serve the areas listed on this page. Contact us to confirm your location." },
+            { question: "How do I get a quote?", answer: "Send a message with this form. We reply within one business day." },
+          ],
+          hideIfEmpty: true,
+        },
+      } as ListingFaqBlock;
+    case "listingStickyCta":
+      return {
+        id: crypto.randomUUID(),
+        type: "listingStickyCta",
+        props: { showCall: true, showEmail: true, showDirections: true },
+      } as ListingStickyCtaBlock;
+    case "listingRelated":
+      return {
+        id: crypto.randomUUID(),
+        type: "listingRelated",
+        props: { heading: "Related Companies", limit: 3, hideIfEmpty: true },
+      } as ListingRelatedBlock;
     case "text":
     case "heading":
     case "image":

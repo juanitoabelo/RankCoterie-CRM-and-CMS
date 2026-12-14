@@ -200,10 +200,50 @@ export default async function ListingDetailPage({
     data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
   }).catch(() => {});
 
+  // "Related Companies" block: other live listings in the same categories.
+  const relatedRows = await prisma.listing.findMany({
+    where: {
+      status: "LIVE",
+      id: { not: listing.id },
+      categories: { some: { categoryId: { in: listing.categories.map((c) => c.categoryId) } } },
+    },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      companyName: true,
+      summary: true,
+      avatarImage: true,
+      feedImage: true,
+      city: true,
+      state: true,
+      averageRating: true,
+      reviewCount: true,
+      categories: { select: { category: { select: { title: true } } } },
+    },
+    orderBy: [{ averageRating: "desc" }, { reviewCount: "desc" }],
+    take: 3,
+  });
+  const relatedListings = relatedRows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    companyName: row.companyName,
+    summary: row.summary,
+    avatarImage: row.avatarImage,
+    feedImage: row.feedImage,
+    city: row.city,
+    state: row.state,
+    averageRating: row.averageRating,
+    reviewCount: row.reviewCount,
+    categoryName: row.categories[0]?.category?.title ?? null,
+  }));
+
   const ctx = buildListingViewContext(
     listing as unknown as ListingRowLike,
     regionRows as RegionRow[],
     siteUrl,
+    relatedListings,
   );
   const jsonLd = buildListingJsonLd(ctx);
 
@@ -244,6 +284,7 @@ export default async function ListingDetailPage({
             companyName: listing.companyName,
             summary: listing.summary,
             description: listing.description,
+            staff: listing.staff,
             phone: listing.phone,
             email: listing.email,
             website: listing.website,
@@ -269,6 +310,9 @@ export default async function ListingDetailPage({
             certifications: listing.certifications,
             insuranceAccepted: listing.insuranceAccepted,
             hoursOfOperation: listing.hoursOfOperation,
+            pricing: listing.pricing,
+            languages: listing.languages,
+            acceptsPayment: listing.acceptsPayment,
             reviewCount: listing.reviewCount,
             averageRating: listing.averageRating,
             createdAt: listing.createdAt,
@@ -277,6 +321,7 @@ export default async function ListingDetailPage({
             reviews: listing.reviews,
           }}
           regionRows={regionRows as RegionRow[]}
+          relatedListings={relatedListings}
           siteUrl={siteUrl}
         />
       ) : templateRow && parsedTemplate ? (

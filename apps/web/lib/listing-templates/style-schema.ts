@@ -62,6 +62,61 @@ export const LISTING_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "content", label: "Body content", fields: BODY_TEXT },
     ],
   },
+  listingStaff: {
+    blockType: "listingStaff",
+    blockLabel: "Staff / Team",
+    elements: [
+      { key: "container", label: "Card container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "content", label: "Body content", fields: BODY_TEXT },
+    ],
+  },
+  listingPricing: {
+    blockType: "listingPricing",
+    blockLabel: "Pricing",
+    elements: [
+      { key: "container", label: "Card container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "item", label: "Price row", fields: [...BODY_TEXT, ...PADDING_FIELDS.slice(0, 2)] },
+      { key: "note", label: "Note", fields: BODY_TEXT },
+    ],
+  },
+  listingLanguages: {
+    blockType: "listingLanguages",
+    blockLabel: "Languages & Payments",
+    elements: [
+      { key: "container", label: "Card container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "group", label: "Group label", fields: BODY_TEXT },
+      { key: "chip", label: "Chip", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS.slice(0, 1), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS.slice(0, 1)] },
+    ],
+  },
+  listingFaq: {
+    blockType: "listingFaq",
+    blockLabel: "FAQ",
+    elements: [
+      { key: "container", label: "Card container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "item", label: "Question row", fields: [...BODY_TEXT, ...PADDING_FIELDS.slice(0, 2)] },
+    ],
+  },
+  listingStickyCta: {
+    blockType: "listingStickyCta",
+    blockLabel: "Mobile Action Bar",
+    elements: [
+      { key: "bar", label: "Bar container", fields: CONTAINER_FIELDS },
+      { key: "button", label: "Action button", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS.slice(0, 1), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS] },
+    ],
+  },
+  listingRelated: {
+    blockType: "listingRelated",
+    blockLabel: "Related Companies",
+    elements: [
+      { key: "container", label: "Card container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: fields(HEADINGS, [...MARGIN_FIELDS.slice(0, 1)]) },
+      { key: "item", label: "Company card", fields: [...BODY_TEXT, ...BACKGROUND_FIELDS.slice(0, 1), ...BORDER_FIELDS.slice(0, 4), ...PADDING_FIELDS.slice(0, 1)] },
+    ],
+  },
   listingDetails: {
     blockType: "listingDetails",
     blockLabel: "Listing Details",

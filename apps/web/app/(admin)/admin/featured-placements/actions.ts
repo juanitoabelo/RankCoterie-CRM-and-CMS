@@ -92,7 +92,7 @@ export async function createFeaturedPlacement(formData: FormData): Promise<Actio
     });
 
     await logAudit({
-      action: "FEATURED_PLACEMENT_CREATE",
+      action: "FEATURED_PLACEMENT_CREATE" as const,
       entity: "FeaturedPlacement",
       entityId: placement.id,
       meta: { type, slug, label },
@@ -159,7 +159,7 @@ export async function updateFeaturedPlacement(id: string, formData: FormData): P
     });
 
     await logAudit({
-      action: "FEATURED_PLACEMENT_UPDATE",
+      action: "FEATURED_PLACEMENT_UPDATE" as const,
       entity: "FeaturedPlacement",
       entityId: id,
       meta: { type, slug, label },
@@ -178,7 +178,7 @@ export async function deleteFeaturedPlacement(id: string): Promise<ActionResult>
   try {
     await prisma.featuredPlacement.delete({ where: { id, tenantId: TENANT_ID } });
     await logAudit({
-      action: "FEATURED_PLACEMENT_DELETE",
+      action: "FEATURED_PLACEMENT_DELETE" as const,
       entity: "FeaturedPlacement",
       entityId: id,
     });

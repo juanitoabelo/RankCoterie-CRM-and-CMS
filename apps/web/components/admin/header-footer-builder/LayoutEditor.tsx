@@ -4,7 +4,8 @@ import { useCallback, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import type { Block, ColumnData, RowBlock, SectionBlock } from "@/lib/page-builder/types";
 import { isRowBlock, isSectionBlock } from "@/lib/page-builder/types";
-import { createSingleColumnRow, createLayoutBlock, type HeaderFooterBlockType } from "@/lib/page-builder/types";
+import { createSingleColumnRow, createLayoutBlock } from "@/lib/page-builder/types";
+import type { HeaderFooterBlockType } from "@/lib/header-footer/types";
 import { RenderBlocks } from "./HeaderFooterRenderer";
 import { blockIcon, blockLabel } from "@/components/admin/visual-editor/labels";
 import { resolveColumnWidths, canvasColumnSpanClass } from "@/lib/page-builder/spans";
@@ -515,7 +516,7 @@ function LayoutNode({
     <BlockNode
       block={block}
       index={index}
-      columnId={parentId}
+      columnId={parentId!}
       droppablePrefix={droppablePrefix}
       onRemove={() => onRemoveBlock(block.id)}
       onMove={(dir) => onReorderInColumn(parentId!, index, index + dir)}
@@ -693,12 +694,13 @@ function updateTree(blocks: Block[], fn: (block: Block) => Block): Block[] {
     if (updated !== b) return updated;
     const p = updated.props as Record<string, unknown>;
     if (isSectionBlock(updated)) {
-      return { ...updated, props: { ...p, rows: updateTree((p.rows as Block[]) ?? [], fn) } };
+      const rows = (p.rows as Block[]) ?? [];
+      return { ...updated, props: { ...p, rows: updateTree(rows, fn) } } as Block;
     }
     if (isRowBlock(updated)) {
       const cols = (p.columns as ColumnData[]) ?? [];
       const newCols = cols.map((c) => ({ ...c, blocks: updateTree(c.blocks ?? [], fn) }));
-      return { ...updated, props: { ...p, columns: newCols } };
+      return { ...updated, props: { ...p, columns: newCols } } as Block;
     }
     return updated;
   });
@@ -710,11 +712,12 @@ function removeFromTree(blocks: Block[], targetId: string): Block[] {
     .map((b) => {
       const p = b.props as Record<string, unknown>;
       if (isSectionBlock(b)) {
-        return { ...b, props: { ...p, rows: removeFromTree((p.rows as Block[]) ?? [], targetId) } };
+        const rows = (p.rows as Block[]) ?? [];
+        return { ...b, props: { ...p, rows: removeFromTree(rows, targetId) } } as Block;
       }
       if (isRowBlock(b)) {
         const cols = ((p.columns as ColumnData[]) ?? []).map((c) => ({ ...c, blocks: removeFromTree(c.blocks ?? [], targetId) }));
-        return { ...b, props: { ...p, columns: cols } };
+        return { ...b, props: { ...p, columns: cols } } as Block;
       }
       return b;
     });

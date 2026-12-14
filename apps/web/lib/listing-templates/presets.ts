@@ -18,6 +18,12 @@ import type {
   ListingCategoriesBlock,
   ListingSocialBlock,
   ListingClaimBlock,
+  ListingStaffBlock,
+  ListingPricingBlock,
+  ListingLanguagesBlock,
+  ListingFaqBlock,
+  ListingStickyCtaBlock,
+  ListingRelatedBlock,
 } from "./tree-types";
 import { DEFAULT_CONTAINER_SETTINGS } from "./tree-types";
 
@@ -163,6 +169,50 @@ const claim = (prefix: string): ListingClaimBlock => ({
   props: {},
 });
 
+const staff = (heading: string, prefix: string): ListingStaffBlock => ({
+  id: `${prefix}-staff`,
+  type: "listingStaff",
+  props: { heading },
+});
+
+const pricing = (heading: string, prefix: string): ListingPricingBlock => ({
+  id: `${prefix}-pricing`,
+  type: "listingPricing",
+  props: { heading, note: "Final quotes depend on the scope of work.", hideIfEmpty: true },
+});
+
+const languages = (heading: string, prefix: string): ListingLanguagesBlock => ({
+  id: `${prefix}-languages`,
+  type: "listingLanguages",
+  props: { heading, hideIfEmpty: true },
+});
+
+const faq = (heading: string, prefix: string): ListingFaqBlock => ({
+  id: `${prefix}-faq`,
+  type: "listingFaq",
+  props: {
+    heading,
+    items: [
+      { question: "What services does {{title}} offer?", answer: "{{title}} lists its services and specialties on this page. Contact us to discuss your needs." },
+      { question: "Which areas do you serve?", answer: "We work with clients in {{region}} and nearby areas. Ask us if your location is covered." },
+      { question: "How do I get a quote?", answer: "Send a message with the contact form on this page. We reply within one business day." },
+    ],
+    hideIfEmpty: true,
+  },
+});
+
+const stickyCta = (prefix: string): ListingStickyCtaBlock => ({
+  id: `${prefix}-sticky-cta`,
+  type: "listingStickyCta",
+  props: { showCall: true, showEmail: true, showDirections: true },
+});
+
+const related = (heading: string, prefix: string): ListingRelatedBlock => ({
+  id: `${prefix}-related`,
+  type: "listingRelated",
+  props: { heading, limit: 3, hideIfEmpty: true },
+});
+
 /** Wrap main + optional sidebar blocks in the standard 8+4 (or 12) section. */
 function layoutSection(
   prefix: string,
@@ -205,6 +255,19 @@ function layoutSection(
     },
   } as ListingTemplateBlock;
 }
+
+/** Tinted full-width review band used by the Signature preset. */
+const signatureReviewBand = layoutSection(
+  "signature-band",
+  [reviews("Client Reviews", 6, "signature-band"), reviewForm("Write a Review", "signature-band")],
+  [],
+);
+(signatureReviewBand.props as { bgColor?: string; paddingTop?: number; paddingBottom?: number }).bgColor = "#f8fafc";
+(signatureReviewBand.props as { bgColor?: string; paddingTop?: number; paddingBottom?: number }).paddingTop = 56;
+(signatureReviewBand.props as { bgColor?: string; paddingTop?: number; paddingBottom?: number }).paddingBottom = 56;
+
+/** Related-companies band shown under the reviews band by the Signature preset. */
+const signatureRelatedBand = layoutSection("signature-related", [related("Related Companies", "signature-related")], []);
 
 export const PRESET_TEMPLATES: PresetTemplate[] = [
   {
@@ -359,7 +422,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     heroVariant: "corporate",
     containerSettings: DEFAULT_CONTAINER_SETTINGS,
     blocks: [
-      hero("company", "corporate"),
+      hero("corporate", "corporate"),
       layoutSection(
         "company",
         [
@@ -384,6 +447,47 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
           claim("corporate"),
         ],
       ),
+    ],
+  },
+  {
+    name: "Signature Company",
+    slug: "signature-company",
+    description:
+      "Elegant full company profile: cover hero with logo, badges and summary, then about, services, gallery, video, staff and map, with a contact-led sidebar and a tinted reviews band.",
+    layout: "sidebar",
+    heroVariant: "corporate",
+    containerSettings: DEFAULT_CONTAINER_SETTINGS,
+    blocks: [
+      hero("corporate", "signature"),
+      layoutSection(
+        "signature",
+        [
+          about("About {{company_name}}", "signature"),
+          description("What We Do", "signature"),
+          details("Services & Specialties", "signature"),
+          gallery(8, "signature"),
+          video("signature"),
+          staff("Our Team", "signature"),
+          pricing("Pricing", "signature"),
+          map("signature"),
+          faq("Frequently Asked Questions", "signature"),
+        ],
+        [
+          contactForm("Request a Quote", "signature"),
+          quickFacts("signature"),
+          hours("signature"),
+          areas("signature"),
+          categories("signature"),
+          languages("Languages & Payments", "signature"),
+          topics("signature"),
+          sections("signature"),
+          social("signature"),
+          claim("signature"),
+        ],
+      ),
+      signatureReviewBand,
+      signatureRelatedBand,
+      stickyCta("signature"),
     ],
   },
 ];

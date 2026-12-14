@@ -42,6 +42,7 @@ export interface ListingTokenContext {
 const FIELD_TOKENS = [
   "title",
   "companyName",
+  "company_name",
   "slug",
   "summary",
   "description",
@@ -61,10 +62,11 @@ const FIELD_TOKENS = [
 
 type FieldToken = (typeof FIELD_TOKENS)[number];
 
-function fieldValues(listing: ListingTokenSource): Record<FieldToken, string> {
+function fieldValues(listing: ListingTokenSource): Record<string, string> {
   return {
     title: (listing.title ?? "").trim(),
     companyName: (listing.companyName ?? listing.title ?? "").trim(),
+    company_name: (listing.companyName ?? listing.title ?? "").trim(),
     slug: (listing.slug ?? "").trim(),
     summary: (listing.summary ?? "").trim(),
     description: (listing.description ?? "").trim(),
