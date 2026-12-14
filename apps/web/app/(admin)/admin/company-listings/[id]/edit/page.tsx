@@ -43,6 +43,7 @@ export default async function EditCompanyListingPage({
         companyId: true,
         authorId: true,
         listingTemplateId: true,
+        companyListingTemplateId: true,
         spiderIgnore: true,
         categories: { select: { categoryId: true } },
         regions: { select: { regionId: true } },

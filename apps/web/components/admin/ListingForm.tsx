@@ -65,6 +65,7 @@ export interface ListingFormListing {
   robotsIndex: boolean;
   robotsFollow: boolean;
   listingTemplateId: string | null;
+  companyListingTemplateId: string | null;
 }
 
 const TIERS = ["SUPPRESSED", "FREE", "STANDARD", "PREMIUM"];
