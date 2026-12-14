@@ -81,7 +81,16 @@ async function getSharedLayoutData(): Promise<SharedLayoutCache> {
       prisma.company.findUnique({ where: { tenantId: TENANT_ID } }),
     );
 
-    const [tenant, headerMenu, footerMenu, resolvedHeader, resolvedFooter, companyByTenantResolved] =
+    // Keep this destructuring aligned with the array order below: the company
+    // lookup is first, so it must be named first.
+    const [
+      companyByTenantResolved,
+      tenant,
+      headerMenu,
+      footerMenu,
+      resolvedHeader,
+      resolvedFooter,
+    ] =
       await Promise.all([
         companyByTenant,
         safeDb(() => prisma.tenant.findUnique({ where: { id: TENANT_ID } }), null),
