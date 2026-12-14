@@ -360,6 +360,7 @@ function GeoHeroRenderer({ block }: { block: Block }) {
   const backgroundImage = banner ? p.bgImage || geo?.heroImage || null : null;
   const elementStyles = (p as Record<string, unknown>).elementStyles as ElementStyles | undefined;
   const container = elementStyles?.container?.mobile as ElementStyle | undefined;
+  const hasContainerStyle = elementStyles?.container !== undefined;
   const containerStyles: React.CSSProperties = {
     color: p.textColor || undefined,
     borderWidth: container?.borderWidth,
@@ -367,8 +368,20 @@ function GeoHeroRenderer({ block }: { block: Block }) {
     borderRadius: container?.borderRadius,
   };
   if (!banner) {
-    containerStyles.backgroundColor = container?.backgroundColor ?? p.bgColor ?? "#ffffff";
-    containerStyles.borderColor = container?.borderColor ?? "#e5e7eb";
+    // The card look (white background, grey border) is a Tailwind class on
+    // the hero div below, not a scoped declaration here: scopeDynamicStyle
+    // marks every declaration !important, so the old #ffffff / #e5e7eb
+    // fallbacks in this object forced that look even on templates the
+    // admin had never touched, and clearing the Colour / Border fields
+    // could never win. Once a container style is saved, blank fields here
+    // mean no background and no border; borderStyle: "none" also stops the
+    // div's border class from repainting a visible border.
+    containerStyles.backgroundColor =
+      container?.backgroundColor ?? (hasContainerStyle ? undefined : p.bgColor);
+    containerStyles.borderColor = container?.borderColor;
+    if (hasContainerStyle && !container?.borderStyle) {
+      containerStyles.borderStyle = "none";
+    }
   }
   const heroScoped = scopeDynamicStyle(`${block.id}-hero`, containerStyles);
   const image = p.showImage !== false && imageSrc ? (
@@ -399,7 +412,7 @@ function GeoHeroRenderer({ block }: { block: Block }) {
   return (
     <BlockAdvancedFrame block={block}>
       <div
-        className={`relative overflow-hidden rounded-xl border ${banner ? "border-transparent bg-cover bg-center" : ""} ${centered ? "text-center" : ""} ${heroScoped.className}`.trim()}
+        className={`relative overflow-hidden rounded-xl border ${!banner && !hasContainerStyle ? "border-zinc-200 bg-white" : ""} ${banner ? "border-transparent bg-cover bg-center" : ""} ${centered ? "text-center" : ""} ${heroScoped.className}`.trim()}
         style={{
           ...(backgroundImage ? { backgroundImage: `url("${backgroundImage.replace(/["\\]/g, "")}")` } : {}),
           ...(banner ? { color: p.textColor || "#ffffff" } : {}),

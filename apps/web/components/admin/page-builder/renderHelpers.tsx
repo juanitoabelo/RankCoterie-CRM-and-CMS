@@ -490,17 +490,17 @@ export function buildHoverBackgroundCss(props: Record<string, unknown>): string 
   const g = (k: string) => props[hoverKey(k)] as string | undefined;
   if (g("bgType") === "gradient" && g("bgGradientStart") && g("bgGradientEnd")) {
     const angle = (props[hoverKey("bgGradientAngle")] as number) ?? 180;
-    return `background: linear-gradient(${angle}deg, ${g("bgGradientStart")}, ${g("bgGradientEnd")}) !important;`;
+    return `background: linear-gradient(${angle}deg, ${g("bgGradientStart")}, ${g("bgGradientEnd")})`;
   }
   const decls: string[] = [];
-  if (g("bgColor")) decls.push(`background-color: ${g("bgColor")} !important;`);
+  if (g("bgColor")) decls.push(`background-color: ${g("bgColor")}`);
   if (g("bgImage")) {
-    decls.push(`background-image: url(${g("bgImage")}) !important;`);
-    decls.push(`background-size: ${g("bgSize") || "cover"} !important;`);
-    decls.push(`background-position: ${g("bgPosition") || "center center"} !important;`);
-    decls.push(`background-repeat: ${g("bgRepeat") || "no-repeat"} !important;`);
+    decls.push(`background-image: url(${g("bgImage")})`);
+    decls.push(`background-size: ${g("bgSize") || "cover"}`);
+    decls.push(`background-position: ${g("bgPosition") || "center center"}`);
+    decls.push(`background-repeat: ${g("bgRepeat") || "no-repeat"}`);
   }
-  return decls.length > 0 ? decls.join(" ") : undefined;
+  return decls.length > 0 ? decls.join("; ") : undefined;
 }
 
 export function buildHoverBorderCss(props: Record<string, unknown>): string | undefined {
@@ -510,13 +510,13 @@ export function buildHoverBorderCss(props: Record<string, unknown>): string | un
   if (style && style !== "none") {
     if (g("borderWidth") !== undefined && g("borderWidth") !== null) {
       decls.push(
-        `border-style: ${style} !important; border-width: ${g("borderWidth")}px !important; border-color: ${g("borderColor") || "#000000"} !important;`,
+        `border-style: ${style}; border-width: ${g("borderWidth")}px; border-color: ${g("borderColor") || "#000000"}`,
       );
     } else {
-      decls.push(`border-style: ${style} !important; border-color: ${g("borderColor") || "#000000"} !important;`);
+      decls.push(`border-style: ${style}; border-color: ${g("borderColor") || "#000000"}`);
     }
   }
-  if (g("boxShadow")) decls.push(`box-shadow: ${g("boxShadow")} !important;`);
+  if (g("boxShadow")) decls.push(`box-shadow: ${g("boxShadow")}`);
   return decls.length > 0 ? decls.join(" ") : undefined;
 }
 
