@@ -60,10 +60,20 @@ export async function crmPipelineDefaultForm(formData: FormData): Promise<void> 
 
 export async function crmDealTemplateCreateForm(formData: FormData): Promise<void> {
   const { user: actor } = await requireCrmAdmin();
+  const defaults: Record<string, unknown> = {
+    title: String(formData.get("defaults.title") ?? ""),
+    value: formData.get("defaults.value") ? Number(formData.get("defaults.value")) : undefined,
+    currency: String(formData.get("defaults.currency") ?? "USD").toUpperCase(),
+    stageKey: String(formData.get("defaults.stageKey") ?? ""),
+    probability: formData.get("defaults.probability") ? Number(formData.get("defaults.probability")) : undefined,
+    source: String(formData.get("defaults.source") ?? "Inbound"),
+    notes: String(formData.get("defaults.notes") ?? ""),
+  };
+  const jsonDefaults = JSON.stringify(defaults);
   const result = await createDealTemplate(
     String(formData.get("name") ?? ""),
     String(formData.get("description") ?? ""),
-    String(formData.get("defaults") ?? ""),
+    jsonDefaults,
   );
   if (!result.ok) back("/admin/crm/deal-templates", "error", result.error);
   await logAudit({

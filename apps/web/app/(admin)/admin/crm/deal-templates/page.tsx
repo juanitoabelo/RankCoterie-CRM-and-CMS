@@ -80,9 +80,47 @@ export default async function DealTemplatesPage({
             <input name="description" maxLength={500} className={inputCls} />
           </label>
           <label className="block text-sm text-zinc-600">
-            Defaults (JSON)
-            <textarea name="defaults" rows={12} defaultValue={exampleDefaults} className={`${inputCls} font-mono text-xs`} />
+            Name
+            <input name="name" required maxLength={120} className={inputCls} />
           </label>
+          <label className="block text-sm text-zinc-600">
+            Description
+            <input name="description" maxLength={500} className={inputCls} />
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-zinc-500">Title</label>
+              <input name="defaults.title" placeholder="e.g. Annual listing package" className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-500">Value</label>
+              <input name="defaults.value" type="number" min="0" step="0.01" className={inputCls} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-zinc-500">Currency</label>
+              <input name="defaults.currency" maxLength={3} className={inputCls} defaultValue="USD" />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-500">Stage key</label>
+              <input name="defaults.stageKey" placeholder="e.g. new" className={inputCls} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-zinc-500">Probability</label>
+              <input name="defaults.probability" type="number" min="0" max="100" className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-500">Source</label>
+              <input name="defaults.source" placeholder="Inbound" className={inputCls} />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-500">Notes</label>
+            <textarea name="defaults.notes" rows={3} className={inputCls} />
+          </div>
           <div>
             <button className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white">Create template</button>
           </div>
