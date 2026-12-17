@@ -5,6 +5,7 @@ import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
 import { TENANT_ID } from "@/modules/shared";
 import { sanitizeRegionContent } from "@/lib/region-content-sanitizer.server";
+import { revalidateGeoRegionPages } from "@/lib/seo/geoRevalidation";
 import { AREA_PARTS, US_STATES } from "./constants";
 import { requireSection } from "@/modules/auth";
 

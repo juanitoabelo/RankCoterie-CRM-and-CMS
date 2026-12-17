@@ -78,6 +78,14 @@ export async function createCrmWorkflow(input: {
   ]);
   const draft = rules[0];
   if (!draft) return { ok: false, error: "Workflow conditions or actions are invalid." };
+  for (const action of draft.actions) {
+    if (!action.assigneeId) continue;
+    const assignee = await prisma.user.findFirst({
+      where: { id: action.assigneeId, tenantId: TENANT_ID, active: true },
+      select: { id: true },
+    });
+    if (!assignee) return { ok: false, error: "Workflow assignee not found." };
+  }
 
   const workflow = await prisma.crmWorkflow.create({
     data: {
@@ -103,12 +111,19 @@ export async function createCrmWorkflow(input: {
 }
 
 export async function setCrmWorkflowEnabled(id: string, enabled: boolean): Promise<CrmWorkflowResult> {
-  await requireSection("crm");
+  const user = await requireSection("crm");
   const result = await prisma.crmWorkflow.updateMany({
     where: { id, tenantId: TENANT_ID },
     data: { enabled },
   });
   if (result.count === 0) return { ok: false, error: "Workflow not found." };
+  await logAudit({
+    action: "CRM_WORKFLOW_UPDATE",
+    entity: "CrmWorkflow",
+    entityId: id,
+    actorId: user.id,
+    reason: enabled ? "Workflow enabled" : "Workflow paused",
+  });
   revalidateWorkflows();
   return { ok: true, message: enabled ? "Workflow enabled." : "Workflow paused." };
 }
@@ -151,6 +166,14 @@ async function executeWorkflowAction(
 
   if (action.type === "create_task") {
     if (!leadId && !clientId && !dealId) return;
+    let assigneeId: string | null = null;
+    if (action.assigneeId) {
+      const assignee = await prisma.user.findFirst({
+        where: { id: action.assigneeId, tenantId: TENANT_ID, active: true },
+        select: { id: true },
+      });
+      assigneeId = assignee?.id ?? null;
+    }
     await prisma.toDo.create({
       data: {
         text: action.text,
@@ -159,7 +182,7 @@ async function executeWorkflowAction(
         leadId,
         clientId,
         dealId,
-        assigneeId: action.assigneeId || null,
+        assigneeId,
       },
     });
     return;

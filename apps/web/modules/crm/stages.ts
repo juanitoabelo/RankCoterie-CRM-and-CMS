@@ -43,7 +43,8 @@ export async function getCrmStages(pipelineId?: string) {
 }
 
 export async function getDefaultCrmStage(pipelineId?: string) {
-  const stages = await getCrmStages(pipelineId);
+  const targetPipelineId = pipelineId ?? (await ensureCrmPipelines()).id;
+  const stages = await getCrmStages(targetPipelineId);
   return stages[0] ?? null;
 }
 

@@ -215,9 +215,20 @@ export async function getCrmPipeline(
       key: item.key,
       isDefault: item.isDefault,
     })),
-    stages: stages.map((stage) => {
+    stages: await Promise.all(stages.map(async (stage) => {
       const stageCards = byStage.get(stage.id) ?? [];
       const totalCount = countByStage.get(stage.id)?._count._all ?? stageCards.length;
+      const totalValue = Number(countByStage.get(stage.id)?._sum.value ?? 0);
+      // Calculate weightedValue from ALL deals, not just the loaded page
+      // to match totalValue when list is truncated
+      const allDeals = await prisma.deal.findMany({
+        where: { tenantId: TENANT_ID, stageId: stage.id },
+        select: { value: true, probability: true },
+      });
+      const weightedValue = allDeals.reduce(
+        (sum, deal) => sum + Number(deal.value ?? 0) * ((deal.probability ?? 0) / 100),
+        0,
+      );
       return {
         id: stage.id,
         key: stage.key,
@@ -229,13 +240,13 @@ export async function getCrmPipeline(
         deals: stageCards,
         totalCount,
         truncated: totalCount > stageCards.length,
-        totalValue: Number(countByStage.get(stage.id)?._sum.value ?? 0),
-        weightedValue: stageCards.reduce(
+        totalValue,
+        weightedValue: typeof weightedValue === "number" ? weightedValue : stageCards.reduce(
           (sum, deal) => sum + deal.value * (deal.probability / 100),
           0,
         ),
       };
-    }),
+    })),
   };
 }
 

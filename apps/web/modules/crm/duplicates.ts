@@ -50,7 +50,12 @@ export async function findLeadDuplicates(input: {
   if (!email && phones.size === 0) return [];
 
   const recent = await prisma.lead.findMany({
-    where: { tenantId: TENANT_ID, id: { not: input.leadId }, ...leadAccessWhere(input.access) },
+    where: {
+      tenantId: TENANT_ID,
+      id: { not: input.leadId },
+      ...leadAccessWhere(input.access),
+      ...(email ? { email: { equals: input.email, mode: "insensitive" } } : {}),
+    },
     orderBy: { createdAt: "desc" },
     take: 1000,
     select: {
@@ -98,7 +103,12 @@ export async function findClientDuplicates(input: {
   if (!email && phones.size === 0) return [];
 
   const recent = await prisma.client.findMany({
-    where: { tenantId: TENANT_ID, id: { not: input.clientId }, ...clientAccessWhere(input.access) },
+    where: {
+      tenantId: TENANT_ID,
+      id: { not: input.clientId },
+      ...clientAccessWhere(input.access),
+      ...(email ? { email: { equals: input.email, mode: "insensitive" } } : {}),
+    },
     orderBy: { createdAt: "desc" },
     take: 1000,
     select: {

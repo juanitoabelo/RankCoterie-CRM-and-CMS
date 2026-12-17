@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import type { Block, HeaderFooterBlock } from "@/lib/header-footer/types";
+import type { Block } from "@/lib/page-builder/types";
+import type { HeaderFooterBlock } from "@/lib/header-footer/types";
 import LayoutEditor from "./LayoutEditor";
 import { blockIcon } from "@/components/admin/visual-editor/labels";
 

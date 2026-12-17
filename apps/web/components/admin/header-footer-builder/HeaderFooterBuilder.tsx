@@ -144,7 +144,7 @@ type NestedTarget = {
  */
 function locateNestedTarget(blocks: Block[], id: string): NestedTarget | null {
   for (const b of blocks) {
-    if (b.type !== "advancedMenu") continue;
+    if ((b.type as string) !== "advancedMenu") continue;
     const props = b.props as Record<string, unknown>;
     const mobile = (props.mobileLayout as Block[]) ?? [];
     const mobileCol = columnById(mobile, id);
@@ -398,7 +398,7 @@ export default function HeaderFooterBuilder({
     (blockId: string, updater: (blocks: Block[]) => Block[]) => {
       commit((present) =>
         mapBlocks(present, (b) => {
-          if (b.id !== blockId || b.type !== "advancedMenu") return b;
+          if (b.id !== blockId || (b.type as string) !== "advancedMenu") return b;
           const props = b.props as Record<string, unknown>;
           // Support legacy mobileBlocks key.
           const current = (props.mobileLayout as Block[]) ?? (props.mobileBlocks as Block[]) ?? [];
@@ -414,13 +414,13 @@ export default function HeaderFooterBuilder({
     (blockId: string, updater: (panels: AdvancedMenuPanel[]) => AdvancedMenuPanel[]) => {
       commit((present) =>
         mapBlocks(present, (b) => {
-          if (b.id !== blockId || b.type !== "advancedMenu") return b;
+          if (b.id !== blockId || (b.type as string) !== "advancedMenu") return b;
           const props = b.props as Record<string, unknown>;
           // Support both old (object) and new (array) formats
           const currentRaw = props.dropdownPanels;
           const current = Array.isArray(currentRaw)
             ? (currentRaw as AdvancedMenuPanel[])
-            : Object.entries(currentRaw ?? {}).map(([key, p]) => ({ ...p, id: p.id ?? key, assignedItemId: p.assignedItemId ?? key })) as AdvancedMenuPanel[];
+            : Object.entries((currentRaw ?? {}) as Record<string, { id?: string; assignedItemId?: string }>).map(([key, p]) => ({ ...p, id: p.id ?? key, assignedItemId: p.assignedItemId ?? key })) as AdvancedMenuPanel[];
           return { ...b, props: { ...props, dropdownPanels: updater(current) } } as Block;
         }),
       );
@@ -522,6 +522,7 @@ export default function HeaderFooterBuilder({
 
       const activeId = String(active.id);
       const overId = normalizeDropTarget(String(over.id));
+      if (!overId) return;
 
       // Create the dragged palette/layout block, if any.
       const draggedChild: Block | null = activeId.startsWith("palette:")
@@ -865,11 +866,11 @@ export default function HeaderFooterBuilder({
                         previewViewport={viewport}
                       />
                       <MobilePanelCanvas
-                        blocks={blocks}
+                        blocks={blocks as HeaderFooterBlock[]}
                         onMobileLayoutChange={updateMobileLayout}
                       />
                       <DropdownPanelsCanvas
-                        blocks={blocks}
+                        blocks={blocks as HeaderFooterBlock[]}
                         onPanelLayoutChange={updatePanelLayout}
                         onPanelSettingsChange={updateDropdownPanel}
                         menuItems={menuItemOptions}
@@ -904,11 +905,11 @@ export default function HeaderFooterBuilder({
                     onAddRowToSection={addRowToSectionHandler}
                   />
                   <MobilePanelCanvas
-                    blocks={blocks}
+                    blocks={blocks as HeaderFooterBlock[]}
                     onMobileLayoutChange={updateMobileLayout}
                   />
                   <DropdownPanelsCanvas
-                    blocks={blocks}
+                    blocks={blocks as HeaderFooterBlock[]}
                     onPanelLayoutChange={updatePanelLayout}
                     onPanelSettingsChange={updateDropdownPanel}
                     menuItems={menuItemOptions}

@@ -22,7 +22,7 @@ export interface FeaturedPlacementFormProps {
     status: string;
   } | null;
   categories: { id: string; title: string; slug: string }[];
-  regions: { id: string; stateFull: string; slug: string; state: string }[];
+  regions: { id: string; stateFull: string; slug: string; state: string; city: string | null }[];
   types: { value: string; label: string }[];
   statuses: { value: string; label: string }[];
   submitLabel: string;
@@ -137,7 +137,7 @@ export default function FeaturedPlacementForm({
           </div>
           <div>
             <label className={labelCls}>Currency</label>
-            <input name="currency" value={formData.currency} onChange={handleChange} className={inputCls} maxlength="3" />
+            <input name="currency" value={formData.currency} onChange={handleChange} className={inputCls} maxLength={3} />
           </div>
           <div>
             <label className={labelCls}>Max Slots</label>

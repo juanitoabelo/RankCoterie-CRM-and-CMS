@@ -34,7 +34,7 @@ export async function GET(
     where: {
       id: grant.id,
       tenantId: TENANT_ID,
-      OR: [{ downloadLimit: null }, { downloadsUsed: { lt: grant.downloadLimit } }],
+      OR: [{ downloadLimit: null }, { downloadsUsed: { lt: grant.downloadLimit ?? 0 } }],
     },
     data: { downloadsUsed: { increment: 1 } },
   });

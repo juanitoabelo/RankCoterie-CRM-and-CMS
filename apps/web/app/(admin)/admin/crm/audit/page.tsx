@@ -48,7 +48,7 @@ export default async function CrmAuditPage({
         OR: [
           { action: { startsWith: "CRM_" } },
           { action: { in: CRM_AUDIT_ACTIONS } },
-          ...(search ? [{ action: { contains: search, mode: "insensitive" } }] : []),
+          ...(search ? [{ action: { contains: search, mode: "insensitive" as const } }] : []),
         ],
       },
     ],

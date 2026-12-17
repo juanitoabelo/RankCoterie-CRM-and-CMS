@@ -661,7 +661,7 @@ function SharedLayoutEditorAdapter({ block, onChange }: EditorProps) {
   if (!Editor) {
     return <p className="text-xs text-zinc-400">No editor available for this block type.</p>;
   }
-  if (block.type === "storefrontUtilities") {
+  if ((block.type as string) === "storefrontUtilities") {
     return (
       <StorefrontUtilitiesEditorTabs
         block={block as unknown as Block}

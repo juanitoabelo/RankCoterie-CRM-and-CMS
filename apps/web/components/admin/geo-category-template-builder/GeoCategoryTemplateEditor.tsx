@@ -669,7 +669,7 @@ export default function GeoCategoryTemplateEditor({
   const SpecificEditor = GEO_EDITOR_MAP[blockType];
   const hasSpecificEditor = Object.prototype.hasOwnProperty.call(GEO_EDITOR_MAP, blockType);
   const blockName = blockType === "geoBoundContent"
-    ? (block.props as Record<string, unknown>).blockName
+    ? (block.props as unknown as Record<string, unknown>).blockName
     : null;
 
   return (

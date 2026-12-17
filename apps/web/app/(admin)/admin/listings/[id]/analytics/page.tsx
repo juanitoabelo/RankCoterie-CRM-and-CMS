@@ -9,12 +9,12 @@ const SimpleLineChart = ({
   data,
   lines,
 }: {
-  data: { date: string; [key: string]: number }[];
+  data: { date: string; [key: string]: string | number }[];
   lines: { key: string; label: string; color: string }[];
 }) => {
   if (!data.length) return <div className="h-full flex items-center justify-center text-zinc-500">No data</div>;
 
-  const allValues = lines.flatMap((l) => data.map((d) => d[l.key] || 0));
+  const allValues = lines.flatMap((l) => data.map((d) => Number(d[l.key]) || 0));
   const maxValue = Math.max(...allValues);
   const minValue = Math.min(...allValues);
   const range = maxValue - minValue || 1;
@@ -39,7 +39,7 @@ const SimpleLineChart = ({
             points={data
               .map((d, i) => {
                 const x = (i / (data.length - 1)) * 360 + 20;
-                const y = 180 - ((d[line.key] / range) * 160) + 10;
+                const y = 180 - ((Number(d[line.key]) / range) * 160) + 10;
                 return `${x},${y}`;
               })
               .join(" ")}

@@ -27,6 +27,7 @@ async function getPublishedCustomPost(typeSlug: string, postSlug: string) {
           id: true,
           name: true,
           singularLabel: true,
+          pluralLabel: true,
           slug: true,
           rewriteSlug: true,
           defaultTemplateId: true,

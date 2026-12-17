@@ -145,7 +145,7 @@ const richText = (html: string, align: "left" | "center" = "left", color?: strin
   props: { content: html, align, ...(color ? { textColor: color } : {}) },
 });
 
-const button = (text: string, url: string, align: "left" | "center" = "center", variant = "solid"): AnyBlock => ({
+const button = (text: string, url: string, align: "left" | "center" | "right" = "center", variant = "solid"): AnyBlock => ({
   id: uid("button"),
   type: "button",
   props: { text, url, align, variant },

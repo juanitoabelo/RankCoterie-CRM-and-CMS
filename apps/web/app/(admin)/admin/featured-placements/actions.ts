@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { FeaturedPlacementStatus, FeaturedPlacementType } from "@prisma/client";
 import { prisma } from "@/lib/directory/prismaCatalog";
 import { logAudit } from "@/lib/audit";
 import { TENANT_ID } from "@/lib/tenant";
@@ -46,7 +47,7 @@ export async function createFeaturedPlacement(formData: FormData): Promise<Actio
     return v ? Number(v) : undefined;
   };
 
-  const type = formData.get("type") as string;
+  const type = formData.get("type") as FeaturedPlacementType;
   const slug = str("slug")!;
   const label = str("label")!;
   const description = str("description");
@@ -59,7 +60,7 @@ export async function createFeaturedPlacement(formData: FormData): Promise<Actio
   const regionId = str("regionId");
   const startsAt = formData.get("startsAt") ? new Date(String(formData.get("startsAt"))) : null;
   const endsAt = formData.get("endsAt") ? new Date(String(formData.get("endsAt"))) : null;
-  const status = (formData.get("status") as string) ?? "AVAILABLE";
+  const status = ((formData.get("status") as FeaturedPlacementStatus | null) ?? "AVAILABLE") as FeaturedPlacementStatus;
 
   if (!slug || !label || !type) {
     return { ok: false, error: "Type, slug, and label are required." };
@@ -67,7 +68,7 @@ export async function createFeaturedPlacement(formData: FormData): Promise<Actio
 
   try {
     const existing = await prisma.featuredPlacement.findUnique({
-      where: { tenantId: TENANT_ID, slug },
+      where: { tenantId_slug: { tenantId: TENANT_ID, slug } },
     });
     if (existing) return { ok: false, error: `Slug "${slug}" already exists.` };
 
@@ -113,7 +114,7 @@ export async function updateFeaturedPlacement(id: string, formData: FormData): P
     return v ? Number(v) : undefined;
   };
 
-  const type = formData.get("type") as string;
+  const type = formData.get("type") as FeaturedPlacementType;
   const slug = str("slug")!;
   const label = str("label")!;
   const description = str("description");
@@ -126,7 +127,7 @@ export async function updateFeaturedPlacement(id: string, formData: FormData): P
   const regionId = str("regionId");
   const startsAt = formData.get("startsAt") ? new Date(String(formData.get("startsAt"))) : null;
   const endsAt = formData.get("endsAt") ? new Date(String(formData.get("endsAt"))) : null;
-  const status = (formData.get("status") as string) ?? "AVAILABLE";
+  const status = ((formData.get("status") as FeaturedPlacementStatus | null) ?? "AVAILABLE") as FeaturedPlacementStatus;
 
   if (!slug || !label || !type) {
     return { ok: false, error: "Type, slug, and label are required." };
@@ -202,7 +203,7 @@ export async function getRegionsForSelect() {
   await requireSection("featuredPlacements");
   return prisma.region.findMany({
     where: { tenantId: TENANT_ID },
-    select: { id: true, stateFull: true, slug: true, state: true },
+    select: { id: true, stateFull: true, slug: true, state: true, city: true },
     orderBy: [{ priority: "asc" }, { stateFull: "asc" }],
   });
 }

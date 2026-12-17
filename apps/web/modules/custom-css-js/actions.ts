@@ -31,7 +31,7 @@ export async function saveCustomCssJsSettings(formData: FormData): Promise<Custo
       where: { id: TENANT_ID },
       data: {
         theme: {
-          ...(tenant?.theme ?? {}),
+          ...((tenant?.theme as Record<string, unknown> | null) ?? {}),
           customCssJs: settings,
         } as unknown as Prisma.InputJsonValue,
       },

@@ -31,16 +31,16 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(await attachVerificationUsers(requests));
 }
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(request: NextRequest) {
   if (!(await authed())) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
   try {
-    const { id } = await params;
     const data = await request.json();
+    const id = typeof data.id === "string" ? data.id : request.nextUrl.searchParams.get("id") ?? "";
+    if (!id) {
+      return NextResponse.json({ error: "Verification request id is required." }, { status: 400 });
+    }
 
     const verificationRequest = await prisma.verificationRequest.findUnique({
       where: { id, tenantId: TENANT_ID },

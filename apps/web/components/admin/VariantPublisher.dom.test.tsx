@@ -41,7 +41,7 @@ afterEach(async () => {
   root = undefined;
 });
 
-function statewideCheckbox(stateFull: string): HTMLInputElement | undefined {
+function statewideCheckbox(stateFull: string): HTMLInputElement | null | undefined {
   const label = [...container.querySelectorAll("label")].find(
     (l) => l.textContent?.trim() === `${stateFull} (statewide)`,
   );

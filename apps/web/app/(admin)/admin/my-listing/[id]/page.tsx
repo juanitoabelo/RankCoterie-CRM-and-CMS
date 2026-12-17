@@ -72,6 +72,7 @@ export default async function MyListingEditPage({
     robotsIndex: listing.robotsIndex,
     robotsFollow: listing.robotsFollow,
     listingTemplateId: listing.listingTemplateId,
+    companyListingTemplateId: listing.companyListingTemplateId,
   };
 
   return (

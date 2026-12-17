@@ -69,6 +69,7 @@ export async function mergeLeads(
     await updateMany("attachments", () => tx.crmAttachment.updateMany({ where: { leadId: sourceId }, data: { leadId: targetId } }));
     await updateMany("formSubmissions", () => tx.customFormSubmission.updateMany({ where: { leadId: sourceId }, data: { leadId: targetId } }));
     await updateMany("listingLeads", () => tx.listingLead.updateMany({ where: { leadId: sourceId }, data: { leadId: targetId } }));
+    await updateMany("emailMessages", () => tx.crmEmailMessage.updateMany({ where: { leadId: sourceId }, data: { leadId: targetId } }));
 
     if (source.client && !target.client) {
       await tx.client.update({ where: { id: source.client.id }, data: { leadId: targetId } });
@@ -137,6 +138,7 @@ export async function mergeClients(
     await updateMany("activities", () => tx.crmActivity.updateMany({ where: { clientId: sourceId }, data: { clientId: targetId } }));
     await updateMany("tasks", () => tx.toDo.updateMany({ where: { clientId: sourceId }, data: { clientId: targetId } }));
     await updateMany("attachments", () => tx.crmAttachment.updateMany({ where: { clientId: sourceId }, data: { clientId: targetId } }));
+    await updateMany("emailMessages", () => tx.crmEmailMessage.updateMany({ where: { clientId: sourceId }, data: { clientId: targetId } }));
 
     if (source.leadId && !target.leadId) {
       await tx.client.update({ where: { id: targetId }, data: { leadId: source.leadId } });

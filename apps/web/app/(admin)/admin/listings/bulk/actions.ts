@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { ListingStatus, ListingTier } from "@prisma/client";
 import { prisma } from "@/lib/directory/prismaCatalog";
 import { logAudit } from "@/lib/audit";
 import { TENANT_ID } from "@/lib/tenant";
@@ -18,20 +19,20 @@ export async function bulkUpdateListings(formData: FormData): Promise<ActionResu
   if (!ids.length) return { ok: false, error: "No listings selected" };
 
   try {
-    const updateData: { status?: string; tier?: string; featuredUntil?: Date | null } = {};
+    const updateData: { status?: ListingStatus; tier?: ListingTier; featuredUntil?: Date | null } = {};
 
     switch (action) {
       case "status":
         if (!["DRAFT", "PENDING_REVIEW", "LIVE", "SUSPENDED", "EXPIRED"].includes(value)) {
           return { ok: false, error: "Invalid status" };
         }
-        updateData.status = value;
+        updateData.status = value as ListingStatus;
         break;
       case "tier":
         if (!["FREE", "STANDARD", "PREMIUM", "FEATURED", "SUPPRESSED"].includes(value)) {
           return { ok: false, error: "Invalid tier" };
         }
-        updateData.tier = value;
+        updateData.tier = value as ListingTier;
         break;
       case "featured":
         if (value === "true") {
@@ -50,7 +51,7 @@ export async function bulkUpdateListings(formData: FormData): Promise<ActionResu
     });
 
     await logAudit({
-      action: `LISTING_BULK_${action.toUpperCase()}`,
+      action: "LISTING_BULK_UPDATE",
       entity: "Listing",
       entityId: ids.join(","),
       meta: { action, value, count: result.count },

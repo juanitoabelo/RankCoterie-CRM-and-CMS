@@ -44,13 +44,13 @@ interface AltIntro {
   state: string;
   areaPart: string;
   customText: string;
-  faq?: GeoFaqItemInput[] | null;
+  faq?: unknown;
 }
 
 interface CityIntro {
   regionId: string;
   customText: string;
-  faq?: GeoFaqItemInput[] | null;
+  faq?: unknown;
 }
 
 interface AltRow {

@@ -42,7 +42,7 @@ describe("BlogTemplateRenderer layout widths", () => {
       width: "boxed",
       maxWidth: 1200,
       cssId: "layout-section",
-    };
+    } as unknown as typeof section.props;
 
     await renderBlocks([section]);
 
@@ -51,7 +51,7 @@ describe("BlogTemplateRenderer layout widths", () => {
     expect(boxedContent?.style.maxWidth).toBe("1200px");
     expect(boxedContent?.style.margin).toBe("0px auto");
 
-    section.props = { ...section.props, width: "full" };
+    section.props = { ...section.props, width: "full" } as unknown as typeof section.props;
     await renderBlocks([section]);
 
     const fullContent = container.querySelector<HTMLElement>("#layout-section > div");
@@ -67,7 +67,7 @@ describe("BlogTemplateRenderer layout widths", () => {
       width: "boxed",
       maxWidth: 1200,
       cssId: "layout-row",
-    };
+    } as unknown as typeof row.props;
 
     await renderBlocks([row]);
 
@@ -91,7 +91,7 @@ describe("BlogTemplateRenderer layout widths", () => {
     expect(boxedCss).toMatch(/margin-left:\s*auto/);
     expect(boxedCss).toMatch(/margin-right:\s*auto/);
 
-    row.props = { ...row.props, width: "full" };
+    row.props = { ...row.props, width: "full" } as unknown as typeof row.props;
     await renderBlocks([row]);
 
     const fullRow = container.querySelector<HTMLElement>("#layout-row");

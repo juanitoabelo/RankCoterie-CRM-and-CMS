@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/directory/prismaCatalog";
-import { logAudit } from "@/lib/audit";
+import { logAudit, type AuditAction } from "@/lib/audit";
 import { TENANT_ID } from "@/lib/tenant";
 import { getApiUser, canAccessSectionForUser } from "@/modules/auth";
 
@@ -50,8 +50,16 @@ export async function PATCH(
       },
     });
 
+    const reviewAction: AuditAction =
+      data.status === "APPROVED"
+        ? "REVIEW_APPROVED"
+        : data.status === "REJECTED"
+          ? "REVIEW_REJECTED"
+          : data.status === "FLAGGED"
+            ? "REVIEW_FLAGGED"
+            : "REVIEW_PENDING";
     await logAudit({
-      action: `REVIEW_${data.status}`,
+      action: reviewAction,
       entity: "Review",
       entityId: id,
       meta: { listingId: review.listingId },

@@ -1,11 +1,18 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma, TENANT_ID } from "@/modules/shared";
+import { crmActor } from "./actions";
 import { requireSection } from "@/modules/auth";
 import { logAudit } from "@/lib/audit";
 import { reportCrmIssue } from "@/lib/monitoring";
 import { enqueueCrmWebhook } from "@/lib/webhooks/dispatch";
 import { logCrmActivity } from "./activity";
+import {
+  clientAccessWhere,
+  dealAccessWhere,
+  getCrmAccessForUser,
+  leadAccessWhere,
+} from "./access";
 import { sendCrmEmail } from "./oauth-sync";
 import {
   buildUnsubscribeUrl,
@@ -109,6 +116,7 @@ export async function addCrmSequenceStep(input: {
   delayMinutes?: string;
 }): Promise<CrmSequenceResult> {
   await requireSection("crm");
+  const { user } = await crmActor();
   const sequenceId = text(input.sequenceId);
   const subject = text(input.subject);
   const body = String(input.body ?? "").trim();
@@ -141,6 +149,13 @@ export async function addCrmSequenceStep(input: {
       delayMinutes,
     },
   });
+  await logAudit({
+    action: "CRM_SEQUENCE_STEP_ADD",
+    entity: "CrmEmailSequenceStep",
+    entityId: step.id,
+    actorId: user.id,
+    reason: `Sequence step added to ${sequenceId}`,
+  });
   revalidateSequences();
   return { ok: true, message: "Step added.", id: step.id };
 }
@@ -156,7 +171,7 @@ export async function setCrmSequenceStatus(
   });
   if (result.count === 0) return { ok: false, error: "Sequence not found." };
   await logAudit({
-    action: "CRM_SEQUENCE_CREATE",
+    action: "CRM_SEQUENCE_UPDATE",
     entity: "CrmEmailSequence",
     entityId: sequenceId,
     actorId: user.id,
@@ -177,6 +192,7 @@ export async function enrollCrmSequence(input: {
   lastName?: string;
 }): Promise<CrmSequenceResult> {
   const user = await requireSection("crm");
+  const access = await getCrmAccessForUser(user);
   const sequenceId = text(input.sequenceId);
   const connectionId = text(input.connectionId);
   const toEmail = text(input.toEmail).toLowerCase();
@@ -184,19 +200,48 @@ export async function enrollCrmSequence(input: {
     return { ok: false, error: "A mailbox connection and valid recipient email are required." };
   }
 
-  const [sequence, connection] = await Promise.all([
+  const leadId = text(input.leadId) || null;
+  const clientId = text(input.clientId) || null;
+  const dealId = text(input.dealId) || null;
+  const [sequence, connection, lead, client, deal] = await Promise.all([
     prisma.crmEmailSequence.findFirst({
       where: { id: sequenceId, tenantId: TENANT_ID },
       select: { id: true, status: true },
     }),
     prisma.crmEmailConnection.findFirst({
-      where: { id: connectionId, tenantId: TENANT_ID, active: true },
+      where: {
+        id: connectionId,
+        tenantId: TENANT_ID,
+        active: true,
+        ...(access.isAdmin ? {} : { userId: user.id }),
+      },
       select: { id: true },
     }),
+    leadId
+      ? prisma.lead.findFirst({
+          where: { id: leadId, tenantId: TENANT_ID, ...leadAccessWhere(access) },
+          select: { id: true },
+        })
+      : null,
+    clientId
+      ? prisma.client.findFirst({
+          where: { id: clientId, tenantId: TENANT_ID, ...clientAccessWhere(access) },
+          select: { id: true },
+        })
+      : null,
+    dealId
+      ? prisma.deal.findFirst({
+          where: { id: dealId, tenantId: TENANT_ID, ...dealAccessWhere(access) },
+          select: { id: true },
+        })
+      : null,
   ]);
   if (!sequence) return { ok: false, error: "Sequence not found." };
   if (sequence.status !== "ACTIVE") return { ok: false, error: "Activate the sequence first." };
   if (!connection) return { ok: false, error: "Mail connection not found." };
+  if (leadId && !lead) return { ok: false, error: "Linked lead not found." };
+  if (clientId && !client) return { ok: false, error: "Linked client not found." };
+  if (dealId && !deal) return { ok: false, error: "Linked deal not found." };
   if (await isEmailSuppressed(toEmail)) {
     return { ok: false, error: "This recipient has unsubscribed and cannot be enrolled." };
   }
@@ -208,9 +253,9 @@ export async function enrollCrmSequence(input: {
         sequenceId,
         connectionId,
         toEmail,
-        leadId: text(input.leadId) || null,
-        clientId: text(input.clientId) || null,
-        dealId: text(input.dealId) || null,
+        leadId,
+        clientId,
+        dealId,
         status: "ACTIVE",
         currentStep: 0,
         nextSendAt: new Date(),

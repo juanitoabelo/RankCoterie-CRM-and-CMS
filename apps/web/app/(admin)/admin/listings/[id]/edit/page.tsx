@@ -80,6 +80,7 @@ export default async function EditListingPage({
     robotsIndex: listing.robotsIndex,
     robotsFollow: listing.robotsFollow,
     listingTemplateId: listing.listingTemplateId,
+    companyListingTemplateId: listing.companyListingTemplateId,
   };
 
   const categoryOptions: ListingFormCategory[] = categories.map((c) => ({

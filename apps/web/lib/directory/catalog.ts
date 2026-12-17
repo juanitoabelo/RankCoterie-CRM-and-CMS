@@ -240,6 +240,8 @@ const CATEGORIES: CatalogCategory[] = [
       "Families {{from region}} searching for wilderness therapy will find vetted Christian programs below.",
     cityDesc: "Compare wilderness therapy options serving the {{region}} area. {{citygeocontentfeturedimage}}",
     faq: [],
+    author: null,
+    authorUrl: null,
   },
   {
     id: "cat-boarding",
@@ -255,6 +257,8 @@ const CATEGORIES: CatalogCategory[] = [
     cityInit: "Christian boarding schools for girls {{near region}} are listed below.",
     cityDesc: null,
     faq: [],
+    author: null,
+    authorUrl: null,
   },
 ];
 

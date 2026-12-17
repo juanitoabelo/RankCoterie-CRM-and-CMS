@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // so this layout — which wraps every route — stays a cache hit per request.
   const { guide, themeSettings, noindex, customFonts } = await getThemeStyles();
   const fontFaceCSS = renderCustomFontFaces(customFonts);
+  const googleFontHref = renderGoogleFontHref(themeSettings.fonts, customFonts);
   const usesGeistSans = JSON.stringify({ guide, themeSettings }).includes("--font-geist-sans");
   const fontClasses = [
     usesGeistSans ? geistSans.variable : null,
@@ -51,9 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <style dangerouslySetInnerHTML={{ __html: renderGlobalStyleGuide(guide) }} />
         <style dangerouslySetInnerHTML={{ __html: renderThemeSettingsCSS(themeSettings, customFonts) }} />
-        {renderGoogleFontHref(themeSettings.fonts, customFonts) && (
-          <GoogleFonts href={renderGoogleFontHref(themeSettings.fonts, customFonts)} />
-        )}
+        {googleFontHref && <GoogleFonts href={googleFontHref} />}
         <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="" />
         <link rel="preconnect" href="https://www.google.com" crossOrigin="" />
         <link rel="preconnect" href="https://connect.facebook.net" crossOrigin="" />

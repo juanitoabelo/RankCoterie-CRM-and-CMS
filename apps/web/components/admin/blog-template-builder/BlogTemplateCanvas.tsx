@@ -62,8 +62,8 @@ function SortableBlock({
   const errors = validateBlock(block);
   const isSelected = selectedId === block.id;
   const customName =
-    block.type === "geoBoundContent"
-      ? (block.props as Record<string, unknown>).blockName
+    (block.type as string) === "geoBoundContent"
+      ? (block.props as unknown as Record<string, unknown>).blockName
       : undefined;
 
   if (isSectionBlock(block)) {

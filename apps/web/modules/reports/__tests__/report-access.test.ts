@@ -15,9 +15,10 @@ vi.mock("@/modules/shared", () => ({
 }));
 
 import { runReport } from "../query";
+import type { ReportConfig } from "../report-config";
 
 const access = { userId: "user-1", isAdmin: false, ownedOnly: true };
-const config = { dataset: "dealsByStage", metric: "count", dimension: "stage", visualization: "bar" };
+const config: ReportConfig = { dataset: "dealsByStage", metric: "count", dimension: "stage", visualization: "bar" };
 
 describe("runReport access scoping", () => {
   beforeEach(() => {

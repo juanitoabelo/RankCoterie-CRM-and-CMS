@@ -244,7 +244,7 @@ export const DEFAULT_SECTION_ROLES: Record<string, string[]> = {
   myCompany: ["SUPER_ADMIN", "ADMIN"],
   ai: ["SUPER_ADMIN", "ADMIN"],
   users: ["SUPER_ADMIN"],
-  crm: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],
+  crm: ["SUPER_ADMIN", "ADMIN"],
   leads: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],
   clients: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],
   invoices: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],

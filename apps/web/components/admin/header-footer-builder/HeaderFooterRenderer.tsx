@@ -1073,7 +1073,7 @@ function AdvancedMenuRenderer({ block }: { block: Block }) {
   // Support both old (object keyed by item id) and new (array) formats
   const dropdownPanels = Array.isArray(p.dropdownPanels)
     ? (p.dropdownPanels as AdvancedMenuPanel[])
-    : Object.entries(p.dropdownPanels ?? {}).map(([key, p]) => ({ ...p, id: p.id ?? key, assignedItemId: p.assignedItemId ?? key })) as AdvancedMenuPanel[];
+    : Object.entries((p.dropdownPanels ?? {}) as Record<string, { id?: string; assignedItemId?: string }>).map(([key, panel]) => ({ ...panel, id: panel.id ?? key, assignedItemId: panel.assignedItemId ?? key })) as AdvancedMenuPanel[];
 
   const alignClass =
     p.align === "center"

@@ -50,9 +50,10 @@ describe("article template bindings", () => {
     } as typeof block;
 
     const result = resolveArticleBlockBindings(configured, ARTICLE);
-    expect(result.props.src).toBe("/api/assets/featured-asset");
-    expect(result.props.alt).toBe("Sunrise over the valley");
-    expect(result.props.caption).toBe("");
+    const imageProps = result.props as { src?: string; alt?: string; caption?: string };
+    expect(imageProps.src).toBe("/api/assets/featured-asset");
+    expect(imageProps.alt).toBe("Sunrise over the valley");
+    expect(imageProps.caption).toBe("");
   });
 
   it("keeps static fallback content when an article field is empty", () => {
@@ -63,7 +64,7 @@ describe("article template bindings", () => {
     } as typeof block;
 
     const result = resolveArticleBlockBindings(configured, { body: "" });
-    expect(result.props.content).toBe("<p>Static fallback</p>");
+    expect((result.props as { content?: string }).content).toBe("<p>Static fallback</p>");
   });
 
   it("sanitizes rich HTML and rejects unsafe bound URLs", () => {
@@ -75,8 +76,9 @@ describe("article template bindings", () => {
     const sanitizedText = resolveArticleBlockBindings(configuredText, {
       body: '<p>Safe</p><script>alert(1)</script><a href="javascript:alert(1)">bad</a>',
     });
-    expect(sanitizedText.props.content).not.toContain("<script>");
-    expect(sanitizedText.props.content).not.toContain("javascript:");
+    const sanitizedProps = sanitizedText.props as { content?: string };
+    expect(sanitizedProps.content).not.toContain("<script>");
+    expect(sanitizedProps.content).not.toContain("javascript:");
 
     const button = createBlock("button");
     const configuredButton = {
@@ -84,6 +86,6 @@ describe("article template bindings", () => {
       props: { ...button.props, url: "/fallback", bindings: { url: "metaDesc" } },
     } as typeof button;
     const safeButton = resolveArticleBlockBindings(configuredButton, { metaDesc: "javascript:alert(1)" });
-    expect(safeButton.props.url).toBe("/fallback");
+    expect((safeButton.props as { url?: string }).url).toBe("/fallback");
   });
 });

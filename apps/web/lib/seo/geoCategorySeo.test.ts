@@ -32,6 +32,9 @@ const baseCategory: CatalogCategory = {
   robotsIndex: true,
   robotsFollow: true,
   jsonSchema: null,
+  faq: [],
+  author: null,
+  authorUrl: null,
 };
 
 const stateRegion: CatalogRegion = {

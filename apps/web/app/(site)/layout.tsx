@@ -79,6 +79,7 @@ async function getSharedLayoutData(): Promise<SharedLayoutCache> {
     // Fire the company-by-tenant lookup in parallel with the initial batch.
     const companyByTenant = safeDb(() =>
       prisma.company.findUnique({ where: { tenantId: TENANT_ID } }),
+      null,
     );
 
     // Keep this destructuring aligned with the array order below: the company

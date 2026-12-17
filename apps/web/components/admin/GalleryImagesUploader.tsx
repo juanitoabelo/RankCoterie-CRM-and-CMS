@@ -51,13 +51,6 @@ export default function GalleryImagesUploader({
         <p className="text-sm text-zinc-600">
           {assetIds.length} image{assetIds.length !== 1 ? "s" : ""} selected
         </p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="text-xs text-blue-600 hover:underline"
-        >
-          + Add Images
-        </button>
       </div>
 
       {previewUrls.length > 0 && (

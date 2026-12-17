@@ -520,6 +520,7 @@ export default function BlogTemplateEditor({
             onRemove={onRemove}
             onDuplicate={onDuplicate}
             onUpdateColumn={onUpdateColumn}
+            onAddToColumn={onAddToColumn}
             themeColors={themeColors}
           />
         ) : (

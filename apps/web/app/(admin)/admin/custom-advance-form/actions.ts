@@ -28,7 +28,7 @@ function fieldsJson(fields: NonNullable<ReturnType<typeof validateCustomFormFiel
 }
 
 function settingsJson(settings: ReturnType<typeof normalizeCustomFormSettings>): Prisma.InputJsonObject {
-  const leadFields: Prisma.InputJsonObject = {};
+  const leadFields: Record<string, string> = {};
   for (const key of ["firstName", "lastName", "email", "phone", "message"] as const) {
     const value = settings.leadFields[key];
     if (value) leadFields[key] = value;

@@ -34,6 +34,43 @@ function parseDate(value: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+type PhoneEntry = { number: string; kind?: string };
+
+function phoneList(value: unknown): PhoneEntry[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry): PhoneEntry[] => {
+      if (!entry || typeof entry !== "object") return [];
+      const number = (entry as { number?: unknown }).number;
+      if (typeof number !== "string" || !number.trim()) return [];
+      const kind = (entry as { kind?: unknown }).kind;
+      return [{ number: number.trim(), ...(typeof kind === "string" ? { kind } : {}) }];
+    });
+  }
+  if (value && typeof value === "object") {
+    return Object.values(value as Record<string, unknown>).flatMap((entry): PhoneEntry[] =>
+      typeof entry === "string" && entry.trim()
+        ? [{ number: entry.trim(), kind: "mobile" }]
+        : [],
+    );
+  }
+  return [];
+}
+
+function mergePhones(existing: unknown, phone: string | null): Record<string, string> {
+  const base: Record<string, string> = {};
+  if (existing && typeof existing === "object" && !Array.isArray(existing)) {
+    for (const [key, value] of Object.entries(existing as Record<string, unknown>)) {
+      if (typeof value === "string") base[key] = value;
+    }
+  }
+  if (phone) base.mobile = phone;
+  return base;
+}
+
+function firstPhone(value: unknown): string {
+  return phoneList(value)[0]?.number ?? "";
+}
+
 function revalidateCrm(): void {
   revalidatePath("/admin/leads");
   revalidatePath("/admin/crm");
@@ -72,10 +109,7 @@ export async function importHubspotCsv(type: string, csv: string): Promise<Hubsp
         ...jsonRecord(existing?.intake),
         ...(contact.companyName ? { hubspotCompany: contact.companyName } : {}),
       };
-      const phones = {
-        ...jsonRecord(existing?.phones),
-        ...(contact.phone ? { mobile: contact.phone } : {}),
-      };
+      const phones = mergePhones(existing?.phones, contact.phone);
       if (existing) {
         await prisma.lead.update({
           where: { id: existing.id },
@@ -209,7 +243,7 @@ export async function getHubspotExportCsv(type: string): Promise<{ filename: str
           {
             key: "phone",
             label: "Phone",
-            value: (row) => String(jsonRecord(row.phones).mobile ?? ""),
+            value: (row) => firstPhone(row.phones),
           },
           { key: "status", label: "Lifecycle Stage", value: (row) => row.status.toLowerCase() },
         ],

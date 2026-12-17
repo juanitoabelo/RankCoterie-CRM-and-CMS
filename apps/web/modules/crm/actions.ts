@@ -121,7 +121,7 @@ function revalidateCrm(dealId?: string) {
   if (dealId) revalidatePath(`/admin/crm/deals/${dealId}`);
 }
 
-async function crmActor(): Promise<{ user: Awaited<ReturnType<typeof requireSection>>; access: CrmAccess }> {
+export async function crmActor(): Promise<{ user: Awaited<ReturnType<typeof requireSection>>; access: CrmAccess }> {
   const user = await requireSection("crm");
   return { user, access: await getCrmAccessForUser(user) };
 }
@@ -566,6 +566,20 @@ export async function deleteDeal(dealId: string): Promise<CrmActionResult> {
     where: { id: dealId, tenantId: TENANT_ID, ...dealAccessWhere(access) },
   });
   if (!deal) return { ok: false, error: "Deal not found." };
+  // Remove attachment files from storage
+  const attachments = await prisma.crmAttachment.findMany({
+    where: { dealId, tenantId: TENANT_ID },
+    select: { storageProvider: true, storageKey: true },
+  });
+  for (const att of attachments) {
+    if (att.storageProvider && att.storageKey) {
+      try {
+        await deleteCrmFile(att.storageProvider, att.storageKey);
+      } catch (error) {
+        reportCrmIssue("error", "crm.deals.delete", error, { dealId });
+      }
+    }
+  }
   await prisma.deal.delete({ where: { id: dealId } });
   await logAudit({
     action: "DEAL_DELETE",
@@ -820,6 +834,11 @@ export async function createDealFromLead(leadId: string): Promise<CrmActionResul
     },
   });
   if (!lead) return { ok: false, error: "Lead not found." };
+  // Duplicate guard: check if a deal already exists for this lead
+  const existingDeal = await prisma.deal.findFirst({
+    where: { tenantId: TENANT_ID, leadId: lead.id, ...dealAccessWhere(access) },
+  });
+  if (existingDeal) return { ok: false, error: "A deal already exists for this lead." };
   const stage = await getDefaultCrmStage();
   if (!stage) return { ok: false, error: "No pipeline stage is available." };
   const phones = Array.isArray(lead.phones)
@@ -868,7 +887,28 @@ export async function createDealFromLead(leadId: string): Promise<CrmActionResul
     reason: `Deal created from lead "${name}"`,
     meta: { leadId },
   });
+  if (deal.ownerId && deal.ownerId !== user.id) {
+    await notifyCrmUser({
+      userId: deal.ownerId,
+      type: "DEAL_ASSIGNED",
+      title: "New deal assigned",
+      body: deal.title,
+      link: `/admin/crm/deals/${deal.id}`,
+    }).catch(() => null);
+  }
   revalidateEntity({ leadId, dealId: deal.id });
+  await runCrmWorkflows("deal.created", {
+    dealId: deal.id,
+    title: deal.title,
+    value: Number(deal.value),
+    stageId: deal.stageId,
+    stageLabel: stage.label,
+    leadId,
+    clientId: null,
+    ownerId: deal.ownerId,
+    source: deal.source,
+    userId: user.id,
+  }).catch((error) => reportCrmIssue("error", "crm.workflow.dealCreated", error));
   return { ok: true, message: "Deal created from lead.", id: deal.id };
 }
 
@@ -934,7 +974,28 @@ export async function createDealFromClient(clientId: string): Promise<CrmActionR
     reason: `Deal created from client "${name}"`,
     meta: { clientId },
   });
+  if (deal.ownerId && deal.ownerId !== user.id) {
+    await notifyCrmUser({
+      userId: deal.ownerId,
+      type: "DEAL_ASSIGNED",
+      title: "New deal assigned",
+      body: deal.title,
+      link: `/admin/crm/deals/${deal.id}`,
+    }).catch(() => null);
+  }
   revalidateEntity({ clientId, dealId: deal.id });
+  await runCrmWorkflows("deal.created", {
+    dealId: deal.id,
+    title: deal.title,
+    value: Number(deal.value),
+    stageId: deal.stageId,
+    stageLabel: stage.label,
+    leadId: null,
+    clientId,
+    ownerId: deal.ownerId,
+    source: deal.source,
+    userId: user.id,
+  }).catch((error) => reportCrmIssue("error", "crm.workflow.dealCreated", error));
   return { ok: true, message: "Deal created from client.", id: deal.id };
 }
 
@@ -967,6 +1028,16 @@ export async function updateCrmStage(
       : stage.order;
   const isWon = typeof input.isWon === "boolean" ? input.isWon : stage.isWon;
   const isLost = isWon ? false : typeof input.isLost === "boolean" ? input.isLost : stage.isLost;
+  const nextActive = typeof input.active === "boolean" ? input.active : stage.active;
+  if (stage.active && !nextActive) {
+    const dealCount = await prisma.deal.count({ where: { tenantId: TENANT_ID, stageId } });
+    if (dealCount > 0) {
+      return {
+        ok: false,
+        error: `Move the ${dealCount} deal(s) in this stage before deactivating it.`,
+      };
+    }
+  }
   const updated = await prisma.crmStage.update({
     where: { id: stageId },
     data: {
@@ -975,7 +1046,7 @@ export async function updateCrmStage(
       order,
       isWon,
       isLost,
-      active: typeof input.active === "boolean" ? input.active : stage.active,
+      active: nextActive,
     },
   });
   await logAudit({
@@ -1000,7 +1071,8 @@ export async function createCrmStage(input: {
   if (!access.isAdmin) return { ok: false, error: "Only admins can create pipeline stages." };
   const label = input.label.trim();
   if (!label) return { ok: false, error: "Stage label is required." };
-  const stages = await getCrmStages();
+  const pipeline = await ensureCrmPipelines();
+  const stages = await getCrmStages(pipeline.id);
   let key = slugify(label);
   let suffix = 2;
   while (stages.some((stage) => stage.key === key)) {
@@ -1013,7 +1085,6 @@ export async function createCrmStage(input: {
       ? Math.round(input.order)
       : Math.max(0, ...stages.map((stage) => stage.order)) + 10;
   const isWon = Boolean(input.isWon);
-  const pipeline = await ensureCrmPipelines();
   const stage = await prisma.crmStage.create({
     data: {
       tenantId: TENANT_ID,
@@ -1178,6 +1249,18 @@ export async function crmDealEmailForm(formData: FormData): Promise<void> {
   const body = String(formData.get("body") ?? "").trim();
   if (!connectionId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject || !body) {
     redirect(`${returnTo}?error=${encodeURIComponent("Mailbox, recipient, subject, and body are required.")}`);
+  }
+  const connection = await prisma.crmEmailConnection.findFirst({
+    where: {
+      id: connectionId,
+      tenantId: TENANT_ID,
+      active: true,
+      ...(access.isAdmin ? {} : { userId: user.id }),
+    },
+    select: { id: true },
+  });
+  if (!connection) {
+    redirect(`${returnTo}?error=${encodeURIComponent("Mail connection not found.")}`);
   }
 
   if (await isEmailSuppressed(to)) {
@@ -1500,6 +1583,30 @@ export async function bulkDealAction(input: {
             client: tx,
           });
         }
+        // Run workflow for each deal
+        await runCrmWorkflows("deal.stage_changed", {
+          dealId: deal.id,
+          title: deal.title,
+          value: Number(deal.value),
+          stageId: stage.id,
+          stageLabel: stage.label,
+          previousStageId: deal.stageId,
+          previousStageLabel: deal.stage.label,
+          leadId: deal.leadId,
+          clientId: deal.clientId,
+          ownerId: deal.ownerId,
+          source: deal.source,
+        }).catch((error) => reportCrmIssue("error", "crm.workflow.bulkStageChanged", error));
+        // Notify new owner if changed
+        if (stageChanged && deal.ownerId && deal.ownerId !== user.id) {
+          await notifyCrmUser({
+            userId: deal.ownerId,
+            type: "DEAL_ASSIGNED",
+            title: "Deal assigned to you",
+            body: deal.title,
+            link: `/admin/crm/deals/${deal.id}`,
+          }).catch(() => null);
+        }
       }
     });
     await logAudit({
@@ -1522,6 +1629,34 @@ export async function bulkDealAction(input: {
   await prisma.deal.updateMany({
     where: { id: { in: deals.map((deal) => deal.id) } },
     data: { ownerId },
+  });
+  // Run workflows for each deal
+  await prisma.$transaction(async (tx) => {
+    for (const deal of deals) {
+      await runCrmWorkflows("deal.updated", {
+        dealId: deal.id,
+        title: deal.title,
+        value: Number(deal.value),
+        stageId: deal.stageId,
+        stageLabel: deal.stage.label,
+        previousStageId: deal.stageId,
+        previousStageLabel: deal.stage.label,
+        leadId: deal.leadId,
+        clientId: deal.clientId,
+        ownerId: ownerId,
+        source: deal.source,
+      }).catch((error) => reportCrmIssue("error", "crm.workflow.bulkOwnerUpdate", error));
+      // Notify new owner if changed
+      if (ownerId && ownerId !== deal.ownerId) {
+        await notifyCrmUser({
+          userId: ownerId,
+          type: "DEAL_ASSIGNED",
+          title: "Deal assigned to you",
+          body: deal.title,
+          link: `/admin/crm/deals/${deal.id}`,
+        }).catch(() => null);
+      }
+    }
   });
   await logAudit({
     action: "DEAL_BULK_UPDATE",

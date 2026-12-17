@@ -23,6 +23,8 @@ const category: CatalogCategory = {
   robotsFollow: true,
   jsonSchema: null,
   faq: [],
+  author: null,
+  authorUrl: null,
 };
 
 const state: CatalogRegion = {

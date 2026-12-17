@@ -222,6 +222,15 @@ export interface GeoFilterBarBlock extends BlockBase {
   };
 }
 
+export interface GeoCategoryAuthorBlock extends BlockBase {
+  type: "geoCategoryAuthor";
+  props: GeoBlockVisibilityProps & {
+    heading?: string;
+    label?: string;
+    style?: StyleBreakpoints;
+  };
+}
+
 export type GeoSidebarWidget =
   | { type: "states"; heading?: string; limit?: number }
   | { type: "listings"; heading?: string; limit?: number }
@@ -255,6 +264,7 @@ export type GeoCategoryTemplateBlock =
   | GeoSidebarBlock
   | GeoRegionChipsBlock
   | GeoFilterBarBlock
+  | GeoCategoryAuthorBlock
   | HeroBlock
   | TextBlock
   | ImageBlock
