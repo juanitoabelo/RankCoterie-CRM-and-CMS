@@ -79,14 +79,6 @@ export default async function DealTemplatesPage({
             Description
             <input name="description" maxLength={500} className={inputCls} />
           </label>
-          <label className="block text-sm text-zinc-600">
-            Name
-            <input name="name" required maxLength={120} className={inputCls} />
-          </label>
-          <label className="block text-sm text-zinc-600">
-            Description
-            <input name="description" maxLength={500} className={inputCls} />
-          </label>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-zinc-500">Title</label>
