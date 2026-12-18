@@ -27,7 +27,7 @@ import {
 } from "./access";
 import { notifyCrmUser } from "./notifications";
 import { mergeClients, mergeLeads } from "./merge";
-import { deleteCrmFile } from "@/lib/crm-storage";
+import { deleteCrmFile, readCrmFile } from "@/lib/crm-storage";
 import { reportCrmIssue } from "@/lib/monitoring";
 import { sendCrmEmail, syncUserCrmEmailConnections } from "./oauth-sync";
 import { runCrmWorkflows } from "./workflow-runner";
@@ -1226,6 +1226,23 @@ export async function crmActivityForm(formData: FormData): Promise<void> {
   redirect(`${returnTo}?ok=${encodeURIComponent("Activity logged.")}`);
 }
 
+function emailHtmlToText(html: string): string {
+  const text = html
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "\n- ")
+    .replace(/<\/?(p|div|li|h[1-6]|tr|blockquote)[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+  return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 export async function crmDealEmailForm(formData: FormData): Promise<void> {
   const user = await requireSection("crm");
   const access = await getCrmAccessForUser(user);
@@ -1246,9 +1263,51 @@ export async function crmDealEmailForm(formData: FormData): Promise<void> {
   const connectionId = String(formData.get("connectionId") ?? "").trim();
   const to = String(formData.get("toEmail") ?? deal.contactEmail ?? "").trim();
   const subject = String(formData.get("subject") ?? "").trim();
-  const body = String(formData.get("body") ?? "").trim();
+  const bodyHtmlInput = String(formData.get("bodyHtml") ?? "").trim();
+  const rawBody = String(formData.get("body") ?? "").trim();
+  const body = bodyHtmlInput ? emailHtmlToText(bodyHtmlInput) : rawBody;
+  const htmlBody = bodyHtmlInput && body ? bodyHtmlInput : null;
   if (!connectionId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject || !body) {
     redirect(`${returnTo}?error=${encodeURIComponent("Mailbox, recipient, subject, and body are required.")}`);
+  }
+
+  const attachmentIds = [
+    ...new Set(
+      formData
+        .getAll("attachmentIds")
+        .flatMap((value) => String(value).split(","))
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const emailAttachments: Array<{ filename: string; mimeType: string; content: Buffer }> = [];
+  if (attachmentIds.length > 0) {
+    const rows = await prisma.crmAttachment.findMany({
+      where: { id: { in: attachmentIds }, tenantId: TENANT_ID, dealId: deal.id },
+      include: { asset: { select: { bytes: true } } },
+    });
+    for (const row of rows) {
+      let content: Buffer | null = null;
+      try {
+        if (row.storageProvider === "vercel-blob" && row.storageKey) {
+          const stored = await readCrmFile(row.storageKey);
+          if (stored && stored.statusCode !== 304) {
+            content = Buffer.from(await new Response(stored.stream).arrayBuffer());
+          }
+        } else if (row.asset?.bytes) {
+          content = Buffer.from(row.asset.bytes);
+        }
+      } catch (error) {
+        reportCrmIssue("error", "crm.email.attachment.read", error, { attachmentId: row.id });
+      }
+      if (content) {
+        emailAttachments.push({
+          filename: row.filename,
+          mimeType: row.mimeType,
+          content,
+        });
+      }
+    }
   }
   const connection = await prisma.crmEmailConnection.findFirst({
     where: {
@@ -1270,7 +1329,7 @@ export async function crmDealEmailForm(formData: FormData): Promise<void> {
   }
 
   const trackingToken = generateTrackingToken();
-  const tracked = prepareTrackedEmail({ body, htmlBody: null, token: trackingToken });
+  const tracked = prepareTrackedEmail({ body, htmlBody, token: trackingToken });
   const headers = {
     "List-Unsubscribe": `<${tracked.unsubscribeUrl}>`,
     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -1302,6 +1361,7 @@ export async function crmDealEmailForm(formData: FormData): Promise<void> {
       body: tracked.body,
       htmlBody: tracked.htmlBody,
       headers,
+      attachments: emailAttachments,
     });
     const sentAt = new Date();
     await prisma.crmEmailMessage.update({

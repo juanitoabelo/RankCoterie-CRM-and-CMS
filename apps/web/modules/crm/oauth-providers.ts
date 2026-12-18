@@ -437,12 +437,19 @@ export async function fetchOAuthActivities(
     : microsoftActivities(accessToken, cursor);
 }
 
+export type OutboundOAuthAttachment = {
+  filename: string;
+  mimeType: string;
+  content: Buffer;
+};
+
 export type OutboundOAuthEmail = {
   to: string;
   subject: string;
   body: string;
   htmlBody?: string | null;
   headers?: Record<string, string> | null;
+  attachments?: OutboundOAuthAttachment[];
 };
 
 function validateRecipient(to: string): string {
@@ -484,6 +491,14 @@ function base64MimeBody(value: string): string {
   return Buffer.from(value.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64");
 }
 
+function wrapBase64(content: Buffer): string {
+  return content.toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd();
+}
+
+function mimeParam(value: string): string {
+  return value.replace(/[\r\n\"]/g, "_");
+}
+
 export async function sendOAuthEmail(
   provider: OAuthProvider,
   accessToken: string,
@@ -492,28 +507,30 @@ export async function sendOAuthEmail(
   const to = validateRecipient(message.to);
   const subject = message.subject.trim() || "(no subject)";
   const htmlBody = message.htmlBody?.trim() || null;
+  const attachments = message.attachments ?? [];
   const extraHeaders = listUnsubscribeHeaders(message.headers);
 
   if (provider === "google") {
     const subjectHeader = `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
+    const baseHeaders = [
+      `To: ${to}`,
+      `Subject: ${subjectHeader}`,
+      "MIME-Version: 1.0",
+      ...extraHeaders.map(([name, value]) => `${name}: ${value.replace(/[\r\n]+/g, " ")}`),
+    ];
     let raw: string;
-    if (!htmlBody) {
+    if (!htmlBody && attachments.length === 0) {
       raw = [
-        `To: ${to}`,
-        `Subject: ${subjectHeader}`,
-        "MIME-Version: 1.0",
+        ...baseHeaders,
         "Content-Type: text/plain; charset=UTF-8",
         "",
         message.body.replace(/\r?\n/g, "\r\n"),
       ].join("\r\n");
-    } else {
+    } else if (attachments.length === 0) {
       const boundary = `----=canopy_${randomBytes(12).toString("hex")}`;
       raw = [
-        `To: ${to}`,
-        `Subject: ${subjectHeader}`,
-        "MIME-Version: 1.0",
+        ...baseHeaders,
         `Content-Type: multipart/alternative; boundary="${boundary}"`,
-        ...extraHeaders.map(([name, value]) => `${name}: ${value.replace(/[\r\n]+/g, " ")}`),
         "",
         `--${boundary}`,
         "Content-Type: text/plain; charset=UTF-8",
@@ -525,9 +542,60 @@ export async function sendOAuthEmail(
         "Content-Type: text/html; charset=UTF-8",
         "Content-Transfer-Encoding: base64",
         "",
-        base64MimeBody(htmlBody),
+        base64MimeBody(htmlBody ?? ""),
         "",
         `--${boundary}--`,
+      ].join("\r\n");
+    } else {
+      const mixedBoundary = `----=canopy_mix_${randomBytes(12).toString("hex")}`;
+      const altBoundary = `----=canopy_alt_${randomBytes(12).toString("hex")}`;
+      const bodyParts = htmlBody
+        ? [
+            `--${mixedBoundary}`,
+            `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+            "",
+            `--${altBoundary}`,
+            "Content-Type: text/plain; charset=UTF-8",
+            "Content-Transfer-Encoding: base64",
+            "",
+            base64MimeBody(message.body),
+            "",
+            `--${altBoundary}`,
+            "Content-Type: text/html; charset=UTF-8",
+            "Content-Transfer-Encoding: base64",
+            "",
+            base64MimeBody(htmlBody),
+            "",
+            `--${altBoundary}--`,
+          ]
+        : [
+            `--${mixedBoundary}`,
+            "Content-Type: text/plain; charset=UTF-8",
+            "Content-Transfer-Encoding: base64",
+            "",
+            base64MimeBody(message.body),
+          ];
+      const attachmentParts = attachments.flatMap((attachment) => {
+        const mimeType = attachment.mimeType || "application/octet-stream";
+        const filename = mimeParam(attachment.filename);
+        return [
+          `--${mixedBoundary}`,
+          `Content-Type: ${mimeType}; name="${filename}"`,
+          `Content-Disposition: attachment; filename="${filename}"`,
+          "Content-Transfer-Encoding: base64",
+          "",
+          wrapBase64(attachment.content),
+        ];
+      });
+      raw = [
+        ...baseHeaders,
+        `Content-Type: multipart/mixed; boundary="${mixedBoundary}"`,
+        "",
+        ...bodyParts,
+        "",
+        ...attachmentParts,
+        "",
+        `--${mixedBoundary}--`,
       ].join("\r\n");
     }
     const result = await oauthPost<{ id?: string }>(
@@ -548,6 +616,14 @@ export async function sendOAuthEmail(
   };
   if (extraHeaders.length > 0) {
     email.internetMessageHeaders = extraHeaders.map(([name, value]) => ({ name, value }));
+  }
+  if (attachments.length > 0) {
+    email.attachments = attachments.map((attachment) => ({
+      "@odata.type": "#microsoft.graph.fileAttachment",
+      name: attachment.filename,
+      contentType: attachment.mimeType || "application/octet-stream",
+      contentBytes: attachment.content.toString("base64"),
+    }));
   }
   const draft = await oauthPost<{ id?: string }>(
     "https://graph.microsoft.com/v1.0/me/messages",

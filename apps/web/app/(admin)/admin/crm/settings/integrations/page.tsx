@@ -57,6 +57,21 @@ export default async function CrmIntegrationsPage({
 
       <form action={crmIntegrationSettingsForm} className="mt-6 space-y-6">
         <section className="rounded-xl border border-zinc-200 bg-white p-5">
+        <details className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+          <summary className="font-medium text-zinc-800 cursor-pointer">
+            How to get OAuth Application credentials
+          </summary>
+          <ul className="mt-3 text-sm text-zinc-600 space-y-2">
+            <li>
+              <strong>Google:</strong> Go to Google Cloud Console → APIs &amp; Services → Credentials → Create credentials → OAuth client ID (Web application). Set Authorized redirect URI to https://<your-domain>/api/crm/oauth/google/callback. Copy Client ID and Client secret.
+            </li>
+            <li>
+              <strong>Microsoft:</strong> Go to Azure portal → App registrations → New registration. Note Application (client) ID, create a client secret, add redirect URI https://<your-domain>/api/crm/oauth/microsoft/callback, note Directory (tenant) ID. Copy those values.
+            </li>
+            <li>
+              <strong>Redirect base URL:</strong> Enter your site origin, e.g. https://crm.example.com, in the OAuth redirect base URL field.
+            </li>
+          </ul>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
             OAuth applications
           </h2>
@@ -64,6 +79,7 @@ export default async function CrmIntegrationsPage({
             Register <code className="text-xs">/api/crm/oauth/google/callback</code> and{" "}
             <code className="text-xs">/api/crm/oauth/microsoft/callback</code> with your provider.
           </p>
+        </details>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block text-sm">
               <span className="text-zinc-600">Google client ID</span>

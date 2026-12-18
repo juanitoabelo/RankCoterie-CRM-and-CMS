@@ -31,6 +31,12 @@ export type CrmSyncSummary = {
   error?: string;
 };
 
+export type CrmOutboundEmailAttachment = {
+  filename: string;
+  mimeType: string;
+  content: Buffer;
+};
+
 export type CrmOutboundEmailInput = {
   connectionId: string;
   userId?: string;
@@ -39,6 +45,7 @@ export type CrmOutboundEmailInput = {
   body: string;
   htmlBody?: string | null;
   headers?: Record<string, string> | null;
+  attachments?: CrmOutboundEmailAttachment[];
 };
 
 export async function getCrmEmailConnections(userId?: string): Promise<CrmEmailConnectionPublic[]> {
@@ -115,6 +122,7 @@ export async function sendCrmEmail(
       body: input.body,
       htmlBody: input.htmlBody,
       headers: input.headers,
+      attachments: input.attachments,
     });
     return { ...result, fromEmail: connection.email };
   } catch (error) {

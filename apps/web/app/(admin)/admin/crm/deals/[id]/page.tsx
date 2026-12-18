@@ -21,12 +21,12 @@ import {
   crmLineItemAddForm,
   crmLineItemDeleteForm,
   crmAttachmentDeleteForm,
-  crmDealEmailForm,
 } from "@/modules/crm/actions";
 import { FlashBanner } from "@/components/admin/FlashBanner";
 import CrmTaskList from "@/components/admin/crm/CrmTaskList";
 import CrmTimeline from "@/components/admin/crm/CrmTimeline";
 import CrmAttachmentUpload from "@/components/admin/crm/CrmAttachmentUpload";
+import CrmDealEmailForm from "@/components/admin/crm/CrmDealEmailForm";
 import CustomFieldsPanel from "@/components/admin/custom-fields/CustomFieldsPanel";
 
 export const dynamic = "force-dynamic";
@@ -427,42 +427,16 @@ export default async function CrmDealDetailPage({
             <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
               Send email
             </h2>
-            <form action={crmDealEmailForm} className="mt-3 grid gap-2 sm:grid-cols-2">
-              <input type="hidden" name="dealId" value={deal.id} />
-              <input type="hidden" name="returnTo" value={returnTo} />
-              <select name="connectionId" required className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm sm:col-span-2">
-                <option value="">Choose a connected mailbox</option>
-                {connections.map((connection) => (
-                  <option key={connection.id} value={connection.id}>
-                    {connection.email} ({connection.provider})
-                  </option>
-                ))}
-              </select>
-              <input
-                name="toEmail"
-                type="email"
-                required
-                defaultValue={deal.contactEmail ?? ""}
-                placeholder="Recipient email"
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm sm:col-span-2"
-              />
-              <input
-                name="subject"
-                required
-                placeholder="Subject"
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm sm:col-span-2"
-              />
-              <textarea
-                name="body"
-                required
-                rows={4}
-                placeholder="Email body"
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm sm:col-span-2"
-              />
-              <button className="rounded-lg bg-zinc-900 px-4 py-1.5 text-sm text-white sm:col-span-2">
-                Send email
-              </button>
-            </form>
+            <CrmDealEmailForm
+              dealId={deal.id}
+              returnTo={returnTo}
+              contactEmail={deal.contactEmail ?? ""}
+              connections={connections.map((connection) => ({
+                id: connection.id,
+                email: connection.email,
+                provider: connection.provider,
+              }))}
+            />
             {connections.length === 0 ? (
               <p className="mt-3 text-xs text-amber-700">
                 Connect a mailbox in CRM settings before sending email.
