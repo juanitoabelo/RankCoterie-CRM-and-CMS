@@ -5,8 +5,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAudit } from "@/lib/audit";
 import { requireCrmAdmin } from "@/modules/crm/access";
+import { requireSection } from "@/modules/auth";
 import { prisma, TENANT_ID } from "@/modules/shared";
 import { normalizeLiveChatSettings, validateLiveChatSettings } from "./settings-helpers";
+import { appendStaffReply, closeConversation } from "./chat";
 
 export async function saveLiveChatSettings(formData: FormData): Promise<void> {
   const { user: actor } = await requireCrmAdmin();
@@ -14,9 +16,16 @@ export async function saveLiveChatSettings(formData: FormData): Promise<void> {
     enabled: formData.get("enabled") === "on",
     title: String(formData.get("title") ?? ""),
     greeting: String(formData.get("greeting") ?? ""),
+    hoursText: String(formData.get("hoursText") ?? ""),
+    consentText: String(formData.get("consentText") ?? ""),
     position: String(formData.get("position") ?? "bottom-right"),
     accentColor: String(formData.get("accentColor") ?? ""),
     leadSource: String(formData.get("leadSource") ?? ""),
+    botEnabled: formData.get("botEnabled") === "on",
+    botPrompt: String(formData.get("botPrompt") ?? ""),
+    botFallbackText: String(formData.get("botFallbackText") ?? ""),
+    botMaxReplies: Number(formData.get("botMaxReplies") ?? ""),
+    botHandoffKeywords: String(formData.get("botHandoffKeywords") ?? ""),
   });
   const errors = validateLiveChatSettings(settings);
   if (errors.length > 0) {
@@ -43,4 +52,20 @@ export async function saveLiveChatSettings(formData: FormData): Promise<void> {
   revalidatePath("/admin/live-chat");
   revalidatePath("/");
   redirect("/admin/live-chat?ok=Live%20chat%20settings%20saved.");
+}
+
+export async function replyToConversation(conversationId: string, formData: FormData): Promise<void> {
+  const user = await requireSection("crm");
+  const body = String(formData.get("body") ?? "");
+  if (!body.trim()) return;
+  await appendStaffReply({ conversationId, userId: user.id, body });
+  revalidatePath(`/admin/live-chat/conversations/${conversationId}`);
+  revalidatePath("/admin/live-chat/conversations");
+}
+
+export async function closeConversationAction(conversationId: string): Promise<void> {
+  await requireSection("crm");
+  await closeConversation(conversationId);
+  revalidatePath("/admin/live-chat/conversations");
+  revalidatePath(`/admin/live-chat/conversations/${conversationId}`);
 }

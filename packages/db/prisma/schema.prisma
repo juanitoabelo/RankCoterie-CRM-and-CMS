@@ -771,6 +771,7 @@ model Lead {
   attachments        CrmAttachment[]
   listingLeads       ListingLead[]
   formSubmissions    CustomFormSubmission[]
+  chatConversations  ChatConversation[]
 
   @@index([tenantId, status])
   @@index([tenantId, score])
@@ -1378,6 +1379,37 @@ model CrmNotification {
   @@index([tenantId, userId, readAt])
   @@index([tenantId, createdAt])
   @@index([tenantId, userId, title, createdAt])
+}
+
+model ChatConversation {
+  id            String        @id @default(cuid())
+  tenantId      String
+  visitorName   String?
+  visitorEmail  String?
+  visitorToken  String        @unique
+  status        String        @default("OPEN") // OPEN | CLOSED
+  leadId        String?
+  lead          Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedToId  String?
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  messages      ChatMessage[]
+
+  @@index([tenantId, status, lastMessageAt])
+  @@index([tenantId, createdAt])
+}
+
+model ChatMessage {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         String // VISITOR | STAFF | BOT
+  senderUserId   String?
+  body           String
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId, createdAt])
 }
 
 model Invoice {
