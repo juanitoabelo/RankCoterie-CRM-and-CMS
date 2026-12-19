@@ -9,7 +9,7 @@ const primaryLinkCls =
   "inline-flex shrink-0 items-center rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800";
 
 export default async function ArticlesAdminPage() {
-  const { categories } = await getArticleCreateData();
+  const { categories, authors, tags } = await getArticleCreateData();
   const formCategories = categories.map((c) => ({
     id: c.id,
     slug: c.slug,
@@ -44,6 +44,8 @@ export default async function ArticlesAdminPage() {
         <ArticleForm
           article={null}
           categories={formCategories}
+          authors={authors}
+          tags={tags}
           submitLabel="Create article"
         />
       </div>

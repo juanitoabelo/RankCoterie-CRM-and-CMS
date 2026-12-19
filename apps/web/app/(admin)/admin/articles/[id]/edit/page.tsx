@@ -13,7 +13,7 @@ export default async function ArticleEditPage({
 }) {
   const { id } = await params;
 
-  const { article, categories, regions } = await getArticleEditData(id);
+  const { article, categories, regions, authors, tags } = await getArticleEditData(id);
 
   if (!article) {
     return <p className="text-sm text-zinc-500">Article not found.</p>;
@@ -113,6 +113,15 @@ export default async function ArticleEditPage({
             metaDesc: article.metaDesc,
             featuredImageAssetId: article.featuredImageAssetId,
             categoryId: article.categoryId,
+            categoryIds:
+              article.categories.length > 0
+                ? article.categories.map((c) => c.categoryId)
+                : article.categoryId
+                  ? [article.categoryId]
+                  : [],
+            authorId: article.authorId,
+            authorName: article.author,
+            tagNames: article.tagLinks.map((link) => link.tag.name),
             status: article.status,
             seoTitle: article.seoTitle,
             metaKeywords: article.metaKeywords,
@@ -124,6 +133,8 @@ export default async function ArticleEditPage({
             jsonSchema: article.jsonSchema,
           }}
           categories={formCategories}
+          authors={authors}
+          tags={tags}
           submitLabel="Save changes"
         />
       </div>

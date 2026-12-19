@@ -75,6 +75,7 @@ model User {
   createdAt                DateTime             @default(now())
   customPostsAuthored      CustomPost[]         @relation("CustomPostAuthor")
   authoredCategories       Category[]           @relation("CategoryAuthor")
+  authoredArticles         ContentTemplate[]    @relation("ContentTemplateAuthor")
   // E-commerce relations
   vendorProducts           Product[]            @relation("ProductVendor")
   ordersAsCustomer         Order[]              @relation("OrderCustomer")
@@ -204,6 +205,7 @@ model Category {
   regionFeeds        CategoryRegionFeed[]
   listingCategories  ListingCategory[]
   contentTemplates   ContentTemplate[]
+  contentTemplateLinks ContentTemplateCategory[]
   contentSections    Section[]
   images             CategoryImage[]
   featuredPlacements FeaturedPlacement[]
@@ -633,11 +635,15 @@ model ContentTemplate {
   body                 String // tokens: {{region}} {{in region}} {{around region}} {{near region}} ...
   metaDesc             String?
   author               String? // subtopic author name
+  authorId             String?
+  authorUser           User?             @relation("ContentTemplateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   featuredImageAssetId String?           @unique // FK to Asset for featured image
   featuredImage        Asset?            @relation(fields: [featuredImageAssetId], references: [id])
   displaySections      Json? // boolean array [s1, s2, s3, s4, s5] for topic section visibility
   categoryId           String?
   category             Category?         @relation(fields: [categoryId], references: [id])
+  categories           ContentTemplateCategory[]
+  tagLinks             ContentTemplateTag[]
   status               ContentStatus     @default(DRAFT)
   publishedAt          DateTime?
   createdAt            DateTime          @default(now())
@@ -660,6 +666,38 @@ model ContentTemplate {
   // title-ordered lists, both tenant-scoped.
   @@index([tenantId, status, updatedAt])
   @@index([tenantId, title])
+}
+
+model ContentTemplateCategory {
+  templateId String
+  template   ContentTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, categoryId])
+  @@index([categoryId])
+}
+
+model ArticleTag {
+  id        String               @id @default(cuid())
+  tenantId  String
+  name      String
+  slug      String
+  createdAt DateTime             @default(now())
+  templates ContentTemplateTag[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, name])
+}
+
+model ContentTemplateTag {
+  templateId String
+  template   ContentTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tagId      String
+  tag        ArticleTag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, tagId])
+  @@index([tagId])
 }
 
 model ContentVariant {

@@ -122,23 +122,54 @@ export async function getArticleById(id: string) {
   });
 }
 
-/** Fetch article edit data — includes variants, categories, and regions */
+/** Active staff users who can be assigned as an article author. */
+export async function getArticleAuthorOptions() {
+  return prisma.user.findMany({
+    where: {
+      tenantId: TENANT_ID,
+      active: true,
+      roles: { some: { role: { in: ["SUPER_ADMIN", "ADMIN", "EDITOR", "MARKETING"] } } },
+    },
+    select: { id: true, firstName: true, lastName: true, email: true },
+    orderBy: [{ firstName: "asc" }, { lastName: "asc" }, { email: "asc" }],
+  });
+}
+
+/** Fetch article edit data — includes variants, categories, tags, authors, and regions */
 export async function getArticleEditData(id: string) {
-  const [article, categories, regions] = await Promise.all([
+  const [article, categories, regions, authors, tags] = await Promise.all([
     prisma.contentTemplate.findUnique({
       where: { id, tenantId: TENANT_ID },
-      include: { variants: { select: { id: true, regionId: true, status: true } } },
+      include: {
+        variants: { select: { id: true, regionId: true, status: true } },
+        categories: { select: { categoryId: true } },
+        tagLinks: { select: { tag: { select: { id: true, name: true } } } },
+      },
     }),
     prisma.category.findMany({ orderBy: { slug: "asc" } }),
     prisma.region.findMany({ orderBy: [{ priority: "asc" }, { id: "asc" }] }),
+    getArticleAuthorOptions(),
+    prisma.articleTag.findMany({
+      where: { tenantId: TENANT_ID },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
-  return { article, categories, regions };
+  return { article, categories, regions, authors, tags };
 }
 
 /** Fetch data for the new article page — categories for the category picker. */
 export async function getArticleCreateData() {
-  const categories = await prisma.category.findMany({ orderBy: { slug: "asc" } });
-  return { categories };
+  const [categories, authors, tags] = await Promise.all([
+    prisma.category.findMany({ orderBy: { slug: "asc" } }),
+    getArticleAuthorOptions(),
+    prisma.articleTag.findMany({
+      where: { tenantId: TENANT_ID },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+  return { categories, authors, tags };
 }
 
 /** Fetch a small set of article data for single-template visual previews. */

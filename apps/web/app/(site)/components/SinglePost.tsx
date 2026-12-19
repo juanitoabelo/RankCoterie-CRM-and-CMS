@@ -48,6 +48,7 @@ export async function getSinglePostSeo(
       robotsIndex: true,
       robotsFollow: true,
       category: { select: { title: true } },
+      categories: { select: { category: { select: { title: true } } } },
       variants: {
         where: { status: "LIVE" },
         select: { regionId: true },
@@ -108,6 +109,9 @@ export async function loadSinglePost(slug: string, region?: string) {
     where: { tenantId: TENANT_ID, slug, status: "LIVE" },
     include: {
       category: { select: { slug: true, title: true } },
+      categories: { select: { category: { select: { slug: true, title: true } } } },
+      tagLinks: { select: { tag: { select: { name: true } } } },
+      authorUser: { select: { firstName: true, lastName: true, email: true } },
       featuredImage: { select: { id: true, alt: true, caption: true } },
       variants: {
         where: { status: "LIVE" },
@@ -295,17 +299,57 @@ export function SinglePost({
           {article.title}
         </h1>
 
-        {article.category && (
-          <p className="mt-2 text-sm text-zinc-500">
-            in{" "}
-            <a
-              href={`/topic/${article.category.slug}/`}
-              className="underline underline-offset-2 hover:text-zinc-700"
-            >
-              {article.category.title}
-            </a>
-          </p>
-        )}
+        {(() => {
+          const allCategories =
+            article.categories.length > 0
+              ? article.categories.map((c) => c.category)
+              : article.category
+                ? [article.category]
+                : [];
+          const authorName = article.authorUser
+            ? `${article.authorUser.firstName ?? ""} ${article.authorUser.lastName ?? ""}`.trim() ||
+              article.authorUser.email
+            : article.author;
+          return (
+            <>
+              {(allCategories.length > 0 || authorName) && (
+                <p className="mt-2 text-sm text-zinc-500">
+                  {authorName && <span>By {authorName}</span>}
+                  {authorName && allCategories.length > 0 && <span> · </span>}
+                  {allCategories.length > 0 && (
+                    <span>
+                      in{" "}
+                      {allCategories.map((c, index) => (
+                        <span key={c.slug}>
+                          {index > 0 && ", "}
+                          <a
+                            href={`/topic/${c.slug}/`}
+                            className="underline underline-offset-2 hover:text-zinc-700"
+                          >
+                            {c.title}
+                          </a>
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </p>
+              )}
+              {article.tagLinks.length > 0 && (
+                <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                  <span>Tags:</span>
+                  {article.tagLinks.map((link) => (
+                    <span
+                      key={link.tag.name}
+                      className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-600"
+                    >
+                      {link.tag.name}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </>
+          );
+        })()}
 
         <div
           className="prose prose-zinc mt-8 max-w-none"

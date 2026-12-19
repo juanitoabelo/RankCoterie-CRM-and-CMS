@@ -17,6 +17,18 @@ export interface ArticleFormCategory {
   title: string;
 }
 
+export interface ArticleFormAuthor {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+}
+
+export interface ArticleFormTag {
+  id: string;
+  name: string;
+}
+
 export interface ArticleFormArticle {
   id: string;
   title: string;
@@ -25,6 +37,10 @@ export interface ArticleFormArticle {
   metaDesc: string | null;
   featuredImageAssetId?: string | null;
   categoryId: string | null;
+  categoryIds?: string[];
+  authorId?: string | null;
+  authorName?: string | null;
+  tagNames?: string[];
   status: string;
   seoTitle: string | null;
   metaKeywords: string | null;
@@ -52,10 +68,14 @@ const TOKEN_HELP = [
 export default function ArticleForm({
   article,
   categories,
+  authors = [],
+  tags = [],
   submitLabel,
 }: {
   article: ArticleFormArticle | null;
   categories: ArticleFormCategory[];
+  authors?: ArticleFormAuthor[];
+  tags?: ArticleFormTag[];
   submitLabel: string;
 }) {
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -63,6 +83,33 @@ export default function ArticleForm({
   const [showTokens, setShowTokens] = useState(false);
   const [body, setBody] = useState(article?.body ?? "");
   const [slug, setSlug] = useState(article?.slug ?? "");
+  const initialCategoryIds =
+    article?.categoryIds && article.categoryIds.length > 0
+      ? article.categoryIds
+      : article?.categoryId
+        ? [article.categoryId]
+        : [];
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(initialCategoryIds);
+  const [selectedAuthorId, setSelectedAuthorId] = useState(article?.authorId ?? "");
+  const [tagNames, setTagNames] = useState<string[]>(article?.tagNames ?? []);
+  const [tagInput, setTagInput] = useState("");
+
+  const addTag = (raw: string) => {
+    const name = raw.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!name) return;
+    setTagNames((prev) =>
+      prev.some((t) => t.toLowerCase() === name.toLowerCase()) ? prev : [...prev, name],
+    );
+    setTagInput("");
+  };
+  const removeTag = (name: string) => {
+    setTagNames((prev) => prev.filter((t) => t !== name));
+  };
+  const toggleCategory = (id: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
+    );
+  };
   const [seoData, setSeoData] = useState<SeoData>({
     seoTitle: article?.seoTitle ?? "",
     metaDesc: article?.metaDesc ?? "",
@@ -81,6 +128,10 @@ export default function ArticleForm({
 
   const onSubmit = (formData: FormData) => {
     formData.set("body", body);
+    formData.delete("categoryIds");
+    for (const categoryId of selectedCategories) formData.append("categoryIds", categoryId);
+    formData.set("authorId", selectedAuthorId);
+    formData.set("tags", JSON.stringify(tagNames));
     // Inject SEO data into formData
     formData.set("seoTitle", seoData.seoTitle);
     formData.set("metaDesc", seoData.metaDesc);
@@ -106,7 +157,7 @@ export default function ArticleForm({
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelCls}>Title *</label>
           <input
@@ -125,17 +176,6 @@ export default function ArticleForm({
             placeholder="auto-generated from title"
             onChange={(e) => setSlug(e.target.value)}
           />
-        </div>
-        <div>
-          <label className={labelCls}>Category</label>
-          <select name="categoryId" defaultValue={article?.categoryId ?? ""} className={inputCls}>
-            <option value="">None</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
@@ -187,6 +227,33 @@ export default function ArticleForm({
       </div>
 
       <div className="rounded-lg border border-zinc-200 p-4">
+        <h3 className="text-sm font-medium text-zinc-800">Categories</h3>
+        <p className="mt-1 text-xs text-zinc-500">Select one or more categories for this article.</p>
+        <div className="mt-3 grid max-h-56 gap-1 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2 sm:grid-cols-2">
+          {categories.length === 0 && (
+            <p className="text-xs text-zinc-500">No categories found.</p>
+          )}
+          {categories.map((c) => {
+            const checked = selectedCategories.includes(c.id);
+            return (
+              <label
+                key={c.id}
+                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggleCategory(c.id)}
+                  className="h-4 w-4 rounded border-zinc-300"
+                />
+                <span>{c.title}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-zinc-200 p-4">
         <h3 className="text-sm font-medium text-zinc-800">Featured image</h3>
         <p className="mt-1 text-xs text-zinc-500">
           Recommended dimensions: 1200 × 630 px (1.91:1 landscape).
@@ -198,6 +265,93 @@ export default function ArticleForm({
             currentAssetId={article?.featuredImageAssetId ?? null}
           />
         </div>
+      </div>
+
+      <div className="rounded-lg border border-zinc-200 p-4">
+        <h3 className="text-sm font-medium text-zinc-800">Tags</h3>
+        <p className="mt-1 text-xs text-zinc-500">
+          Type a tag and press Enter or comma to add it. Click a tag to remove it.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-zinc-300 px-2 py-1.5">
+          {tagNames.map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => removeTag(name)}
+              title={`Remove ${name}`}
+              className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-200"
+            >
+              {name} <span aria-hidden="true">×</span>
+            </button>
+          ))}
+          <input
+            value={tagInput}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.includes(",")) {
+                const parts = value.split(",");
+                parts.slice(0, -1).forEach(addTag);
+                setTagInput(parts[parts.length - 1]);
+              } else {
+                setTagInput(value);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                addTag(tagInput);
+              } else if (e.key === "Backspace" && tagInput === "" && tagNames.length > 0) {
+                removeTag(tagNames[tagNames.length - 1]);
+              }
+            }}
+            onBlur={() => addTag(tagInput)}
+            placeholder={tagNames.length === 0 ? "Add tags…" : "Add another tag…"}
+            className="min-w-[140px] flex-1 border-0 bg-transparent px-1 py-1 text-sm outline-none"
+          />
+        </div>
+        {tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-zinc-500">Existing:</span>
+            {tags
+              .filter((t) => !tagNames.some((n) => n.toLowerCase() === t.name.toLowerCase()))
+              .map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => addTag(t.name)}
+                  className="rounded-full border border-zinc-200 px-2 py-0.5 text-xs text-zinc-600 hover:border-zinc-300 hover:text-zinc-900"
+                >
+                  + {t.name}
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-lg border border-zinc-200 p-4">
+        <h3 className="text-sm font-medium text-zinc-800">Author</h3>
+        <p className="mt-1 text-xs text-zinc-500">Choose the author shown for this article.</p>
+        <select
+          name="authorId"
+          value={selectedAuthorId}
+          onChange={(e) => setSelectedAuthorId(e.target.value)}
+          className="mt-3 w-full max-w-sm rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+        >
+          <option value="">None</option>
+          {authors.map((u) => {
+            const name = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email;
+            return (
+              <option key={u.id} value={u.id}>
+                {name}
+              </option>
+            );
+          })}
+        </select>
+        {article?.authorName && !article.authorId && (
+          <p className="mt-2 text-xs text-zinc-500">
+            Current text author: {article.authorName}. Select a staff user to replace it.
+          </p>
+        )}
       </div>
 
       <CustomFieldsEditor contentType="article" recordId={article?.id} />
