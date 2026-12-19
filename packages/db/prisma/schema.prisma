@@ -1434,6 +1434,7 @@ model Invoice {
   emailSentAt         DateTime? // last time a payment email was sent to the client
   responseMsg         String?
   createdAt           DateTime        @default(now())
+  payout              MerchantPayout?
 
   @@index([clientId])
   @@index([merchantId])
@@ -1459,6 +1460,29 @@ model Merchant {
   feePercent      Decimal   @default(0)
   createdAt       DateTime  @default(now())
   invoices        Invoice[]
+  payouts         MerchantPayout[]
+}
+
+// One row per invoice paid out to a merchant through Stripe Connect.
+model MerchantPayout {
+  id               String   @id @default(cuid())
+  tenantId         String
+  invoiceId        String   @unique
+  invoice          Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  merchantId       String
+  merchant         Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  grossAmount      Decimal
+  feeAmount        Decimal
+  netAmount        Decimal
+  currency         String   @default("usd")
+  status           String   @default("PENDING") // PENDING | PAID | FAILED | REVERSED | REVERSAL_FAILED
+  stripeTransferId String?
+  error            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([merchantId])
+  @@index([status])
 }
 
 // ---------------------------------------------------------------------------

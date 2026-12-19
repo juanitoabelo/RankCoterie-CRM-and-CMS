@@ -23,6 +23,7 @@ import {
 import { logAudit } from "@/lib/audit";
 import { markOrderPaid, markOrderPaymentFailed } from "@/lib/billing/payment-events";
 import { applyCheckoutSessionToInvoice, markInvoiceLinkExpired } from "@/lib/billing/client-payments";
+import { reverseMerchantPayoutForInvoice } from "@/lib/billing/merchant-payouts";
 import { recordGatewayTransaction } from "@/lib/billing/gateway-transactions";
 import { verifyStripeCheckoutAmount } from "@/lib/billing/webhook-amounts";
 import {
@@ -312,6 +313,7 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
     reason: `Charge ${charge.id} refunded for ${invoice.client.firstName} ${invoice.client.lastName}`.trim(),
     meta: { chargeId: charge.id, amount: charge.amount_refunded },
   });
+  await reverseMerchantPayoutForInvoice(invoice.id, "charge refunded").catch(() => null);
 }
 
 async function handleChargeDisputeCreated(dispute: Stripe.Dispute) {

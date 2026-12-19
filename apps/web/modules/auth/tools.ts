@@ -134,6 +134,7 @@ export const ADMIN_TOOL_GROUPS: AdminToolGroup[] = [
       { key: "clients.list", section: "clients", href: "/admin/clients", label: "Clients" },
       { key: "invoices.list", section: "invoices", href: "/admin/invoices", label: "Invoices" },
       { key: "merchants.list", section: "merchants", href: "/admin/merchants", label: "Merchants" },
+      { key: "billing.paymentGateway", section: "billingPayment", href: "/admin/billing/payment-gateway", label: "Configure Payment Gateway" },
     ],
   },
   {
@@ -201,6 +202,7 @@ export const SECTION_LABELS: Record<string, string> = {
   clients: "Clients",
   invoices: "Invoices",
   merchants: "Merchants",
+  billingPayment: "Sales & Billing Payment Gateway",
   myCompany: "My Company",
   users: "Users",
   menus: "Menus",
@@ -249,6 +251,7 @@ export const DEFAULT_SECTION_ROLES: Record<string, string[]> = {
   clients: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],
   invoices: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],
   merchants: ["SUPER_ADMIN", "ADMIN", "SALES_REP"],
+  billingPayment: ["SUPER_ADMIN", "ADMIN"],
   listings: ["SUPER_ADMIN", "ADMIN", "REVIEWER"],
   reviewQueue: ["SUPER_ADMIN", "ADMIN", "REVIEWER"],
   products: ["SUPER_ADMIN", "ADMIN", "EDITOR"],

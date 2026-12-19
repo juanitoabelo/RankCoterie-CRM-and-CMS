@@ -2,7 +2,7 @@
  * Edit payment gateway — loads gateway by id and renders the edit form.
  */
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPaymentGatewayById } from "@/modules/ecommerce/queries";
 import GatewayEditForm from "@/components/admin/product/GatewayEditForm";
 
@@ -16,6 +16,9 @@ export default async function EditPaymentGatewayPage({
   const { id } = await params;
   const gateway = await getPaymentGatewayById(id);
   if (!gateway) notFound();
+  if (gateway.purpose === "CLIENT_BILLING") {
+    redirect(`/admin/billing/payment-gateway/${gateway.id}`);
+  }
 
   return (
     <div className="space-y-6">

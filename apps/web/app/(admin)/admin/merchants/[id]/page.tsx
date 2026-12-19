@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/modules/shared";
 import { requireSection } from "@/modules/auth";
 import { FlashBanner } from "@/components/admin/FlashBanner";
-import { merchantEditForm, merchantToggleForm } from "../actions";
+import {
+  merchantEditForm,
+  merchantPayoutForm,
+  merchantReversalForm,
+  merchantToggleForm,
+} from "../actions";
 
 export const revalidate = 0;
 export const dynamic = "force-dynamic";
@@ -30,7 +35,10 @@ export default async function AdminMerchantDetailPage({
       invoices: {
         orderBy: { createdAt: "desc" },
         take: 100,
-        include: { client: { select: { firstName: true, lastName: true } } },
+        include: {
+          client: { select: { firstName: true, lastName: true } },
+          payout: true,
+        },
       },
     },
   });
@@ -51,6 +59,16 @@ export default async function AdminMerchantDetailPage({
   const allApproved = merchant.invoices.filter((i) => i.status === "APPROVED");
   const lifetimeGross = allApproved.reduce((s, i) => s.add(i.amount), new Prisma.Decimal(0));
   const lifetimeNet = lifetimeGross.mul(1 - fee);
+
+  // Money we refunded to a client but could not pull back from the merchant
+  // (transfer reversal failed). The merchant owes this back to the platform.
+  const unrecoveredPayouts = merchant.invoices.filter(
+    (i) => i.payout?.status === "REVERSAL_FAILED",
+  );
+  const unrecoveredTotal = unrecoveredPayouts.reduce(
+    (s, i) => s.add(i.payout!.netAmount),
+    new Prisma.Decimal(0),
+  );
 
   const listings = await prisma.listing.findMany({
     select: { id: true, title: true },
@@ -158,7 +176,7 @@ export default async function AdminMerchantDetailPage({
               </select>
             </label>
             <label className="block text-sm">
-              <span className="text-zinc-600">Fee % (merchant cut)</span>
+              <span className="text-zinc-600">Fee % (platform fee)</span>
               <input
                 type="number"
                 name="feePercent"
@@ -183,7 +201,7 @@ export default async function AdminMerchantDetailPage({
           </h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-zinc-500">Merchant fee</dt>
+              <dt className="text-zinc-500">Platform fee</dt>
               <dd className="text-zinc-900">{merchant.feePercent.toFixed(2)}%</dd>
             </div>
             <div className="flex justify-between">
@@ -202,6 +220,20 @@ export default async function AdminMerchantDetailPage({
               <dt className="text-zinc-500">Lifetime (loaded, APPROVED)</dt>
               <dd className="text-zinc-900">
                 ${lifetimeGross.toFixed(2)} gross → ${lifetimeNet.toFixed(2)} net
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-zinc-500">
+                Unrecovered from merchant (reversal failed)
+              </dt>
+              <dd
+                className={
+                  unrecoveredPayouts.length > 0
+                    ? "font-medium text-red-700"
+                    : "text-zinc-900"
+                }
+              >
+                {unrecoveredPayouts.length} invoices · ${unrecoveredTotal.toFixed(2)}
               </dd>
             </div>
             <div className="flex justify-between">
@@ -224,8 +256,9 @@ export default async function AdminMerchantDetailPage({
             </div>
           </dl>
           <p className="mt-3 text-xs text-zinc-400">
-            Payout amounts are estimates from loaded invoices; actual settlement happens via the
-            configured payout method.
+            Paid invoices are sent to the merchant through Stripe Connect when this merchant is
+            ACTIVE, has a Stripe account ID, and uses payout method STRIPE_CONNECT. The payout
+            queue above is an estimate; check the Stripe payout column below for real transfers.
           </p>
         </section>
       </div>
@@ -241,6 +274,7 @@ export default async function AdminMerchantDetailPage({
             <th className="py-2 pr-4">Client</th>
             <th className="py-2 pr-4">Created</th>
             <th className="py-2 pr-4">In payout queue</th>
+            <th className="py-2 pr-4">Stripe payout</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
@@ -263,11 +297,71 @@ export default async function AdminMerchantDetailPage({
                   <span className="text-xs text-zinc-400">—</span>
                 )}
               </td>
+              <td className="py-3 pr-4">
+                {inv.payout ? (
+                  <div className="space-y-0.5">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        inv.payout.status === "PAID"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : inv.payout.status === "REVERSED"
+                            ? "bg-sky-50 text-sky-700"
+                            : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {inv.payout.status}
+                    </span>
+                    <p className="text-xs text-zinc-500">${inv.payout.netAmount.toFixed(2)}</p>
+                    {inv.payout.status === "REVERSAL_FAILED" && (
+                      <p className="max-w-xs text-xs font-medium text-red-700">
+                        Merchant owes ${inv.payout.netAmount.toFixed(2)}
+                      </p>
+                    )}
+                    {inv.payout.error && (
+                      <p className="max-w-xs text-xs text-red-600">{inv.payout.error}</p>
+                    )}
+                  </div>
+                ) : inv.status === "APPROVED" ? (
+                  <form action={merchantPayoutForm}>
+                    <input type="hidden" name="invoiceId" value={inv.id} />
+                    <input type="hidden" name="merchantId" value={merchant.id} />
+                    <button
+                      title="Send the merchant share to their Stripe Connect account"
+                      className="rounded border border-emerald-300 px-2 py-0.5 text-xs text-emerald-700 hover:bg-emerald-50"
+                    >
+                      Send payout
+                    </button>
+                  </form>
+                ) : (
+                  <span className="text-xs text-zinc-400">—</span>
+                )}
+                {inv.payout?.status === "FAILED" && (
+                  <form action={merchantPayoutForm} className="mt-1">
+                    <input type="hidden" name="invoiceId" value={inv.id} />
+                    <input type="hidden" name="merchantId" value={merchant.id} />
+                    <button className="rounded border border-amber-300 px-2 py-0.5 text-xs text-amber-700 hover:bg-amber-50">
+                      Retry payout
+                    </button>
+                  </form>
+                )}
+                {inv.payout?.status === "REVERSAL_FAILED" && (
+                  <form action={merchantReversalForm} className="mt-1">
+                    <input type="hidden" name="invoiceId" value={inv.id} />
+                    <input type="hidden" name="merchantId" value={merchant.id} />
+                    <button
+                      title="Try again to pull the merchant share back from their Stripe account"
+                      className="rounded border border-red-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
+                    >
+                      Retry reversal
+                    </button>
+                  </form>
+                )}
+              </td>
             </tr>
           ))}
           {merchant.invoices.length === 0 && (
             <tr>
-              <td colSpan={5} className="py-8 text-center text-sm text-zinc-400">
+              <td colSpan={6} className="py-8 text-center text-sm text-zinc-400">
                 No invoices linked to this merchant yet.
               </td>
             </tr>

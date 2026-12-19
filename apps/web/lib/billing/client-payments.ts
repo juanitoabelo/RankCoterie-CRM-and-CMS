@@ -14,6 +14,7 @@ import { logAudit } from "@/lib/audit";
 import { readStripeConfig } from "./checkout";
 import { getGatewayForPurpose } from "./gateways";
 import { activateListingFromInvoice } from "./listing-activation";
+import { settleMerchantPayoutForInvoice } from "./merchant-payouts";
 
 export type PaymentLinkResult =
   | { ok: true; url: string; reused: boolean }
@@ -29,37 +30,23 @@ export function payPageUrl(invoiceId: string): string {
 }
 
 /**
- * The gateway client payments run on:
- *  1. a gateway explicitly designated CLIENT_BILLING (separate account), else
- *  2. the only enabled Stripe gateway (single-account setups keep working
- *     until the admin splits purposes), else
- *  3. a clear error telling the admin to designate one.
+ * The gateway client payments run on: the enabled Sales & Billing gateway
+ * (purpose CLIENT_BILLING). Products/e-commerce gateways are never used here,
+ * so the site owner's Sales & Billing Stripe account is the one that takes
+ * invoice payments.
  */
 async function resolveClientBillingGateway() {
   const designated = await getGatewayForPurpose("CLIENT_BILLING");
   if (designated) return designated;
-
-  const stripeGateways = await prisma.paymentGateway.findMany({
-    where: { tenantId: TENANT_ID, type: "STRIPE", isEnabled: true },
-    orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
-  });
-  if (stripeGateways.length === 1) return stripeGateways[0];
-  if (stripeGateways.length > 1) {
-    return {
-      error:
-        "Multiple Stripe gateways are enabled but none is set to Client billing — set Purpose under Products → Payment Gateway so client payments use the right account.",
-    };
-  }
   return {
     error:
-      'No enabled gateway is set up for client payments. Set a gateway\'s Purpose to "Client billing" under Products → Payment Gateway.',
+      "No enabled Sales & Billing gateway is set up for client payments. Add one under Sales & Billing → Configure Payment Gateway.",
   };
 }
 
 /**
  * Create (or reuse) the hosted payment link for an invoice.
- * Uses the enabled CLIENT_BILLING gateway — a different Stripe account from
- * e-commerce/listings is supported by setting a separate gateway row's purpose.
+ * Uses the enabled Sales & Billing (CLIENT_BILLING) gateway only.
  */
 export async function createInvoicePaymentLink(invoiceId: string): Promise<PaymentLinkResult> {
   const invoice = await prisma.invoice.findUnique({
@@ -82,7 +69,7 @@ export async function createInvoicePaymentLink(invoiceId: string): Promise<Payme
   }
   const cfg = readStripeConfig(gateway.config);
   if (!cfg?.secretKey) {
-    return { ok: false, error: `Gateway "${gateway.name}" has no Stripe secret key configured.` };
+    return { ok: false, error: `Sales & Billing gateway "${gateway.name}" has no Stripe secret key configured.` };
   }
 
   const cents = Math.round(Number(invoice.amount) * 100);
@@ -188,6 +175,9 @@ export async function applyCheckoutSessionToInvoice(session: {
   await deactivateInvoicePaymentLink(invoice);
   // Company listing settlement — paid ⇒ the linked landing page goes LIVE.
   await activateListingFromInvoice(invoice, "stripe-payment-link").catch(() => false);
+  // Stripe Connect — pay the linked merchant their share (best effort; failures
+  // are stored on MerchantPayout so an admin can retry from the merchant page).
+  await settleMerchantPayoutForInvoice(invoice.id).catch(() => null);
   return true;
 }
 

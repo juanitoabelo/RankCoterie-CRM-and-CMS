@@ -10,7 +10,9 @@ import GatewayCreateForm from "@/components/admin/product/GatewayCreateForm";
 export const revalidate = 0;
 
 export default async function PaymentGatewayConfigPage() {
-  const gateways = await getPaymentGateways();
+  // Products → Configure Payment Gateway is for product/storefront payments only.
+  // Sales & Billing gateways (CLIENT_BILLING) live under Sales & Billing.
+  const gateways = (await getPaymentGateways()).filter((gw) => gw.purpose !== "CLIENT_BILLING");
 
   return (
     <div className="space-y-6">
@@ -25,6 +27,10 @@ export default async function PaymentGatewayConfigPage() {
         <h1 className="mt-1 text-2xl font-semibold text-zinc-900">Payment Gateway</h1>
         <p className="mt-1 text-sm text-zinc-500">
           {gateways.length} gateway{gateways.length === 1 ? "" : "s"} configured
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          These gateways take product and storefront payments only. For client invoice payments
+          and merchant payouts, use Sales &amp; Billing → Configure Payment Gateway.
         </p>
         <nav className="mt-3 flex flex-wrap gap-4 text-sm">
           <Link href="/admin/products" className="text-zinc-600 hover:text-zinc-900 hover:underline">

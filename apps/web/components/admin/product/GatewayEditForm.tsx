@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updatePaymentGateway } from "@/app/(admin)/admin/payment-gateways/actions";
+import { updateBillingGateway } from "@/app/(admin)/admin/billing/payment-gateway/actions";
 import { GATEWAY_FIELDS, GATEWAY_PURPOSE_OPTIONS } from "./gatewayFields";
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
@@ -26,8 +27,10 @@ function cfgBool(config: unknown, key: string): boolean {
 export default function GatewayEditForm({
   id,
   gateway,
+  scope = "products",
 }: {
   id: string;
+  scope?: "products" | "billing";
   gateway: {
     name: string;
     type: string;
@@ -37,12 +40,14 @@ export default function GatewayEditForm({
     config: unknown;
   };
 }) {
-  const [type, setType] = useState(gateway.type);
+  const billing = scope === "billing";
+  const [type, setType] = useState(billing ? "STRIPE" : gateway.type);
   const [message, setMessage] = useState<{ ok: boolean; error?: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  const fields = GATEWAY_FIELDS[type] ?? [];
+  const fields = GATEWAY_FIELDS[billing ? "STRIPE" : type] ?? [];
+  const purposeOptions = GATEWAY_PURPOSE_OPTIONS.filter((option) => option.value !== "CLIENT_BILLING");
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -50,7 +55,9 @@ export default function GatewayEditForm({
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        const result = await updatePaymentGateway(id, formData);
+        const result = billing
+          ? await updateBillingGateway(id, formData)
+          : await updatePaymentGateway(id, formData);
         if (result.ok) {
           setMessage({ ok: true });
           router.refresh();
@@ -90,49 +97,63 @@ export default function GatewayEditForm({
           />
         </div>
 
-        <div>
-          <label className={labelCls} htmlFor="gw-type">
-            Type <span className="text-red-500">*</span>
-          </label>
-          <select
-            id="gw-type"
-            name="type"
-            required
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
-              setMessage(null);
-            }}
-            className={inputCls}
-          >
-            <option value="STRIPE">Stripe</option>
-            <option value="PAYPAL">PayPal</option>
-            <option value="SQUARE">Square</option>
-            <option value="MANUAL">Manual / Cash on Delivery</option>
-          </select>
-        </div>
+        {billing ? (
+          <>
+            <input type="hidden" name="type" value="STRIPE" />
+            <input type="hidden" name="purpose" value="CLIENT_BILLING" />
+            <p className="text-xs text-zinc-500">
+              Type: Stripe · Purpose: Client billing (invoice payments).
+            </p>
+          </>
+        ) : (
+          <>
+            <div>
+              <label className={labelCls} htmlFor="gw-type">
+                Type <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="gw-type"
+                name="type"
+                required
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  setMessage(null);
+                }}
+                className={inputCls}
+              >
+                <option value="STRIPE">Stripe</option>
+                <option value="PAYPAL">PayPal</option>
+                <option value="SQUARE">Square</option>
+                <option value="MANUAL">Manual / Cash on Delivery</option>
+              </select>
+            </div>
 
-        <div>
-          <label className={labelCls} htmlFor="gw-purpose">
-            Purpose
-          </label>
-          <select
-            id="gw-purpose"
-            name="purpose"
-            defaultValue={gateway.purpose ?? "GENERAL"}
-            className={inputCls}
-          >
-            {GATEWAY_PURPOSE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-zinc-500">
-            Which payments this gateway receives — client billing, storefront orders or listing
-            plans can each use a different account.
-          </p>
-        </div>
+            <div>
+              <label className={labelCls} htmlFor="gw-purpose">
+                Purpose
+              </label>
+              <select
+                id="gw-purpose"
+                name="purpose"
+                defaultValue={
+                  gateway.purpose === "CLIENT_BILLING" ? "GENERAL" : gateway.purpose ?? "GENERAL"
+                }
+                className={inputCls}
+              >
+                {purposeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-zinc-500">
+                Storefront orders and listing plans can use separate accounts. Client billing
+                gateways live under Sales &amp; Billing → Configure Payment Gateway.
+              </p>
+            </div>
+          </>
+        )}
 
         {fields.map((field) =>
           field.checkbox ? (
@@ -162,7 +183,7 @@ export default function GatewayEditForm({
           ),
         )}
 
-        {type === "MANUAL" && (
+        {!billing && type === "MANUAL" && (
           <p className="text-xs text-zinc-500">
             Manual gateways require no API credentials — orders are marked for offline payment.
           </p>
@@ -188,7 +209,9 @@ export default function GatewayEditForm({
           </button>
           <button
             type="button"
-            onClick={() => router.push("/admin/products/payment-gateway")}
+            onClick={() =>
+              router.push(billing ? "/admin/billing/payment-gateway" : "/admin/products/payment-gateway")
+            }
             className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
           >
             Back to list

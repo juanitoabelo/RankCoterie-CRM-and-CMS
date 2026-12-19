@@ -7,6 +7,10 @@ import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
 import { TENANT_ID } from "@/modules/shared";
 import { requireSection } from "@/modules/auth";
+import {
+  reverseMerchantPayoutForInvoice,
+  settleMerchantPayoutForInvoice,
+} from "@/lib/billing/merchant-payouts";
 
 export type ActionResult = { ok: boolean; error?: string; message?: string; id?: string };
 
@@ -157,6 +161,35 @@ export async function merchantToggleForm(formData: FormData): Promise<void> {
   const result = await toggleMerchantStatus(merchantId);
   if (!result.ok) merchantDetailError(merchantId, result.error ?? "Could not toggle merchant.");
   merchantDetailOk(merchantId, result.message ?? "Merchant updated.");
+}
+
+export async function merchantPayoutForm(formData: FormData): Promise<void> {
+  await requireSection("merchants");
+  const invoiceId = String(formData.get("invoiceId") ?? "");
+  const merchantId = String(formData.get("merchantId") ?? "");
+  const result = await settleMerchantPayoutForInvoice(invoiceId, { retry: true });
+  if (!result.ok) {
+    merchantDetailError(merchantId, result.error);
+  }
+  merchantDetailOk(merchantId, result.message);
+}
+
+export async function retryMerchantPayoutReversal(invoiceId: string): Promise<ActionResult> {
+  await requireSection("merchants");
+  const result = await reverseMerchantPayoutForInvoice(invoiceId, "admin retry reversal");
+  if (!result.ok) return { ok: false, error: result.error };
+  return { ok: true, message: result.message };
+}
+
+export async function merchantReversalForm(formData: FormData): Promise<void> {
+  await requireSection("merchants");
+  const invoiceId = String(formData.get("invoiceId") ?? "");
+  const merchantId = String(formData.get("merchantId") ?? "");
+  const result = await retryMerchantPayoutReversal(invoiceId);
+  if (!result.ok) {
+    merchantDetailError(merchantId, result.error ?? "Could not reverse the merchant payout.");
+  }
+  merchantDetailOk(merchantId, result.message ?? "Merchant payout reversed.");
 }
 
 export async function merchantEditForm(formData: FormData): Promise<void> {

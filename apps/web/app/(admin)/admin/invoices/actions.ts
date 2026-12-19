@@ -10,6 +10,10 @@ import { requireSection } from "@/modules/auth";
 import { readStripeConfig } from "@/lib/billing/checkout";
 import { createInvoicePaymentLink, deactivateInvoicePaymentLink } from "@/lib/billing/client-payments";
 import { activateListingFromInvoice } from "@/lib/billing/listing-activation";
+import {
+  reverseMerchantPayoutForInvoice,
+  settleMerchantPayoutForInvoice,
+} from "@/lib/billing/merchant-payouts";
 import { sendInvoicePaymentEmail } from "@/lib/email/invoices";
 
 export type ActionResult = { ok: boolean; error?: string; message?: string; url?: string };
@@ -36,6 +40,12 @@ export async function overrideInvoiceStatus(invoiceId: string, status: string): 
     await deactivateInvoicePaymentLink(invoice);
     // Paid company-listing invoices take their landing page LIVE.
     await activateListingFromInvoice(invoice, "admin-override").catch(() => false);
+    // Pay the linked merchant through Stripe Connect when the invoice has a
+    // Stripe payment on record (best effort; retry from the merchant page).
+    await settleMerchantPayoutForInvoice(invoiceId).catch(() => null);
+  }
+  if (status === "REFUNDED") {
+    await reverseMerchantPayoutForInvoice(invoiceId, "invoice marked refunded").catch(() => null);
   }
   await logAudit({
     action: "INVOICE_STATUS_OVERRIDE",
@@ -51,8 +61,8 @@ export async function overrideInvoiceStatus(invoiceId: string, status: string): 
 
 /**
  * Which Stripe account took (or should take) this invoice's money:
- * the gateway recorded on the invoice first, else the designated
- * CLIENT_BILLING gateway, else any Stripe gateway (legacy behaviour).
+ * the gateway recorded on the invoice first, else the enabled Sales & Billing
+ * (CLIENT_BILLING) gateway. Products gateways are never used for invoices.
  */
 async function invoiceStripeGateway(invoice: { gatewayId?: string | null }) {
   if (invoice.gatewayId) {
@@ -61,12 +71,10 @@ async function invoiceStripeGateway(invoice: { gatewayId?: string | null }) {
     });
     if (gw) return gw;
   }
-  const clientBilling = await prisma.paymentGateway.findFirst({
+  return prisma.paymentGateway.findFirst({
     where: { tenantId: TENANT_ID, purpose: "CLIENT_BILLING", type: "STRIPE", isEnabled: true },
     orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
   });
-  if (clientBilling) return clientBilling;
-  return prisma.paymentGateway.findFirst({ where: { tenantId: TENANT_ID, type: "STRIPE" } });
 }
 
 async function stripeRefundInvoice(
@@ -110,6 +118,23 @@ export async function refundInvoice(invoiceId: string): Promise<ActionResult> {
   const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
   if (!invoice) return { ok: false, error: "Invoice not found." };
 
+  // Pull the merchant's share back FIRST, before the client refund. Then the
+  // full refund comes from the original payment, not only from our balance.
+  // If the reversal fails, still refund the client — the payout stays
+  // REVERSAL_FAILED so an admin can retry and collect from the merchant.
+  if (invoice.status !== "REFUNDED" && invoice.status !== "CHARGEDBACK") {
+    const reversal = await reverseMerchantPayoutForInvoice(invoiceId, "invoice refunded").catch(() => null);
+    if (reversal && !reversal.ok) {
+      await logAudit({
+        action: "MERCHANT_PAYOUT_REVERSAL_FAILED",
+        entity: "Invoice",
+        entityId: invoiceId,
+        reason: `Refund continues, but the merchant share could not be pulled back: ${reversal.error}`,
+        meta: { retry: true },
+      });
+    }
+  }
+
   const result = await stripeRefundInvoice(invoice);
   if (!result.ok) return { ok: false, error: result.error };
 
@@ -131,7 +156,15 @@ export async function refundInvoice(invoiceId: string): Promise<ActionResult> {
   });
   revalidatePath("/admin/invoices");
   revalidatePath(`/admin/clients/${invoice.clientId}`);
-  return { ok: true, message: result.manual ? "Invoice marked refunded (manual)." : "Refunded via Stripe." };
+  const payout = await prisma.merchantPayout.findUnique({ where: { invoiceId } });
+  const unrecovered =
+    payout?.status === "REVERSAL_FAILED"
+      ? ` Merchant share ($${payout.netAmount.toFixed(2)}) could not be pulled back. Retry the reversal from the merchant page or collect it from the merchant.`
+      : "";
+  return {
+    ok: true,
+    message: `${result.manual ? "Invoice marked refunded (manual)." : "Refunded via Stripe."}${unrecovered}`,
+  };
 }
 
 export async function voidInvoice(invoiceId: string): Promise<ActionResult> {
@@ -143,7 +176,9 @@ export async function voidInvoice(invoiceId: string): Promise<ActionResult> {
   }
 
   if (invoice.status === "APPROVED") {
-    // Voiding a settled charge is a refund at the gateway.
+    // Voiding a settled charge is a refund at the gateway. Pull the merchant
+    // share back first so the full refund can come from the original payment.
+    const reversal = await reverseMerchantPayoutForInvoice(invoiceId, "invoice voided").catch(() => null);
     const result = await stripeRefundInvoice(invoice);
     if (!result.ok) return { ok: false, error: result.error };
     await prisma.invoice.update({
@@ -164,7 +199,12 @@ export async function voidInvoice(invoiceId: string): Promise<ActionResult> {
     });
     revalidatePath("/admin/invoices");
     revalidatePath(`/admin/clients/${invoice.clientId}`);
-    return { ok: true, message: "Invoice voided (refunded)." };
+    const payout = await prisma.merchantPayout.findUnique({ where: { invoiceId } });
+    const unrecovered =
+      reversal && !reversal.ok && payout?.status === "REVERSAL_FAILED"
+        ? ` Merchant share ($${payout.netAmount.toFixed(2)}) could not be pulled back. Retry the reversal from the merchant page or collect it from the merchant.`
+        : "";
+    return { ok: true, message: `Invoice voided (refunded).${unrecovered}` };
   }
 
   await prisma.invoice.update({

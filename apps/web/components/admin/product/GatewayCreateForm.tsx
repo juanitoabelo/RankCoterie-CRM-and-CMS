@@ -3,18 +3,21 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createPaymentGateway } from "@/app/(admin)/admin/payment-gateways/actions";
+import { createBillingGateway } from "@/app/(admin)/admin/billing/payment-gateway/actions";
 import { GATEWAY_FIELDS, GATEWAY_PURPOSE_OPTIONS } from "./gatewayFields";
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
 const labelCls = "block text-sm font-medium text-zinc-800";
 
-export default function GatewayCreateForm() {
+export default function GatewayCreateForm({ scope = "products" }: { scope?: "products" | "billing" }) {
+  const billing = scope === "billing";
   const [type, setType] = useState("STRIPE");
   const [message, setMessage] = useState<{ ok: boolean; error?: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  const fields = GATEWAY_FIELDS[type] ?? [];
+  const fields = GATEWAY_FIELDS[billing ? "STRIPE" : type] ?? [];
+  const purposeOptions = GATEWAY_PURPOSE_OPTIONS.filter((option) => option.value !== "CLIENT_BILLING");
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -22,7 +25,7 @@ export default function GatewayCreateForm() {
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        const result = await createPaymentGateway(formData);
+        const result = billing ? await createBillingGateway(formData) : await createPaymentGateway(formData);
         if (result.ok) {
           setMessage({ ok: true });
           router.refresh();
@@ -40,6 +43,12 @@ export default function GatewayCreateForm() {
       <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
         Add Payment Gateway
       </h2>
+      {billing && (
+        <p className="mt-1 text-xs text-zinc-500">
+          Sales &amp; Billing: Stripe account for client invoice payments, refunds, and merchant
+          payouts. Product orders use Products → Configure Payment Gateway.
+        </p>
+      )}
 
       {message && (
         <p className={`mt-3 text-sm ${message.ok ? "text-emerald-700" : "text-red-600"}`}>
@@ -58,48 +67,60 @@ export default function GatewayCreateForm() {
             name="name"
             required
             className={inputCls}
-            placeholder="e.g. Stripe Payments"
+            placeholder={billing ? "e.g. Sales & Billing Stripe" : "e.g. Stripe Payments"}
           />
         </div>
 
-        <div>
-          <label className={labelCls} htmlFor="gw-type">
-            Type <span className="text-red-500">*</span>
-          </label>
-          <select
-            id="gw-type"
-            name="type"
-            required
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
-              setMessage(null);
-            }}
-            className={inputCls}
-          >
-            <option value="STRIPE">Stripe</option>
-            <option value="PAYPAL">PayPal</option>
-            <option value="SQUARE">Square</option>
-            <option value="MANUAL">Manual / Cash on Delivery</option>
-          </select>
-        </div>
+        {billing ? (
+          <>
+            <input type="hidden" name="type" value="STRIPE" />
+            <input type="hidden" name="purpose" value="CLIENT_BILLING" />
+            <p className="text-xs text-zinc-500">
+              Type: Stripe · Purpose: Client billing (invoice payments).
+            </p>
+          </>
+        ) : (
+          <>
+            <div>
+              <label className={labelCls} htmlFor="gw-type">
+                Type <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="gw-type"
+                name="type"
+                required
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  setMessage(null);
+                }}
+                className={inputCls}
+              >
+                <option value="STRIPE">Stripe</option>
+                <option value="PAYPAL">PayPal</option>
+                <option value="SQUARE">Square</option>
+                <option value="MANUAL">Manual / Cash on Delivery</option>
+              </select>
+            </div>
 
-        <div>
-          <label className={labelCls} htmlFor="gw-purpose">
-            Purpose
-          </label>
-          <select id="gw-purpose" name="purpose" defaultValue="GENERAL" className={inputCls}>
-            {GATEWAY_PURPOSE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-zinc-500">
-            Client billing, storefront orders and listing plans can use separate accounts —
-            set the purpose here.
-          </p>
-        </div>
+            <div>
+              <label className={labelCls} htmlFor="gw-purpose">
+                Purpose
+              </label>
+              <select id="gw-purpose" name="purpose" defaultValue="GENERAL" className={inputCls}>
+                {purposeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-zinc-500">
+                Storefront orders and listing plans can use separate accounts. Client billing
+                gateways live under Sales &amp; Billing → Configure Payment Gateway.
+              </p>
+            </div>
+          </>
+        )}
 
         {fields.map((field) =>
           field.checkbox ? (
@@ -128,7 +149,7 @@ export default function GatewayCreateForm() {
           ),
         )}
 
-        {type === "MANUAL" && (
+        {!billing && type === "MANUAL" && (
           <p className="text-xs text-zinc-500">
             Manual gateways require no API credentials — orders are marked for offline payment.
           </p>

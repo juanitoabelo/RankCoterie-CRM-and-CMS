@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   stripeCreate: vi.fn(),
   stripeUpdate: vi.fn(),
   logAudit: vi.fn(),
+  settleMerchantPayout: vi.fn(async () => ({ ok: true, skipped: "no_merchant", message: "" })),
 }));
 
 vi.mock("@/modules/shared", () => ({
@@ -29,6 +30,12 @@ vi.mock("@/modules/shared", () => ({
   TENANT_ID: "tenant-test",
 }));
 vi.mock("@/lib/audit", () => ({ logAudit: h.logAudit }));
+vi.mock("./merchant-payouts", () => ({
+  settleMerchantPayoutForInvoice: h.settleMerchantPayout,
+}));
+vi.mock("./listing-activation", () => ({
+  activateListingFromInvoice: vi.fn(async () => false),
+}));
 vi.mock("stripe", () => ({
   default: class StripeMock {
     paymentLinks = { create: h.stripeCreate, update: h.stripeUpdate };
@@ -139,45 +146,27 @@ describe("createInvoicePaymentLink", () => {
     expect(h.stripeCreate).not.toHaveBeenCalled();
   });
 
-  it("falls back to the only enabled Stripe gateway when none is designated", async () => {
+  it("does not fall back to a Products gateway when Sales & Billing has none", async () => {
     h.invoiceFindUnique.mockResolvedValue(invoiceRow());
     h.gwFindFirst.mockResolvedValue(null); // no CLIENT_BILLING gateway
     h.gwFindMany.mockResolvedValue([stripeGateway({ id: "gw_only", purpose: "GENERAL" })]);
-    h.stripeCreate.mockResolvedValue({ id: "plink_2", url: "https://buy.stripe.com/test_fallback" });
-    h.invoiceUpdate.mockResolvedValue({});
-
-    const result = await createInvoicePaymentLink("inv_1234567890");
-
-    expect(result).toMatchObject({ ok: true, url: "https://buy.stripe.com/test_fallback" });
-    expect(h.invoiceUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ gatewayId: "gw_only" }) }),
-    );
-  });
-
-  it("errors when several Stripe gateways exist and none is set to Client billing", async () => {
-    h.invoiceFindUnique.mockResolvedValue(invoiceRow());
-    h.gwFindFirst.mockResolvedValue(null);
-    h.gwFindMany.mockResolvedValue([
-      stripeGateway({ id: "gw_a", purpose: "ECOMMERCE" }),
-      stripeGateway({ id: "gw_b", purpose: "LISTING" }),
-    ]);
 
     const result = await createInvoicePaymentLink("inv_1234567890");
 
     expect(result).toMatchObject({ ok: false });
-    expect((result as { error: string }).error).toContain("Client billing");
+    expect((result as { error: string }).error).toContain("Sales & Billing");
+    expect(h.gwFindMany).not.toHaveBeenCalled();
     expect(h.stripeCreate).not.toHaveBeenCalled();
   });
 
-  it("errors with setup guidance when no Stripe gateway is configured", async () => {
+  it("errors with setup guidance when no Sales & Billing gateway is configured", async () => {
     h.invoiceFindUnique.mockResolvedValue(invoiceRow());
     h.gwFindFirst.mockResolvedValue(null);
-    h.gwFindMany.mockResolvedValue([]);
 
     const result = await createInvoicePaymentLink("inv_1234567890");
 
     expect(result).toMatchObject({ ok: false });
-    expect((result as { error: string }).error).toContain("Purpose");
+    expect((result as { error: string }).error).toContain("Sales & Billing");
   });
 
   it("rejects a non-Stripe designated gateway", async () => {
@@ -231,6 +220,8 @@ describe("applyCheckoutSessionToInvoice", () => {
     );
     // link deactivated so the reusable URL can't be charged twice
     expect(h.stripeUpdate).toHaveBeenCalledWith("plink_1", { active: false });
+    // merchant share is paid out through Stripe Connect after payment
+    expect(h.settleMerchantPayout).toHaveBeenCalledWith("inv_1234567890");
   });
 
   it("ignores sessions that are not invoice payments", async () => {

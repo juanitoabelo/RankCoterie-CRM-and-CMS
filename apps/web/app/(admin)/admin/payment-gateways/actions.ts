@@ -40,6 +40,12 @@ export async function createPaymentGateway(formData: FormData): Promise<ActionRe
 
   if (!name) return { ok: false, error: "Name is required." };
   if (!isGatewayPurpose(purposeRaw)) return { ok: false, error: `Unknown gateway purpose "${purposeRaw}".` };
+  if (purposeRaw === "CLIENT_BILLING") {
+    return {
+      ok: false,
+      error: "Client billing gateways are configured under Sales & Billing → Configure Payment Gateway.",
+    };
+  }
 
   try {
     const slug = slugify(name);
@@ -76,6 +82,19 @@ export async function updatePaymentGateway(id: string, formData: FormData): Prom
 
   if (!name) return { ok: false, error: "Name is required." };
   if (!isGatewayPurpose(purposeRaw)) return { ok: false, error: `Unknown gateway purpose "${purposeRaw}".` };
+  if (purposeRaw === "CLIENT_BILLING") {
+    return {
+      ok: false,
+      error: "Client billing gateways are configured under Sales & Billing → Configure Payment Gateway.",
+    };
+  }
+  const current = await prisma.paymentGateway.findUnique({ where: { id } });
+  if (current?.purpose === "CLIENT_BILLING") {
+    return {
+      ok: false,
+      error: "This gateway belongs to Sales & Billing — edit it under Sales & Billing → Configure Payment Gateway.",
+    };
+  }
 
   try {
     const slug = slugify(name);
@@ -105,6 +124,13 @@ export async function updatePaymentGateway(id: string, formData: FormData): Prom
 
 export async function deletePaymentGateway(id: string): Promise<ActionResult> {
   await requireSection("products");
+  const current = await prisma.paymentGateway.findUnique({ where: { id } });
+  if (current?.purpose === "CLIENT_BILLING") {
+    return {
+      ok: false,
+      error: "This gateway belongs to Sales & Billing — delete it under Sales & Billing → Configure Payment Gateway.",
+    };
+  }
   try {
     await prisma.paymentGateway.delete({ where: { id } });
     await logAudit({ action: "PAYMENT_GATEWAY_DELETE", entity: "PaymentGateway", entityId: id });
