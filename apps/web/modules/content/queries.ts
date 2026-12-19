@@ -135,6 +135,12 @@ export async function getArticleEditData(id: string) {
   return { article, categories, regions };
 }
 
+/** Fetch data for the new article page — categories for the category picker. */
+export async function getArticleCreateData() {
+  const categories = await prisma.category.findMany({ orderBy: { slug: "asc" } });
+  return { categories };
+}
+
 /** Fetch a small set of article data for single-template visual previews. */
 export async function getArticlePreviewOptions() {
   return prisma.contentTemplate.findMany({

@@ -47,7 +47,7 @@ export default async function ArticleEditPage({
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">
-            Admin / <a href="/admin/articles" className="hover:text-zinc-700">Articles</a> /{" "}
+            Admin / <a href="/admin/articles/list" className="hover:text-zinc-700">Articles</a> /{" "}
             <span className="text-zinc-700">{article.title}</span>
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-zinc-900">

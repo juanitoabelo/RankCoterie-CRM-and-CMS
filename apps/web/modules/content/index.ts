@@ -43,6 +43,8 @@ export type { AdminArticleListFilter } from "./queries";
 export { getArticleById } from "./queries";
 /** Get article edit data with categories and regions */
 export { getArticleEditData } from "./queries";
+/** Get data for the new article page */
+export { getArticleCreateData } from "./queries";
 /** Get recent tenant articles for visual template previews */
 export { getArticlePreviewOptions } from "./queries";
 /** Get all categories */
