@@ -150,6 +150,32 @@ textarea::placeholder {
   height: auto;
   border-radius: 0.5rem;
 }
+.rte-content table,
+.rte-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75em 0;
+}
+.rte-content th,
+.rte-content td,
+.rte-table th,
+.rte-table td {
+  border: 1px solid #d4d4d8;
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  text-align: left;
+}
+.rte-content th,
+.rte-table th {
+  background: #f4f4f5;
+  font-weight: 600;
+}
+.rte-content th p,
+.rte-content td p,
+.rte-table th p,
+.rte-table td p {
+  margin: 0;
+}
 
 /* TipTap editor chrome */
 .rte-content .tiptap {
