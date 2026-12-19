@@ -63,10 +63,10 @@ export default async function CrmIntegrationsPage({
           </summary>
           <ul className="mt-3 text-sm text-zinc-600 space-y-2">
             <li>
-              <strong>Google:</strong> Go to Google Cloud Console → APIs &amp; Services → Credentials → Create credentials → OAuth client ID (Web application). Set Authorized redirect URI to https://<your-domain>/api/crm/oauth/google/callback. Copy Client ID and Client secret.
+              <strong>Google:</strong> Go to Google Cloud Console → APIs &amp; Services → Credentials → Create credentials → OAuth client ID (Web application). Set Authorized redirect URI to https://&lt;your-domain&gt;/api/crm/oauth/google/callback. Copy Client ID and Client secret.
             </li>
             <li>
-              <strong>Microsoft:</strong> Go to Azure portal → App registrations → New registration. Note Application (client) ID, create a client secret, add redirect URI https://<your-domain>/api/crm/oauth/microsoft/callback, note Directory (tenant) ID. Copy those values.
+              <strong>Microsoft:</strong> Go to Azure portal → App registrations → New registration. Note Application (client) ID, create a client secret, add redirect URI https://&lt;your-domain&gt;/api/crm/oauth/microsoft/callback, note Directory (tenant) ID. Copy those values.
             </li>
             <li>
               <strong>Redirect base URL:</strong> Enter your site origin, e.g. https://crm.example.com, in the OAuth redirect base URL field.
