@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 export default function AdvancedTextarea({
   name,
   value,
+  defaultValue = "",
   onChange,
   placeholder,
   minRows = 3,
@@ -21,8 +22,9 @@ export default function AdvancedTextarea({
   showCount = true,
 }: {
   name?: string;
-  value: string;
-  onChange: (value: string) => void;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
   placeholder?: string;
   minRows?: number;
   maxRows?: number;
@@ -35,6 +37,12 @@ export default function AdvancedTextarea({
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [focused, setFocused] = useState(false);
+  const [innerValue, setInnerValue] = useState(defaultValue);
+  const current = value !== undefined ? value : innerValue;
+
+  useEffect(() => {
+    setInnerValue(defaultValue);
+  }, [defaultValue]);
 
   useEffect(() => {
     const el = ref.current;
@@ -49,9 +57,10 @@ export default function AdvancedTextarea({
     const next = Math.min(Math.max(el.scrollHeight, minHeight), maxHeight);
     el.style.height = `${next}px`;
     el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
-  }, [value, minRows, maxRows]);
+  }, [current, minRows, maxRows]);
 
-  const count = value.length;
+  const count = current.length;
+  const wordCount = current.trim() ? current.trim().split(/\s+/).length : 0;
   const nearLimit = maxLength != null && count >= maxLength * 0.9;
   const overLimit = maxLength != null && count > maxLength;
 
@@ -60,7 +69,7 @@ export default function AdvancedTextarea({
       <textarea
         ref={ref}
         name={name}
-        value={value}
+        value={current}
         required={required}
         disabled={disabled}
         placeholder={placeholder}
@@ -69,8 +78,12 @@ export default function AdvancedTextarea({
         rows={minRows}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        onChange={(event) => onChange(event.target.value)}
-        className={`w-full resize-none rounded-lg border bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm transition placeholder:text-zinc-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-zinc-50 ${
+        onChange={(event) => {
+          const next = event.target.value;
+          if (value === undefined) setInnerValue(next);
+          onChange?.(next);
+        }}
+        className={`w-full resize-none rounded-lg border bg-white px-3 pt-2 pb-6 text-sm text-zinc-800 shadow-sm transition placeholder:text-zinc-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-zinc-50 ${
           overLimit
             ? "border-red-400 focus:border-red-500 focus:ring-red-200"
             : focused
@@ -84,7 +97,9 @@ export default function AdvancedTextarea({
             overLimit ? "text-red-600" : nearLimit ? "text-amber-600" : "text-zinc-400"
           }`}
         >
-          {maxLength != null ? `${count}/${maxLength}` : count}
+          {maxLength != null ? `${count}/${maxLength} chars` : `${count} chars`}
+          <span className="mx-1">·</span>
+          {wordCount} {wordCount === 1 ? "word" : "words"}
         </div>
       ) : null}
     </div>
