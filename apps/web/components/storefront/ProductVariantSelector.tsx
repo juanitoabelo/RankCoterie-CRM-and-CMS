@@ -4,17 +4,23 @@ import { useMemo } from "react";
 import { formatProductPrice, getStockLabel, getVariantOptions } from "@/modules/ecommerce/product-display";
 import { useProductTemplateContext } from "./ProductTemplateContext";
 
-export default function ProductVariantSelector() {
+export default function ProductVariantSelector({ heading, showSwatches = true }: { heading?: string; showSwatches?: boolean } = {}) {
   const context = useProductTemplateContext();
   const product = context?.product;
   const variants = useMemo(() => product?.variants ?? [], [product?.variants]);
   const options = useMemo(() => getVariantOptions(variants), [variants]);
   if (!context || options.length === 0) return null;
+  if (!showSwatches) return null;
 
   return (
     <div className="pdp-variant-options">
+      {heading && (
+        <h2 className="pdp-section-title" data-lp-el="heading">
+          {heading}
+        </h2>
+      )}
       {options.map((option) => (
-        <fieldset key={option.name} className="pdp-variant-group">
+        <fieldset key={option.name} className="pdp-variant-group" data-lp-el="option">
           <legend>{option.name}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {option.values.map((value) => {

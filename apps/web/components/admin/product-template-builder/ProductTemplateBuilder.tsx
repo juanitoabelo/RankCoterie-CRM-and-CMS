@@ -44,7 +44,6 @@ import {
 import type {
   ContainerSettings,
   ProductTemplateProductData,
-  ProductTemplateTab,
 } from "@/lib/product-template/types";
 import {
   productBindingFields,
@@ -54,7 +53,6 @@ import { DEFAULT_CONTAINER_SETTINGS } from "@/lib/product-template/types";
 import {
   createProductBlock as createConfiguredProductBlock,
   parseProductTemplateData,
-  productBlockSettings,
   serializeProductTemplateData,
 } from "@/lib/product-template/serialization";
 import ProductTemplateRenderer from "@/components/storefront/ProductTemplateRenderer";
@@ -63,6 +61,7 @@ import BlogTemplateCanvas from "@/components/admin/blog-template-builder/BlogTem
 import ContainerSettingsEditor from "@/components/admin/blog-template-builder/ContainerSettingsEditor";
 import ColumnEditor from "@/components/admin/header-footer-builder/ColumnEditor";
 import ProductTemplatePalette from "./ProductTemplatePalette";
+import ProductBlockEditor from "./ProductBlockEditor";
 
 type SaveResult = { ok: true } | { ok: false; error: string };
 type ProductPreview = ProductTemplateProductData;
@@ -327,16 +326,6 @@ export default function ProductTemplateBuilder({
     const newId = crypto.randomUUID();
     updateBlocks((current) => duplicateColumn(current, rowId, selectedColumnId, 6, newId));
     setSelectedColumnId(newId);
-  };
-
-  const addTab = () => {
-    if (!selectedBlock || selectedBlock.type !== "productTabs") return;
-    const tabs = Array.isArray(selectedBlock.props.tabs)
-      ? selectedBlock.props.tabs as ProductTemplateTab[]
-      : [];
-    updateBlock(selectedBlock.id, {
-      tabs: [...tabs, { id: crypto.randomUUID(), label: `Tab ${tabs.length + 1}`, content: "" }],
-    });
   };
 
   const productFields = productBindingFields(previewProduct);
@@ -671,143 +660,12 @@ export default function ProductTemplateBuilder({
                   + Add row to section
                 </button>
               )}
-              {selectedBlock.type === "productTabs" ? (
-                <div className="space-y-3">
-                  {(selectedBlock.props.tabs as ProductTemplateTab[] ?? []).map((tab, index, tabs) => (
-                    <fieldset key={tab.id} className="space-y-2 rounded border border-zinc-200 p-2">
-                      <legend className="px-1 text-xs font-medium">Tab {index + 1}</legend>
-                      <label className="block text-xs text-zinc-600">
-                        Label
-                        <input
-                          value={tab.label}
-                          onChange={(event) => updateBlock(selectedBlock.id, {
-                            tabs: tabs.map((item) => item.id === tab.id ? { ...item, label: event.target.value } : item),
-                          })}
-                          className="mt-1 w-full rounded border border-zinc-300 px-2 py-1.5"
-                        />
-                      </label>
-                      <label className="block text-xs text-zinc-600">
-                        Product data
-                        <select
-                          value={tab.binding ?? ""}
-                          onChange={(event) => updateBlock(selectedBlock.id, {
-                            tabs: tabs.map((item) => item.id === tab.id ? { ...item, binding: event.target.value || undefined } : item),
-                          })}
-                          className="mt-1 w-full rounded border border-zinc-300 bg-white px-2 py-1.5"
-                        >
-                          <option value="">Use custom tab content</option>
-                          {productFields.map((field) => <option key={field.key} value={field.key}>{field.label}</option>)}
-                        </select>
-                      </label>
-                      {!tab.binding && (
-                        <label className="block text-xs text-zinc-600">
-                          Tab content
-                          <textarea
-                            value={tab.content ?? ""}
-                            onChange={(event) => updateBlock(selectedBlock.id, {
-                              tabs: tabs.map((item) => item.id === tab.id ? { ...item, content: event.target.value } : item),
-                            })}
-                            rows={4}
-                            className="mt-1 w-full rounded border border-zinc-300 px-2 py-1.5"
-                          />
-                        </label>
-                      )}
-                      {tabs.length > 1 && (
-                        <button type="button" onClick={() => updateBlock(selectedBlock.id, { tabs: tabs.filter((item) => item.id !== tab.id) })} className="text-xs text-red-600 hover:underline">
-                          Remove tab
-                        </button>
-                      )}
-                    </fieldset>
-                  ))}
-                  <button type="button" onClick={addTab} className="w-full rounded border border-dashed border-zinc-300 px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
-                    + Add product information tab
-                  </button>
-                </div>
-              ) : selectedBlock.type.startsWith("product") || productBlockSettings(selectedBlock.type).length > 0 ? (
-                <div className="space-y-3">
-                  {selectedBlock.type === "productTitle" && (
-                    <label className="block text-xs text-zinc-600">
-                      Heading level
-                      <select value={String(selectedBlock.props.level ?? 1)} onChange={(event) => updateBlock(selectedBlock.id, { level: Number(event.target.value) })} className="mt-1 w-full rounded border border-zinc-300 bg-white px-2 py-1.5">
-                        {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={level}>H{level}</option>)}
-                      </select>
-                    </label>
-                  )}
-                  {productBlockSettings(selectedBlock.type).map((setting) => {
-                    const value = (selectedBlock.props as Record<string, unknown>)[setting.key] ?? setting.default;
-                    if (setting.type === "toggle") {
-                      return (
-                        <label key={setting.key} className="flex items-center justify-between gap-3 text-xs text-zinc-600">
-                          {setting.label}
-                          <input
-                            type="checkbox"
-                            checked={value === true || value === "true"}
-                            onChange={(event) => updateBlock(selectedBlock.id, { [setting.key]: event.target.checked })}
-                          />
-                        </label>
-                      );
-                    }
-                    if (setting.type === "select") {
-                      return (
-                        <label key={setting.key} className="block text-xs text-zinc-600">
-                          {setting.label}
-                          <select
-                            value={String(value ?? "")}
-                            onChange={(event) => updateBlock(selectedBlock.id, { [setting.key]: event.target.value })}
-                            className="mt-1 w-full rounded border border-zinc-300 bg-white px-2 py-1.5"
-                          >
-                            {setting.options?.map((option) => (
-                              <option key={option.value} value={option.value}>{option.label}</option>
-                            ))}
-                          </select>
-                        </label>
-                      );
-                    }
-                    return (
-                      <label key={setting.key} className="block text-xs text-zinc-600">
-                        {setting.label}
-                        <input
-                          type={setting.type === "number" ? "number" : "text"}
-                          value={String(value ?? "")}
-                          onChange={(event) => updateBlock(selectedBlock.id, {
-                            [setting.key]: setting.type === "number" ? Number(event.target.value) : event.target.value,
-                          })}
-                          className="mt-1 w-full rounded border border-zinc-300 px-2 py-1.5"
-                        />
-                      </label>
-                    );
-                  })}
-                  <p className="text-xs leading-relaxed text-zinc-500">This block automatically displays the matching product&apos;s data on its product page.</p>
-                  <label className="block text-xs text-zinc-600">
-                    Background color
-                    <input
-                      type="color"
-                      value={String((selectedBlock.props as Record<string, unknown>).bgColor ?? "#ffffff")}
-                      onChange={(event) => updateBlock(selectedBlock.id, { bgColor: event.target.value })}
-                      className="mt-1 h-9 w-full rounded border border-zinc-300"
-                    />
-                  </label>
-                  <label className="block text-xs text-zinc-600">
-                    Text color
-                    <input
-                      type="color"
-                      value={String((selectedBlock.props as Record<string, unknown>).textColor ?? "#18181b")}
-                      onChange={(event) => updateBlock(selectedBlock.id, { textColor: event.target.value })}
-                      className="mt-1 h-9 w-full rounded border border-zinc-300"
-                    />
-                  </label>
-                  <label className="block text-xs text-zinc-600">
-                    Padding (px)
-                    <input
-                      type="number"
-                      min={0}
-                      max={240}
-                      value={String((selectedBlock.props as Record<string, unknown>).padding ?? 16)}
-                      onChange={(event) => updateBlock(selectedBlock.id, { padding: Number(event.target.value) })}
-                      className="mt-1 w-full rounded border border-zinc-300 px-2 py-1.5"
-                    />
-                  </label>
-                </div>
+              {CUSTOM_PRODUCT_BLOCK_TYPES.has(selectedBlock.type) ? (
+                <ProductBlockEditor
+                  block={selectedBlock}
+                  productFields={productFields}
+                  onChange={(patch) => updateBlock(selectedBlock.id, patch)}
+                />
               ) : (
                 <>
                   <BlockEditor

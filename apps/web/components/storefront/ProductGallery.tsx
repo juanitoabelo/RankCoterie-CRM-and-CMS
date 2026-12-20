@@ -13,11 +13,18 @@ export default function ProductGallery({
   images,
   productName,
   activeAssetId,
+  showThumbnails = true,
+  showCounter = true,
+  aspect = "1:1",
 }: {
   images: ProductGalleryImage[];
   productName: string;
   activeAssetId?: string | null;
+  showThumbnails?: boolean;
+  showCounter?: boolean;
+  aspect?: string;
 }) {
+  const aspectRatio = aspect === "4:5" ? "4 / 5" : aspect === "16:9" ? "16 / 9" : "1 / 1";
   const [selection, setSelection] = useState(() => ({
     assetId: activeAssetId ?? null,
     index: 0,
@@ -80,7 +87,7 @@ export default function ProductGallery({
 
   if (!activeImage) {
     return (
-      <div className="pdp-gallery-empty">No image</div>
+      <div className="pdp-gallery-empty" style={{ aspectRatio }}>No image</div>
     );
   }
 
@@ -90,6 +97,7 @@ export default function ProductGallery({
         ref={mainImageButton}
         type="button"
         className="pdp-gallery-main group"
+        style={{ aspectRatio }}
         onClick={() => setLightboxOpen(true)}
         aria-label={`View larger image: ${activeImage.alt || productName}`}
       >
@@ -100,13 +108,14 @@ export default function ProductGallery({
           preload
           sizes="(max-width: 1024px) 100vw, 50vw"
           className="pdp-gallery-image object-contain p-3 transition-transform duration-300 motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+          data-lp-el="image"
         />
-        <span className="pdp-gallery-counter">
+        <span className="pdp-gallery-counter" style={showCounter ? {} : {display: "none"}}>
           {activeIndex + 1} / {images.length}
         </span>
       </button>
 
-      {images.length > 1 && (
+      {showThumbnails && images.length > 1 && (
         <div className="relative mt-3">
           {images.length > 5 && (
             <button
@@ -204,7 +213,7 @@ export default function ProductGallery({
               ›
             </button>
           )}
-          {images.length > 1 && (
+          {showCounter && images.length > 1 && (
             <p className="absolute bottom-4 text-sm text-white/80">
               {activeIndex + 1} / {images.length}
             </p>

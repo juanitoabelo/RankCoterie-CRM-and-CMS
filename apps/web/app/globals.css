@@ -502,15 +502,16 @@ textarea::placeholder {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 5 / 5;
   overflow: hidden;
   border: 1px solid var(--theme-border, #e4e4e7);
   background: var(--theme-surface, #fafafa);
   cursor: zoom-in;
+  margin-bottom: 2rem;
 }
 .pdp-gallery-empty {
   display: flex;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 5 / 5;
   align-items: center;
   justify-content: center;
   border: 1px dashed var(--theme-border, #d4d4d8);
@@ -519,7 +520,7 @@ textarea::placeholder {
 .pdp-gallery-counter {
   position: absolute;
   right: 0.75rem;
-  bottom: 0.75rem;
+  bottom: 0.5rem;
   border-radius: 999px;
   padding: 0.35rem 0.7rem;
   font-size: 0.75rem;
@@ -601,6 +602,17 @@ textarea::placeholder {
   }
   .pdp-sticky-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
   .pdp-sticky-price { font-weight: 700; }
+}
+@media (min-width: 768px) {
+  .pdp-sticky-bar.pdp-sticky-bar-desktop {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: block;
+    border-top: 1px solid var(--theme-border, #e4e4e7);
+    background: var(--theme-bg, #fff);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pdp-primary-button,

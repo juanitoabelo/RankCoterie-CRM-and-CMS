@@ -11,6 +11,8 @@ export default function ProductGalleryPanel() {
       images={context.product.images}
       productName={context.product.name}
       activeAssetId={context.selectedVariant?.imageAssetId}
+      showThumbnails={true}
+      showCounter={true}
     />
   );
 }

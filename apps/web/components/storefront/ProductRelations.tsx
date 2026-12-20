@@ -14,20 +14,30 @@ const RELATION_GROUPS: Array<{ type: string; label: string }> = [
   { type: "GROUPED_CHILD", label: "Included in this group" },
 ];
 
-export default function ProductRelations() {
+export default function ProductRelations({ heading, source, limit }: { heading?: string; source?: string; limit?: number } = {}) {
   const context = useProductTemplateContext();
   const links = context?.product.links ?? [];
   if (!context || links.length === 0) return null;
 
+  const filteredLinks = source ? links.filter((link) => String(link.type) === source) : links;
+  if (filteredLinks.length === 0) return null;
+
+  const limitedLinks = limit && limit > 0 ? filteredLinks.slice(0, limit) : filteredLinks;
+
   const groups = RELATION_GROUPS.map((group) => ({
     ...group,
-    items: links.filter((link) => String(link.type) === group.type),
+    items: limitedLinks.filter((link) => String(link.type) === group.type),
   })).filter((group) => group.items.length > 0);
 
   if (groups.length === 0) return null;
 
   return (
     <section className="pdp-relations" aria-label="Product relationships">
+      {heading && (
+        <h2 className="pdp-section-title" data-lp-el="heading">
+          {heading}
+        </h2>
+      )}
       {groups.map((group) => (
         <div key={group.type}>
           <h2 className="pdp-section-title">{group.label}</h2>
@@ -35,7 +45,7 @@ export default function ProductRelations() {
             {group.items.map((link) => {
               const imagePath = assetUrl(link.product.imageAssetId);
               return (
-                <Link key={link.id} href={`/${link.product.slug}`} className="pdp-related-card">
+                <Link key={link.id} href={`/${link.product.slug}`} className="pdp-related-card" data-lp-el="item">
                   <div className="pdp-related-image">
                     {imagePath && (
                       <Image

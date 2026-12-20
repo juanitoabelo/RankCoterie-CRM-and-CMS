@@ -3,13 +3,13 @@
 import { formatMoney } from "@/modules/ecommerce/currency";
 import { useProductTemplateContext } from "./ProductTemplateContext";
 
-export default function StickyPurchaseBar() {
+export default function StickyPurchaseBar({ showOnDesktop = false }: { showOnDesktop?: boolean } = {}) {
   const context = useProductTemplateContext();
   if (!context || !context.interactive) return null;
   if (context.product.type === "GROUPED" || context.product.type === "BUNDLE") return null;
 
   return (
-    <div className="pdp-sticky-bar">
+    <div className={`pdp-sticky-bar${showOnDesktop ? " pdp-sticky-bar-desktop" : ""}`}>
       <div className="pdp-sticky-inner">
         <div>
           <p className="pdp-sticky-name">{context.product.name}</p>

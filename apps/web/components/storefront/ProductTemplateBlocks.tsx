@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import type { ComponentType, ElementType, ReactNode } from "react";
-import type { Block } from "@/lib/page-builder/types";
+import type { Block, StyleBreakpoints } from "@/lib/page-builder/types";
+import type { ElementStyles } from "@/lib/page-builder/element-style";
+import { elementStylesNode, renderElementStyles } from "@/lib/page-builder/element-style";
+import { renderStyleGuide, styleScopeClass } from "@/lib/page-builder/style";
 import { sanitizeHtml } from "@/lib/style-guide";
 import type { RegionContext } from "@/lib/localization/render";
 import { formatMoney } from "@/modules/ecommerce/currency";
 import { getStockLabel } from "@/modules/ecommerce/product-display";
 import { BlockAdvancedFrame } from "@/components/admin/page-builder/advanced-ui";
+import { getSectionPaddingStyle, type SpacingValue } from "@/components/admin/page-builder/renderHelpers";
 import ProductGallery from "./ProductGallery";
 import ProductPurchase from "./ProductPurchase";
 import ProductBadges from "./ProductBadges";
@@ -18,21 +22,69 @@ import ProductReviews from "./ProductReviews";
 import ProductRelations from "./ProductRelations";
 import StickyPurchaseBar from "./StickyPurchaseBar";
 import { useProductTemplateContext } from "./ProductTemplateContext";
+import { productBlockSettingValue } from "@/lib/product-template/serialization";
 
-function ProductBlockSection({ block, children }: { block: Block; children: ReactNode }) {
-  const props = block.props as { bgColor?: string; textColor?: string; padding?: number };
+/** Wrap product block markup so Style-tab element styles and typography apply. */
+function ProductBlockStyleScope({ block, children }: { block: Block; children: ReactNode }) {
+  const props = block.props as { style?: StyleBreakpoints; elementStyles?: ElementStyles };
+  const css = renderStyleGuide(block.id, props.style);
+  const elementCss = renderElementStyles(block.id, props.elementStyles);
+  if (!css && !elementCss) return <>{children}</>;
   return (
-    <BlockAdvancedFrame block={block}>
-      <section
-        className="px-4 py-4 sm:px-6"
-        style={{
-          backgroundColor: props.bgColor || undefined,
-          color: props.textColor || undefined,
-          padding: props.padding === undefined ? undefined : `${props.padding}px`,
-        }}
-      >
-        {children}
-      </section>
+    <>
+      {css ? <style>{css}</style> : null}
+      {elementStylesNode(block.id, props.elementStyles)}
+      <div className={styleScopeClass(block.id)}>{children}</div>
+    </>
+  );
+}
+
+/**
+ * Shared product block shell. Applies Advanced-tab frame settings (margin,
+ * position, responsive hide…), Style-tab element/typography styles, and the
+ * legacy background/text/padding props.
+ */
+function ProductBlockSection({
+  block,
+  className = "px-4 py-4 sm:px-6",
+  children,
+}: {
+  block: Block;
+  className?: string;
+  children: ReactNode;
+}) {
+  const props = block.props as {
+    bgColor?: string;
+    textColor?: string;
+    padding?: number | SpacingValue;
+  };
+  const padding = props.padding;
+  const hasAdvancedPadding = typeof padding === "object" && padding !== null;
+  const paddingStyle =
+    hasAdvancedPadding
+      ? getSectionPaddingStyle(padding as SpacingValue)
+      : padding === undefined
+        ? {}
+        : { padding: `${padding}px` };
+  // Advanced padding is applied on the inner section so it overrides the
+  // default Tailwind padding. Strip it from the outer frame to avoid doubling.
+  const frameBlock = hasAdvancedPadding
+    ? { ...block, props: { ...block.props, padding: undefined } }
+    : block;
+  return (
+    <BlockAdvancedFrame block={frameBlock}>
+      <ProductBlockStyleScope block={block}>
+        <section
+          className={className}
+          style={{
+            backgroundColor: props.bgColor || undefined,
+            color: props.textColor || undefined,
+            ...paddingStyle,
+          }}
+        >
+          {children}
+        </section>
+      </ProductBlockStyleScope>
     </BlockAdvancedFrame>
   );
 }
@@ -40,13 +92,28 @@ function ProductBlockSection({ block, children }: { block: Block; children: Reac
 function ProductTitleBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
-  const level = Number((block.props as Record<string, unknown>).level) || 1;
+  const props = block.props as Record<string, unknown>;
+  const level = Number(props.level) || 1;
   const Tag = (`h${Math.min(6, Math.max(1, level))}`) as ElementType;
+  const title = typeof props.text === "string" && props.text.trim() ? props.text : context.product.name;
+  const showSku = productBlockSettingValue(block, "showSku") !== false;
+  const showRating = productBlockSettingValue(block, "showRating") !== false;
   return (
     <ProductBlockSection block={block}>
-      <Tag className="text-3xl font-bold tracking-tight text-zinc-900">
-        {context.product.name}
+      <Tag className="text-3xl font-bold tracking-tight text-zinc-900" data-lp-el="title">
+        {title}
       </Tag>
+      {showSku && context.product.sku && (
+        <p className="text-sm text-zinc-500 mt-1" data-lp-el="sku">SKU: {context.product.sku}</p>
+      )}
+      {showRating && context.product.averageRating && context.product.reviewCount !== undefined && (
+        <div className="mt-2 text-sm text-zinc-600">
+          <span>{context.product.averageRating?.toFixed(1) ?? "0"}</span>
+          {context.product.reviewCount !== undefined && (
+            <span>{context.product.reviewCount} {context.product.reviewCount === 1 ? "review" : "reviews"}</span>
+          )}
+        </div>
+      )}
     </ProductBlockSection>
   );
 }
@@ -57,18 +124,30 @@ function ProductPriceBlock({ block }: { block: Block }) {
   const { product } = context;
   const regularPrice = context.selectedVariant?.regularPrice ?? product.regularPrice;
   const content = (block.props as Record<string, unknown>).content;
+  const showRegularPrice = productBlockSettingValue(block, "showRegularPrice") !== false;
+  const showSaleBadge = productBlockSettingValue(block, "showSaleBadge") !== false;
+  const showTaxNote = productBlockSettingValue(block, "showTaxNote") !== false;
   return (
     <ProductBlockSection block={block}>
       {typeof content === "string" && content.trim() ? (
         <div
           className="pdp-price"
+          data-lp-el="price"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
         />
       ) : (
-        <div className="pdp-price-row">
-          <span className="pdp-price">{formatMoney(context.price)}</span>
+        <div className="pdp-price-row" data-lp-el="price">
+          {showRegularPrice && (
+            <span className="pdp-price">{formatMoney(context.price)}</span>
+          )}
           {context.onSale && (
             <span className="pdp-compare-price">{formatMoney(regularPrice)}</span>
+          )}
+          {showSaleBadge && context.onSale && (
+            <span className="pdp-sale-badge">Sale</span>
+          )}
+          {showTaxNote && product.taxStatus && product.taxStatus !== "NONE" && (
+            <p className="mt-1 text-xs text-zinc-600" data-lp-el="tax-note">Tax status: {product.taxStatus}</p>
           )}
         </div>
       )}
@@ -79,12 +158,18 @@ function ProductPriceBlock({ block }: { block: Block }) {
 function ProductGalleryBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
+  const showThumbnails = productBlockSettingValue(block, "showThumbnails") !== false;
+  const showCounter = productBlockSettingValue(block, "showCounter") !== false;
+  const aspect = productBlockSettingValue(block, "aspect");
   return (
     <ProductBlockSection block={block}>
       <ProductGallery
         images={context.product.images}
         productName={context.product.name}
         activeAssetId={context.selectedVariant?.imageAssetId}
+        showThumbnails={showThumbnails}
+        showCounter={showCounter}
+        aspect={typeof aspect === "string" ? aspect : undefined}
       />
     </ProductBlockSection>
   );
@@ -95,7 +180,7 @@ function ProductShortDescriptionBlock({ block }: { block: Block }) {
   if (!context?.product.shortDescription) return null;
   return (
     <ProductBlockSection block={block}>
-      <p className="text-zinc-600">{context.product.shortDescription}</p>
+      <p className="text-zinc-600" data-lp-el="text">{context.product.shortDescription}</p>
     </ProductBlockSection>
   );
 }
@@ -107,6 +192,7 @@ function ProductDescriptionBlock({ block }: { block: Block }) {
     <ProductBlockSection block={block}>
       <div
         className="prose prose-zinc max-w-none"
+        data-lp-el="content"
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(context.product.description) }}
       />
     </ProductBlockSection>
@@ -118,7 +204,7 @@ function ProductSkuBlock({ block }: { block: Block }) {
   if (!context) return null;
   return (
     <ProductBlockSection block={block}>
-      <p className="text-sm text-zinc-500">SKU: {context.product.sku || "—"}</p>
+      <p className="text-sm text-zinc-500" data-lp-el="text">SKU: {context.product.sku || "—"}</p>
     </ProductBlockSection>
   );
 }
@@ -128,7 +214,7 @@ function ProductStockBlock({ block }: { block: Block }) {
   if (!context) return null;
   return (
     <ProductBlockSection block={block}>
-      <p className="pdp-stock-label">
+      <p className="pdp-stock-label" data-lp-el="text">
         {getStockLabel(
           context.stockStatus,
           context.manageStock,
@@ -169,9 +255,9 @@ function ProductSpecificationsBlock({ block }: { block: Block }) {
     <ProductBlockSection block={block}>
       <dl className="divide-y divide-zinc-200 rounded-lg border border-zinc-200">
         {fields.map((field) => (
-          <div key={field.label} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(10rem,1fr)_2fr] sm:gap-6">
-            <dt className="text-sm font-medium text-zinc-700">{field.label}</dt>
-            <dd className="whitespace-pre-wrap text-sm text-zinc-600">{field.value}</dd>
+          <div key={field.label} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(10rem,1fr)_2fr] sm:gap-6" data-lp-el="item">
+            <dt className="text-sm font-medium text-zinc-700" data-lp-el="label">{field.label}</dt>
+            <dd className="whitespace-pre-wrap text-sm text-zinc-600" data-lp-el="value">{field.value}</dd>
           </div>
         ))}
       </dl>
@@ -226,17 +312,7 @@ function ProductTabsBlock({ block }: { block: Block }) {
   const isDescription = active.binding === "description";
 
   return (
-    <BlockAdvancedFrame block={block}>
-    <section
-      className="mt-8 border-t border-zinc-200 px-4 pt-6 sm:px-6"
-      style={{
-        backgroundColor: (block.props as Record<string, unknown>).bgColor as string | undefined,
-        color: (block.props as Record<string, unknown>).textColor as string | undefined,
-        padding: typeof (block.props as Record<string, unknown>).padding === "number"
-          ? `${(block.props as Record<string, unknown>).padding}px`
-          : undefined,
-      }}
-    >
+    <ProductBlockSection block={block} className="mt-8 border-t border-zinc-200 px-4 pt-6 sm:px-6">
       <div className="border-b border-zinc-200">
         <div className="-mb-px flex gap-6 overflow-x-auto" role="tablist" aria-label="Product information">
           {tabs.map((tab, index) => (
@@ -244,6 +320,7 @@ function ProductTabsBlock({ block }: { block: Block }) {
               key={tab.id}
               id={`product-tab-${block.id}-${tab.id}`}
               type="button"
+              data-lp-el="tab"
               role="tab"
               aria-selected={activeIndex === index}
               aria-controls={`product-panel-${block.id}`}
@@ -282,6 +359,7 @@ function ProductTabsBlock({ block }: { block: Block }) {
         role="tabpanel"
         aria-labelledby={`product-tab-${block.id}-${active.id}`}
         className="prose prose-zinc max-w-none py-6"
+        data-lp-el="content"
       >
         {isDescription && value ? (
           <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }} />
@@ -289,31 +367,36 @@ function ProductTabsBlock({ block }: { block: Block }) {
           <p className="whitespace-pre-wrap">{value || "No information is available."}</p>
         )}
       </div>
-    </section>
-    </BlockAdvancedFrame>
+    </ProductBlockSection>
   );
 }
 
 function ProductBadgesBlock({ block }: { block: Block }) {
+  const showSale = productBlockSettingValue(block, "showSale") !== false;
+  const showStock = productBlockSettingValue(block, "showStock") !== false;
+  const showType = productBlockSettingValue(block, "showType") !== false;
   return (
     <ProductBlockSection block={block}>
-      <ProductBadges />
+      <ProductBadges showSale={showSale} showStock={showStock} showType={showType} />
     </ProductBlockSection>
   );
 }
 
 function ProductBreadcrumbsBlock({ block }: { block: Block }) {
+  const showHome = productBlockSettingValue(block, "showHome") !== false;
   return (
     <ProductBlockSection block={block}>
-      <ProductBreadcrumbs />
+      <ProductBreadcrumbs showHome={showHome} />
     </ProductBlockSection>
   );
 }
 
 function ProductVariantSelectorBlock({ block }: { block: Block }) {
+  const heading = productBlockSettingValue(block, "heading");
+  const showSwatches = productBlockSettingValue(block, "showSwatches") !== false;
   return (
     <ProductBlockSection block={block}>
-      <ProductVariantSelector />
+      <ProductVariantSelector heading={typeof heading === "string" ? heading : undefined} showSwatches={showSwatches} />
     </ProductBlockSection>
   );
 }
@@ -321,6 +404,8 @@ function ProductVariantSelectorBlock({ block }: { block: Block }) {
 function ProductTypePanelBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
+  const showDetails = productBlockSettingValue(block, "showDetails") !== false;
+  if (!showDetails) return null;
   return (
     <ProductBlockSection block={block}>
       <ProductTypePanel />
@@ -329,23 +414,38 @@ function ProductTypePanelBlock({ block }: { block: Block }) {
 }
 
 function ProductReviewsBlock({ block }: { block: Block }) {
+  const heading = productBlockSettingValue(block, "heading");
+  const limit = productBlockSettingValue(block, "limit");
+  const showForm = productBlockSettingValue(block, "showForm");
   return (
     <ProductBlockSection block={block}>
-      <ProductReviews />
+      <ProductReviews
+        heading={typeof heading === "string" ? heading : undefined}
+        limit={typeof limit === "number" ? limit : undefined}
+        showForm={showForm !== false}
+      />
     </ProductBlockSection>
   );
 }
 
 function ProductRelationsBlock({ block }: { block: Block }) {
+  const heading = productBlockSettingValue(block, "heading");
+  const source = productBlockSettingValue(block, "source");
+  const limit = productBlockSettingValue(block, "limit");
   return (
     <ProductBlockSection block={block}>
-      <ProductRelations />
+      <ProductRelations
+        heading={typeof heading === "string" ? heading : undefined}
+        source={typeof source === "string" ? source : undefined}
+        limit={typeof limit === "number" ? limit : undefined}
+      />
     </ProductBlockSection>
   );
 }
 
-function StickyPurchaseBarBlock() {
-  return <StickyPurchaseBar />;
+function StickyPurchaseBarBlock({ block }: { block: Block }) {
+  const showOnDesktop = productBlockSettingValue(block, "showOnDesktop") === true;
+  return <StickyPurchaseBar showOnDesktop={showOnDesktop} />;
 }
 
 export const PRODUCT_TEMPLATE_BLOCK_RENDERERS: Record<

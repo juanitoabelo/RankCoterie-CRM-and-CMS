@@ -22,13 +22,22 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date);
 }
 
-export default function ProductReviews() {
+export default function ProductReviews({
+  heading,
+  limit,
+  showForm = true,
+}: {
+  heading?: string;
+  limit?: number;
+  showForm?: boolean;
+} = {}) {
   const context = useProductTemplateContext();
   const [isPending, startTransition] = useTransition();
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const product = context?.product;
   const reviews = useMemo(() => product?.reviews ?? [], [product?.reviews]);
+  const visibleReviews = limit && limit > 0 ? reviews.slice(0, limit) : reviews;
 
   const summary = useMemo(() => {
     const count = reviews.length > 0 ? reviews.length : product?.reviewCount ?? 0;
@@ -72,8 +81,8 @@ export default function ProductReviews() {
       <div className="pdp-reviews-summary">
         <div>
           <p className="pdp-eyebrow">Customer voices</p>
-          <h2 id="pdp-reviews-title" className="pdp-section-title">
-            Reviews
+          <h2 id="pdp-reviews-title" className="pdp-section-title" data-lp-el="heading">
+            {heading || "Reviews"}
           </h2>
           {summary.count > 0 ? (
             <div className="mt-3 flex items-center gap-3">
@@ -104,10 +113,10 @@ export default function ProductReviews() {
         )}
       </div>
 
-      {reviews.length > 0 && (
+      {visibleReviews.length > 0 && (
         <ul className="pdp-review-list">
-          {reviews.map((review) => (
-            <li key={review.id} className="pdp-review-item">
+          {visibleReviews.map((review) => (
+            <li key={review.id} className="pdp-review-item" data-lp-el="item">
               <Stars rating={review.rating} />
               {review.title && <h3>{review.title}</h3>}
               {review.body && <p className="whitespace-pre-wrap text-sm text-zinc-600">{review.body}</p>}
@@ -120,7 +129,7 @@ export default function ProductReviews() {
         </ul>
       )}
 
-      {context.product.reviewsAllowed && context.interactive && (
+      {showForm && context.product.reviewsAllowed && context.interactive && (
         <form onSubmit={onSubmit} className="pdp-review-form">
           <h3 className="pdp-section-title">Write a review</h3>
           <fieldset>
