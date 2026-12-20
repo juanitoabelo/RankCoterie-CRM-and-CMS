@@ -54,16 +54,16 @@ export default async function BlogPage() {
         />
       ) : (
         <div className="mx-auto max-w-6xl px-4 py-12">
-          <h1 className="text-3xl font-bold text-zinc-900">Blog</h1>
+          <h1 className="text-3xl font-bold text-ink">Blog</h1>
           {articles.length === 0 ? (
-            <p className="mt-4 text-zinc-500">No articles published yet.</p>
+            <p className="mt-4 text-muted">No articles published yet.</p>
           ) : (
             <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {articles.map((article) => (
                 <a
                   key={article.id}
                   href={`/${article.slug}`}
-                  className="group rounded-lg border border-zinc-200 bg-white p-6 transition hover:shadow-md"
+                  className="group rounded-lg border border-border bg-paper p-6 transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                 >
                   {article.ogImage && (
                     <img
@@ -73,19 +73,19 @@ export default async function BlogPage() {
                     />
                   )}
                   {article.category && (
-                    <span className="text-xs font-medium uppercase text-amber-600">
+                    <span className="text-xs font-medium text-muted">
                       {article.category.title}
                     </span>
                   )}
-                  <h2 className="mt-2 text-lg font-semibold text-zinc-900 group-hover:text-amber-600">
+                  <h2 className="mt-2 text-lg font-semibold text-ink group-hover:text-accent">
                     {article.title}
                   </h2>
                   {article.metaDesc && (
-                    <p className="mt-2 text-sm text-zinc-500 line-clamp-2">
+                    <p className="mt-2 text-sm text-muted line-clamp-2">
                       {article.metaDesc}
                     </p>
                   )}
-                  <time className="mt-3 block text-xs text-zinc-400">
+                  <time className="mt-3 block text-xs text-muted">
                     {new Date(article.createdAt).toLocaleDateString()}
                   </time>
                 </a>
