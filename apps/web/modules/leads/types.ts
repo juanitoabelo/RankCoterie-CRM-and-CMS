@@ -250,6 +250,16 @@ export function parseIntakeValue(field: LeadIntakeField, raw: FormDataEntryValue
 }
 
 /** Human-readable rendering of a stored intake value. */
+// Known legacy/custom intake keys that are not in LEAD_INTAKE_FIELDS but should render
+// as typed fields (e.g. yes/no selects) instead of plain text.
+export const LEAD_CUSTOM_INTAKE_FIELD_TYPES: Readonly<
+  Record<string, { type: LeadIntakeFieldType; options?: string[] }>
+> = Object.freeze({
+  isDrugUse: { type: "yesno" },
+  isViolent: { type: "yesno" },
+  isCourtOrdered: { type: "yesno" },
+});
+
 export function formatIntakeValue(field: LeadIntakeField, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (field.type === "yesno") return value === true || value === "true" || value === 1 || value === "1" ? "Yes" : "No";

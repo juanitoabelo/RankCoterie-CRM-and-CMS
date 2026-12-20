@@ -24,6 +24,7 @@ import type {
   DividerBlock,
   HeadingBlock,
   ListBlock,
+  LogoBlock,
   SliderBlock,
   ContentGridBlock,
   IconListBlock,
@@ -225,6 +226,7 @@ export type ContentPageTemplateBlock =
   | DividerBlock
   | HeadingBlock
   | ListBlock
+  | LogoBlock
   | SliderBlock
   | ContentGridBlock
   | IconListBlock
@@ -259,6 +261,7 @@ export const CP_SHARED_LEAF_BLOCK_TYPES: ContentPageTemplateBlockType[] = [
   "divider",
   "heading",
   "list",
+  "logo",
   "slider",
   "contentGrid",
   "iconList",

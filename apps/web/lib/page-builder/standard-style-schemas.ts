@@ -557,6 +557,145 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "name", label: "Member name", fields: HEADINGS },
     ],
   },
+
+  /* ── Single product-template blocks ─────────────────────────────────── */
+  productTitle: {
+    blockType: "productTitle",
+    blockLabel: "Product Title",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "title", label: "Title", fields: HEADING_FIELD },
+    ],
+  },
+  productPrice: {
+    blockType: "productPrice",
+    blockLabel: "Product Price",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "price", label: "Price", fields: fields(CONTENT, ...PADDING_FIELDS, ...MARGIN_FIELDS) },
+    ],
+  },
+  productGallery: {
+    blockType: "productGallery",
+    blockLabel: "Product Image Gallery",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "image", label: "Gallery image", fields: [...BORDER_FIELDS, { key: "opacity", label: "Opacity", kind: "number", min: 0, max: 1, step: 0.05 }, { key: "minHeight", label: "Min height", kind: "number", min: 0, max: 1000 }, ...PADDING_FIELDS, ...MARGIN_FIELDS] },
+    ],
+  },
+  productShortDescription: {
+    blockType: "productShortDescription",
+    blockLabel: "Short Description",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "text", label: "Text", fields: fields(BODY_TEXT, ...PADDING_FIELDS, ...MARGIN_FIELDS) },
+    ],
+  },
+  productDescription: {
+    blockType: "productDescription",
+    blockLabel: "Full Description",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "content", label: "Description", fields: CONTENT },
+    ],
+  },
+  productSku: {
+    blockType: "productSku",
+    blockLabel: "SKU",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "text", label: "Text", fields: fields(BODY_TEXT, ...PADDING_FIELDS, ...MARGIN_FIELDS) },
+    ],
+  },
+  productStock: {
+    blockType: "productStock",
+    blockLabel: "Stock Status",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "text", label: "Text", fields: fields(BODY_TEXT, ...PADDING_FIELDS, ...MARGIN_FIELDS) },
+    ],
+  },
+  productSpecifications: {
+    blockType: "productSpecifications",
+    blockLabel: "Specifications & Attributes",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "item", label: "Specification row", fields: CARD_FIELDS },
+      { key: "label", label: "Label", fields: BODY_TEXT },
+      { key: "value", label: "Value", fields: BODY_TEXT },
+    ],
+  },
+  productPurchase: {
+    blockType: "productPurchase",
+    blockLabel: "Add to Cart / Purchase",
+    elements: [{ key: "container", label: "Container", fields: CONTAINER_FIELDS }],
+  },
+  productVariantSelector: {
+    blockType: "productVariantSelector",
+    blockLabel: "Variant Selector",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: HEADING_FIELD },
+      { key: "option", label: "Option group", fields: CONTENT },
+    ],
+  },
+  productTypePanel: {
+    blockType: "productTypePanel",
+    blockLabel: "Product Type Details",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: HEADINGS },
+      { key: "item", label: "Detail", fields: CONTENT },
+    ],
+  },
+  productBadges: {
+    blockType: "productBadges",
+    blockLabel: "Product Badges",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "badge", label: "Badge", fields: fields(CONTENT, ...BORDER_FIELDS, ...PADDING_FIELDS) },
+    ],
+  },
+  productBreadcrumbs: {
+    blockType: "productBreadcrumbs",
+    blockLabel: "Breadcrumbs",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "link", label: "Link", fields: fields(BODY_TEXT, ...PADDING_FIELDS, ...MARGIN_FIELDS) },
+    ],
+  },
+  productReviews: {
+    blockType: "productReviews",
+    blockLabel: "Customer Reviews",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: HEADING_FIELD },
+      { key: "item", label: "Review card", fields: CARD_FIELDS },
+    ],
+  },
+  productRelations: {
+    blockType: "productRelations",
+    blockLabel: "Product Relationships",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: HEADING_FIELD },
+      { key: "item", label: "Product card", fields: CARD_FIELDS },
+    ],
+  },
+  stickyPurchaseBar: {
+    blockType: "stickyPurchaseBar",
+    blockLabel: "Sticky Purchase Bar",
+    elements: [{ key: "container", label: "Container", fields: CONTAINER_FIELDS }],
+  },
+  productTabs: {
+    blockType: "productTabs",
+    blockLabel: "Product Information Tabs",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "tab", label: "Tab label", fields: fields(BODY_TEXT, ...PADDING_FIELDS, ...MARGIN_FIELDS) },
+      { key: "content", label: "Tab content", fields: fields(CONTENT, ...PADDING_FIELDS) },
+    ],
+  },
 };
 
 export function getStandardBlockStyleSchema(blockType: string): BlockStyleSchema | undefined {

@@ -4,6 +4,7 @@ export type GeneralSettings = {
   siteTitle: string;
   tagline: string;
   siteIconUrl: string;
+  siteLogoUrl: string;
   siteUrl: string;
   adminEmail: string;
   membership: boolean;
@@ -30,6 +31,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   siteTitle: "",
   tagline: "",
   siteIconUrl: "",
+  siteLogoUrl: "",
   siteUrl: "",
   adminEmail: "",
   membership: false,

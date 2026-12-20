@@ -1024,6 +1024,17 @@ export interface LogosBlock extends BlockBase {
   };
 }
 
+export interface LogoBlock extends BlockBase {
+  type: "logo";
+  props: {
+    src: string;           // Logo image URL
+    alt: string;           // Alt text
+    linkTo: string;        // URL to link to (default: "/")
+    width: number;         // Max width in px (default: 150)
+    height: number;        // Max height in px (default: 50)
+  };
+}
+
 export interface TabsBlock extends BlockBase {
   type: "tabs";
   props: {
@@ -1375,6 +1386,7 @@ export type Block =
   | CustomAdvanceFormBlock
   | StatsBlock
   | LogosBlock
+  | LogoBlock
   | TabsBlock
   | SearchHeroBlock
   | ListingCategoriesBlock
@@ -1455,6 +1467,7 @@ export const LEAF_BLOCK_TYPES: BlockType[] = [
   "customAdvanceForm",
   "stats",
   "logos",
+  "logo",
   "tabs",
   "searchHero",
   "listingCategories",
@@ -1491,6 +1504,7 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "customAdvanceForm",
   "stats",
   "logos",
+  "logo",
   "tabs",
   "searchHero",
   "listingCategories",

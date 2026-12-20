@@ -29,6 +29,7 @@ export async function saveGeneralSettings(formData: FormData): Promise<GeneralAc
     siteTitle: str("siteTitle"),
     tagline: str("tagline"),
     siteIconUrl: str("siteIconUrl"),
+    siteLogoUrl: str("siteLogoUrl"),
     siteUrl: str("siteUrl"),
     adminEmail: str("adminEmail"),
     membership: bool("membership"),

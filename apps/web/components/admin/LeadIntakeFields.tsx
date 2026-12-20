@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import AdvancedTextarea from "@/components/admin/AdvancedTextarea";
 import {
   intakeFieldsFor,
   type LeadIntakeField,
@@ -63,13 +64,15 @@ function IntakeField({ field, value }: { field: LeadIntakeField; value: unknown 
     return (
       <label className={`block text-sm ${field.wide ? "sm:col-span-2" : ""}`}>
         {label}
-        <textarea
-          name={field.key}
-          rows={3}
-          defaultValue={typeof value === "string" ? value : value == null ? "" : String(value)}
-          placeholder={field.placeholder}
-          className={inputCls}
-        />
+        <div className="mt-1">
+          <AdvancedTextarea
+            name={field.key}
+            defaultValue={typeof value === "string" ? value : value == null ? "" : String(value)}
+            placeholder={field.placeholder}
+            minRows={3}
+            maxRows={16}
+          />
+        </div>
       </label>
     );
   }

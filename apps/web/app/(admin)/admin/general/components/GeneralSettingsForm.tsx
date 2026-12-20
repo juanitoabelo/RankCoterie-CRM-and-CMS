@@ -16,6 +16,7 @@ import {
   MIN_ALLOWED_ALT_INTRO_MIN_WORDS,
 } from "@/lib/admin/geo-category-alt-intro";
 import { saveGeneralSettings } from "../actions";
+import MediaLibraryPicker from "@/components/admin/page-builder/MediaLibraryPicker";
 
 export default function GeneralSettingsForm({ settings }: { settings: GeneralSettings }) {
   const router = useRouter();
@@ -50,6 +51,7 @@ export default function GeneralSettingsForm({ settings }: { settings: GeneralSet
     fd.set("siteTitle", form.siteTitle);
     fd.set("tagline", form.tagline);
     fd.set("siteIconUrl", form.siteIconUrl);
+    fd.set("siteLogoUrl", form.siteLogoUrl);
     fd.set("siteUrl", form.siteUrl);
     fd.set("adminEmail", form.adminEmail);
     fd.set("membership", form.membership ? "on" : "off");
@@ -188,6 +190,17 @@ export default function GeneralSettingsForm({ settings }: { settings: GeneralSet
                 )}
               </label>
             )}
+            <div className="mt-4 max-w-md">
+              <MediaLibraryPicker
+                label="Site Logo"
+                value={form.siteLogoUrl}
+                onChange={(url) => set("siteLogoUrl", url)}
+              />
+              <p className={hintCls}>
+                The Site Logo is used site-wide in the header and content builder blocks.
+                It should be rectangular and at least 200x100 pixels.
+              </p>
+            </div>
           </div>
         </div>
       </div>

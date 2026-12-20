@@ -34,6 +34,7 @@ export {
   LEAD_INTAKE_FIELDS,
   LEAD_INTAKE_FIELD_MAP,
   LEAD_INTAKE_SECTIONS,
+  LEAD_CUSTOM_INTAKE_FIELD_TYPES,
   intakeFieldsFor,
   isYesNoField,
   parseIntakeValue,

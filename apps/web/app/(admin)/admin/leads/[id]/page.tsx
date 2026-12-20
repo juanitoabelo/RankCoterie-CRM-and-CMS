@@ -6,9 +6,12 @@ import {
   LEAD_DISPOSITIONS,
   LEAD_INTAKE_FIELD_MAP,
   LEAD_INTAKE_SECTIONS,
+  LEAD_CUSTOM_INTAKE_FIELD_TYPES,
   formatIntakeValue,
 } from "@/modules/leads";
 import { FlashBanner } from "@/components/admin/FlashBanner";
+import AdvancedTextarea from "@/components/admin/AdvancedTextarea";
+import LeadNewCustomField from "@/components/admin/LeadNewCustomField";
 import CrmTimeline from "@/components/admin/crm/CrmTimeline";
 import { getDealsForLead } from "@/modules/crm/queries";
 import { getCrmAccessForUser } from "@/modules/crm/access";
@@ -27,8 +30,8 @@ import {
   leadTodoDeleteForm,
   leadAssignForm,
   leadConvertForm,
-  leadIntakeForm,
   leadIntakeFormFields,
+  leadCustomIntakeForm,
   leadContactForm,
   leadDeleteForm,
 } from "../actions";
@@ -97,8 +100,19 @@ export default async function AdminLeadDetailPage({
   const isConverted = lead.status === "CLOSED" && lead.disposition === "CONVERTED";
 
   const intake = (lead.intake ?? {}) as Record<string, unknown>;
-  /** Keys not in the shared schema (legacy-migrated or custom) — shown read-only. */
-  const legacyOnlyKeys = Object.keys(intake).filter((k) => !LEAD_INTAKE_FIELD_MAP[k] && k !== "customFormData");
+  /** Keys not in the shared schema (legacy-migrated or custom) — edited as custom fields. */
+  const legacyOnlyKeys = Object.keys(intake).filter(
+    (k) => !LEAD_INTAKE_FIELD_MAP[k] && k !== "customFormData" && k !== "customFieldDefs",
+  );
+  const customFieldDefs = Array.isArray(intake.customFieldDefs)
+    ? (intake.customFieldDefs as { key: string; type?: string; options?: string[] }[])
+    : [];
+  const customDefMap = new Map(customFieldDefs.map((d) => [d.key, d]));
+  const customFieldType = (key: string) =>
+    customDefMap.get(key)?.type ?? LEAD_CUSTOM_INTAKE_FIELD_TYPES[key]?.type ?? "text";
+  const customFieldOptions = (key: string) =>
+    customDefMap.get(key)?.options ?? LEAD_CUSTOM_INTAKE_FIELD_TYPES[key]?.options ?? [];
+  const CUSTOM_FIELD_TYPES = ["text", "textarea", "number", "date", "yesno", "select"] as const;
   const describeIntakeValue = (key: string) =>
     formatIntakeValue(
       { key, label: key, type: typeof intake[key] === "boolean" ? "yesno" : "text", section: "lead" },
@@ -384,36 +398,99 @@ export default async function AdminLeadDetailPage({
             </div>
           </form>
 
-          {legacyOnlyKeys.length > 0 && (
-            <dl className="mt-4 space-y-2 border-t border-zinc-100 pt-4 text-sm">
-              {legacyOnlyKeys.map((k) => (
-                <div key={k} className="flex justify-between gap-4">
-                  <dt className="text-zinc-500">{k}</dt>
-                  <dd className="max-w-[60%] break-words text-right text-zinc-900">
-                    {describeIntakeValue(k)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <form action={leadIntakeForm} className="mt-4 border-t border-zinc-100 pt-4">
+          <form action={leadCustomIntakeForm} className="mt-4 border-t border-zinc-100 pt-4">
             <input type="hidden" name="leadId" value={lead.id} />
-            <label className="block text-xs text-zinc-500">
-              Raw intake JSON (replaces everything above, including custom keys)
-              <textarea
-                name="intake"
-                rows={6}
-                defaultValue={JSON.stringify(intake, null, 2)}
-                placeholder="{}"
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-1.5 font-mono text-xs"
-              />
-            </label>
+            <input type="hidden" name="customKeys" value={legacyOnlyKeys.join(",")} />
+            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              Custom fields (keys not in the sections above)
+            </p>
+            <div className="mt-3 space-y-4">
+              {legacyOnlyKeys.length === 0 && (
+                <p className="text-xs text-zinc-400">No custom fields yet. Add one below.</p>
+              )}
+              {legacyOnlyKeys.map((k) => {
+                const type = customFieldType(k);
+                const opts = customFieldOptions(k);
+                const raw = intake[k];
+                const defaultVal =
+                  typeof raw === "object" && raw !== null ? JSON.stringify(raw) : String(raw ?? "");
+                const yesNoDefault =
+                  raw === true || raw === "true" || raw === 1 || raw === "1" ? "1" : raw === false || raw === "false" || raw === 0 || raw === "0" ? "0" : "";
+                return (
+                  <div key={k} className="rounded-lg border border-zinc-200 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-zinc-700">{k}</span>
+                      <label className="flex items-center gap-1 text-xs text-red-600">
+                        <input type="checkbox" name={`deleteCustom_${k}`} value="1" />
+                        Delete
+                      </label>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="block text-sm">
+                        <span className="text-zinc-600">Type</span>
+                        <select name={`customType_${k}`} defaultValue={type} className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm">
+                          {CUSTOM_FIELD_TYPES.map((t) => (
+                            <option key={t} value={t}>{t}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block text-sm sm:col-span-2">
+                        <span className="text-zinc-600">Options (comma separated, for select)</span>
+                        <input
+                          name={`customOptions_${k}`}
+                          defaultValue={opts.join(", ")}
+                          className={inputCls}
+                        />
+                      </label>
+                    </div>
+                    <label className="block text-sm">
+                      <span className="text-zinc-600">Value</span>
+                      {type === "yesno" ? (
+                        <select name={`custom_${k}`} defaultValue={yesNoDefault} className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm">
+                          <option value="">— select —</option>
+                          <option value="0">No</option>
+                          <option value="1">Yes</option>
+                        </select>
+                      ) : type === "select" ? (
+                        <select name={`custom_${k}`} defaultValue={defaultVal} className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm">
+                          <option value="">— select —</option>
+                          {opts.map((o) => (
+                            <option key={o} value={o}>{o}</option>
+                          ))}
+                        </select>
+                      ) : type === "textarea" ? (
+                        <div className="mt-1">
+                          <AdvancedTextarea
+                            name={`custom_${k}`}
+                            defaultValue={defaultVal}
+                            minRows={3}
+                            maxRows={16}
+                          />
+                        </div>
+                      ) : (
+                        <input
+                          type={type === "number" ? "number" : type === "date" ? "date" : "text"}
+                          name={`custom_${k}`}
+                          defaultValue={defaultVal}
+                          className={inputCls}
+                        />
+                      )}
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 space-y-2">
+              <p className="text-xs font-semibold text-zinc-500">Add new custom field</p>
+              <LeadNewCustomField />
+            </div>
             <div className="mt-2 flex items-center gap-2">
               <button className="rounded-lg border border-zinc-300 px-4 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50">
-                Save raw JSON
+                Save custom fields
               </button>
-              <span className="text-xs text-zinc-400">Must be valid JSON object.</span>
+              <span className="text-xs text-zinc-400">
+                Values may be plain text or JSON (true, 123, or an object). Use the checkbox to delete a field.
+              </span>
             </div>
           </form>
         </section>

@@ -10,6 +10,7 @@ import {
   LEAD_DISPOSITIONS,
   LEAD_INTAKE_FIELDS,
   LEAD_INTAKE_FIELD_MAP,
+  LEAD_CUSTOM_INTAKE_FIELD_TYPES,
   parseIntakeValue,
 } from "@/modules/leads";
 import { saveCustomFieldValues } from "../custom-fields/actions";
@@ -750,6 +751,130 @@ export async function leadConvertForm(formData: FormData): Promise<void> {
   if (!result.ok) leadError(leadId, result.error ?? "Could not convert lead.");
   if (!result.id) leadsListError("Converted, but client id missing.");
   redirect(`/admin/clients/${result.id}?ok=${encodeURIComponent("Lead converted to client.")}`);
+}
+
+/**
+ * Save the custom (non-schema) intake keys as editable fields instead of raw JSON.
+ * Schema keys above are preserved; only the supplied custom keys are updated.
+ */
+function parseCustomValue(type: string, raw: string): unknown {
+  const value = raw.trim();
+  if (value === "") return undefined;
+  if (type === "yesno") {
+    if (value === "1" || value.toLowerCase() === "true") return true;
+    if (value === "0" || value.toLowerCase() === "false") return false;
+  }
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+export async function updateLeadCustomIntake(
+  leadId: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  const user = await requireSection("leads");
+  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+  if (!lead) return { ok: false, error: "Lead not found." };
+
+  const existing = (lead.intake ?? {}) as Record<string, unknown>;
+  const result: Record<string, unknown> = { ...existing };
+  let defs = Array.isArray(existing.customFieldDefs)
+    ? [...(existing.customFieldDefs as { key: string; type?: string; options?: string[] }[])]
+    : [];
+  const defMap = new Map(defs.map((d) => [d.key, d]));
+
+  const customKeysRaw = String(formData.get("customKeys") ?? "");
+  const customKeys = customKeysRaw.split(",").map((s) => s.trim()).filter(Boolean);
+  for (const key of customKeys) {
+    if (formData.get(`deleteCustom_${key}`) === "1") {
+      delete result[key];
+      defs = defs.filter((d) => d.key !== key);
+      continue;
+    }
+    const raw = formData.get(`custom_${key}`);
+    const value = typeof raw === "string" ? raw.trim() : "";
+    const type =
+      String(formData.get(`customType_${key}`) ?? defMap.get(key)?.type ?? LEAD_CUSTOM_INTAKE_FIELD_TYPES[key]?.type ?? "text")
+        .trim() || "text";
+    const optionsRaw = String(formData.get(`customOptions_${key}`) ?? "").trim();
+    const options = optionsRaw
+      ? optionsRaw.split(",").map((s) => s.trim()).filter(Boolean)
+      : (defMap.get(key)?.options ?? LEAD_CUSTOM_INTAKE_FIELD_TYPES[key]?.options ?? []);
+    if (value === "") {
+      delete result[key];
+      defs = defs.filter((d) => d.key !== key);
+    } else {
+      const parsed = parseCustomValue(type, value);
+      if (parsed === undefined) {
+        delete result[key];
+        defs = defs.filter((d) => d.key !== key);
+      } else {
+        result[key] = parsed;
+        const idx = defs.findIndex((d) => d.key === key);
+        const def = { key, type, options };
+        if (idx >= 0) defs[idx] = def;
+        else defs.push(def);
+      }
+    }
+  }
+
+  const newKey = String(formData.get("newCustomKey") ?? "").trim();
+  const newValue = String(formData.get("newCustomValue") ?? "").trim();
+  if (newKey) {
+    if (LEAD_INTAKE_FIELD_MAP[newKey]) {
+      return { ok: false, error: `"${newKey}" is a built-in field, not a custom key.` };
+    }
+    const newType = String(formData.get("newCustomType") ?? "text").trim() || "text";
+    const newOptionsRaw = String(formData.get("newCustomOptions") ?? "").trim();
+    const newOptions = newOptionsRaw
+      ? newOptionsRaw.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
+    if (newValue === "") {
+      delete result[newKey];
+      defs = defs.filter((d) => d.key !== newKey);
+    } else {
+      const parsed = parseCustomValue(newType, newValue);
+      if (parsed !== undefined) {
+        result[newKey] = parsed;
+        const idx = defs.findIndex((d) => d.key === newKey);
+        const def = { key: newKey, type: newType, options: newOptions };
+        if (idx >= 0) defs[idx] = def;
+        else defs.push(def);
+      }
+    }
+  }
+
+  // Keep defs only for keys still present in the intake result.
+  defs = defs.filter((d) => Object.prototype.hasOwnProperty.call(result, d.key));
+  if (defs.length > 0) result.customFieldDefs = defs;
+  else delete result.customFieldDefs;
+
+  // Also remove reserved filter keys safety.
+  await prisma.lead.update({
+    where: { id: leadId },
+    data: { intake: result as Prisma.InputJsonValue },
+  });
+  await logAudit({
+    action: "LEAD_UPDATE",
+    entity: "Lead",
+    entityId: leadId,
+    actorId: user.id,
+    reason: `Lead custom intake fields updated`,
+  });
+  await refreshLeadScore(leadId);
+  revalidatePath("/admin/leads");
+  revalidatePath(`/admin/leads/${leadId}`);
+  return { ok: true, message: "Custom fields saved." };
+}
+
+export async function leadCustomIntakeForm(formData: FormData): Promise<void> {
+  const leadId = String(formData.get("leadId") ?? "");
+  const result = await updateLeadCustomIntake(leadId, formData);
+  if (!result.ok) leadError(leadId, result.error ?? "Could not save custom fields.");
+  redirect(`/admin/leads/${leadId}?ok=${encodeURIComponent(result.message ?? "Custom fields saved.")}`);
 }
 
 export async function leadIntakeForm(formData: FormData): Promise<void> {
