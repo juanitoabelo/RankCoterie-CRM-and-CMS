@@ -55,6 +55,7 @@ function PaletteItem({
       onClick={onClick}
       {...attributes}
       {...listeners}
+      suppressHydrationWarning
       className={`w-full touch-none rounded border border-zinc-200 bg-white px-2 py-2 text-left text-xs text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 ${
         isDragging ? "opacity-40" : ""
       }`}
