@@ -270,15 +270,15 @@ export function SinglePost({
   // Fallback: default article layout
   return (
     <article className="pt-[50px] pb-[50px]">
-      <div className="mx-auto max-w-[1200px]">
+      <div className="mx-auto max-w-3xl">
         {regionChoices.length > 1 && (
-          <nav aria-label="Region versions" className="mb-6 flex flex-wrap gap-2">
+          <nav aria-label="Region versions" className="mb-8 flex flex-wrap gap-2">
             {regionChoices.map((choice) =>
               choice.active ? (
                 <span
                   key={choice.slug}
                   aria-current="true"
-                  className="rounded-full bg-zinc-900 px-3 py-1 text-xs font-medium text-white"
+                  className="rounded-full bg-ink px-3 py-1 text-xs font-medium text-paper"
                 >
                   {choice.label}
                 </span>
@@ -286,7 +286,7 @@ export function SinglePost({
                 <Link
                   key={choice.slug}
                   href={`/${article.slug}?region=${encodeURIComponent(choice.slug)}`}
-                  className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-900"
+                  className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-ink/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 motion-reduce:transition-none"
                 >
                   {choice.label}
                 </Link>
@@ -295,7 +295,7 @@ export function SinglePost({
           </nav>
         )}
 
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl">
+        <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">
           {article.title}
         </h1>
 
@@ -313,7 +313,7 @@ export function SinglePost({
           return (
             <>
               {(allCategories.length > 0 || authorName) && (
-                <p className="mt-2 text-sm text-zinc-500">
+                <p className="mt-3 text-sm text-muted">
                   {authorName && <span>By {authorName}</span>}
                   {authorName && allCategories.length > 0 && <span> · </span>}
                   {allCategories.length > 0 && (
@@ -324,7 +324,7 @@ export function SinglePost({
                           {index > 0 && ", "}
                           <a
                             href={`/topic/${c.slug}/`}
-                            className="underline underline-offset-2 hover:text-zinc-700"
+                            className="underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:text-accent motion-reduce:transition-none"
                           >
                             {c.title}
                           </a>
@@ -335,12 +335,12 @@ export function SinglePost({
                 </p>
               )}
               {article.tagLinks.length > 0 && (
-                <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                   <span>Tags:</span>
                   {article.tagLinks.map((link) => (
                     <span
                       key={link.tag.name}
-                      className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-600"
+                      className="rounded-full bg-paper border border-border px-2 py-0.5 text-muted transition-colors hover:border-accent/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 motion-reduce:transition-none"
                     >
                       {link.tag.name}
                     </span>
@@ -352,7 +352,7 @@ export function SinglePost({
         })()}
 
         <div
-          className="prose prose-zinc mt-8 max-w-none"
+          className="prose prose-zinc mt-10 max-w-none"
           dangerouslySetInnerHTML={{ __html: body ?? "" }}
         />
 
