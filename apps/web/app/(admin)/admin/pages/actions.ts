@@ -8,13 +8,31 @@ import { requireSection } from "@/modules/auth";
 import { saveCustomFieldValues } from "../custom-fields/actions";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+export type CreatePageResult = { ok: true; id: string } | { ok: false; error: string };
 
-export async function createPage(formData: FormData): Promise<ActionResult> {
+export async function createPage(formData: FormData): Promise<CreatePageResult> {
   await requireSection("pages");
   const name = String(formData.get("name") ?? "").trim();
   const slug = String(formData.get("slug") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
   const status = String(formData.get("status") ?? "DRAFT").trim();
+  const seoTitle = String(formData.get("seoTitle") ?? "").trim() || null;
+  const metaDesc = String(formData.get("metaDesc") ?? "").trim() || null;
+  const metaKeywords = String(formData.get("metaKeywords") ?? "[]").trim();
+  const focusKeyphrase = String(formData.get("focusKeyphrase") ?? "").trim() || null;
+  const ogImage = String(formData.get("ogImage") ?? "").trim() || null;
+  const canonicalUrl = String(formData.get("canonicalUrl") ?? "").trim() || null;
+  const robotsIndex = formData.has("robotsIndex") ? formData.get("robotsIndex") === "true" : true;
+  const robotsFollow = formData.has("robotsFollow") ? formData.get("robotsFollow") === "true" : true;
+  const jsonSchema = String(formData.get("jsonSchema") ?? "").trim() || null;
+  const rawBlocks = String(formData.get("blocksJson") ?? "[]");
+  let data = "[]";
+  try {
+    const parsed = JSON.parse(rawBlocks);
+    if (Array.isArray(parsed)) data = JSON.stringify(parsed);
+  } catch {
+    data = "[]";
+  }
 
   if (!name) return { ok: false, error: "Name is required." };
   if (!slug) return { ok: false, error: "Slug is required." };
@@ -27,7 +45,16 @@ export async function createPage(formData: FormData): Promise<ActionResult> {
         slug,
         title: title || name,
         status,
-        data: "[]",
+        data,
+        seoTitle,
+        metaDesc,
+        metaKeywords,
+        focusKeyphrase,
+        ogImage,
+        canonicalUrl,
+        robotsIndex,
+        robotsFollow,
+        jsonSchema,
       },
     });
     const customFields = await saveCustomFieldValues(
@@ -43,7 +70,8 @@ export async function createPage(formData: FormData): Promise<ActionResult> {
       meta: { name, slug },
     });
     revalidatePath("/admin/pages");
-    return { ok: true };
+    revalidatePath("/admin/pages/list");
+    return { ok: true, id: row.id };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Failed to create page." };
   }
@@ -69,6 +97,7 @@ export async function updatePageBlocks(
       entityId: pageId,
     });
     revalidatePath("/admin/pages");
+    revalidatePath("/admin/pages/list");
     revalidatePath(`/admin/pages/${pageId}/edit`);
     return { ok: true };
   } catch (e) {
@@ -127,6 +156,7 @@ export async function restorePageRevision(
       meta: { revisionId },
     });
     revalidatePath("/admin/pages");
+    revalidatePath("/admin/pages/list");
     revalidatePath(`/admin/pages/${pageId}/edit`);
     return { ok: true, data: revision.data };
   } catch (e) {
@@ -150,6 +180,7 @@ export async function setPageStatus(pageId: string, status: string): Promise<Act
       meta: { status },
     });
     revalidatePath("/admin/pages");
+    revalidatePath("/admin/pages/list");
     revalidatePath(`/admin/pages/${pageId}/edit`);
     return { ok: true };
   } catch (e) {
@@ -211,6 +242,7 @@ export async function updatePageMeta(
       meta: { name, slug },
     });
     revalidatePath("/admin/pages");
+    revalidatePath("/admin/pages/list");
     revalidatePath(`/admin/pages/${pageId}/edit`);
     return { ok: true };
   } catch (e) {
@@ -228,6 +260,7 @@ export async function deletePage(id: string, _formData: FormData): Promise<void>
       entityId: id,
     });
     revalidatePath("/admin/pages");
+    revalidatePath("/admin/pages/list");
   } catch {
     // silently ignore
   }

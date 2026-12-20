@@ -11,6 +11,7 @@ import TypeSpecificFields from "@/components/admin/product/TypeSpecificFields";
 import VariantEditor from "@/components/admin/product/VariantEditor";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
 import type { ActionResult } from "@/app/(admin)/admin/products/actions";
+import { slugify } from "@/lib/slugify";
 import type {
   PaymentGatewayWithRelations,
   ProductAttributeWithTerms,
@@ -216,6 +217,8 @@ export default function ProductForm({
   onSave: (formData: FormData) => Promise<ActionResult>;
 }) {
   const [initial] = useState<ProductFormInput>(() => toDefault(product));
+  const [slug, setSlug] = useState(initial.slug);
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial.slug));
   const [message, setMessage] = useState<{ ok: boolean; error?: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -311,7 +314,17 @@ export default function ProductForm({
             <label className={labelCls} htmlFor="name">
               Name <span className="text-red-500">*</span>
             </label>
-            <input id="name" type="text" name="name" defaultValue={initial.name} required className={inputCls} />
+            <input
+              id="name"
+              type="text"
+              name="name"
+              defaultValue={initial.name}
+              required
+              className={inputCls}
+              onChange={(e) => {
+                if (!slugTouched) setSlug(slugify(e.target.value));
+              }}
+            />
           </div>
           <div>
             <label className={labelCls} htmlFor="slug">
@@ -321,10 +334,14 @@ export default function ProductForm({
               id="slug"
               type="text"
               name="slug"
-              defaultValue={initial.slug}
+              value={slug}
               required
               className={inputCls}
-              placeholder="auto-generated from name if left blank"
+              placeholder="auto-generated from name"
+              onChange={(e) => {
+                setSlugTouched(true);
+                setSlug(e.target.value);
+              }}
             />
           </div>
           <div>

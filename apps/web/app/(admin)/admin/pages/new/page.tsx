@@ -1,15 +1,18 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createPage, type ActionResult } from "../actions";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
+import { slugify } from "@/lib/slugify";
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
 const labelCls = "block text-sm font-medium text-zinc-800";
 
 export default function NewPageForm() {
   const [isPending, startTransition] = useTransition();
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const router = useRouter();
 
   const onSubmit = (formData: FormData) => {
@@ -26,7 +29,15 @@ export default function NewPageForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelCls}>Internal name *</label>
-          <input name="name" required className={inputCls} placeholder="e.g. About Us" />
+          <input
+            name="name"
+            required
+            className={inputCls}
+            placeholder="e.g. About Us"
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
+          />
         </div>
         <div>
           <label className={labelCls}>URL slug * (lowercase, hyphens)</label>
@@ -35,7 +46,12 @@ export default function NewPageForm() {
             required
             pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
             className={inputCls}
+            value={slug}
             placeholder="e.g. about-us"
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
           />
         </div>
         <div>

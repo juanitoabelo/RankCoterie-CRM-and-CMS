@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { slugify } from "@/lib/slugify";
 import {
   createCustomPostTerm,
   deleteCustomPost,
@@ -106,6 +107,10 @@ export default function CustomPostTypeEntries({ postType }: Props) {
   const [templates, setTemplates] = useState<TemplateOption[]>(postType.templates ?? []);
   const [authors, setAuthors] = useState<AuthorOption[]>([]);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategorySlug, setNewCategorySlug] = useState("");
+  const [newCategorySlugTouched, setNewCategorySlugTouched] = useState(false);
+  const [entrySlug, setEntrySlug] = useState("");
+  const [entrySlugTouched, setEntrySlugTouched] = useState(false);
   const [history, setHistory] = useState<{ postId: string; revisions: Revision[] } | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -123,6 +128,8 @@ export default function CustomPostTypeEntries({ postType }: Props) {
         return;
       }
       setEditing(post);
+      setEntrySlug(post?.slug ?? "");
+      setEntrySlugTouched(Boolean(post?.slug));
       setGroups(data.groups);
       setValues(data.post?.values ?? {});
       setExcerpt(data.post?.excerpt ?? "");
@@ -199,6 +206,8 @@ export default function CustomPostTypeEntries({ postType }: Props) {
           return;
         }
         setNewCategoryName("");
+        setNewCategorySlug("");
+        setNewCategorySlugTouched(false);
         const data = await getCustomPostEditorData(postType.id);
         if (data) setCategories(data.categories);
         router.refresh();
@@ -267,10 +276,28 @@ export default function CustomPostTypeEntries({ postType }: Props) {
           <h3 className="text-sm font-semibold text-zinc-800">{postType.name} categories</h3>
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="min-w-52 flex-1 text-sm font-medium text-zinc-700">Add a category
-              <input name="name" required value={newCategoryName} onChange={(event) => setNewCategoryName(event.target.value)} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+              <input
+                name="name"
+                required
+                value={newCategoryName}
+                onChange={(event) => {
+                  setNewCategoryName(event.target.value);
+                  if (!newCategorySlugTouched) setNewCategorySlug(slugify(event.target.value));
+                }}
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+              />
             </label>
             <label className="min-w-40 flex-1 text-sm font-medium text-zinc-700">Slug (optional)
-              <input name="slug" placeholder="generated from name" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+              <input
+                name="slug"
+                value={newCategorySlug}
+                onChange={(event) => {
+                  setNewCategorySlugTouched(true);
+                  setNewCategorySlug(event.target.value);
+                }}
+                placeholder="generated from name"
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+              />
             </label>
             <button disabled={pending} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm disabled:opacity-50">Add category</button>
           </div>
@@ -291,10 +318,27 @@ export default function CustomPostTypeEntries({ postType }: Props) {
           {editing && <input type="hidden" name="postId" value={editing.id} />}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium">Title
-              <input name="title" required defaultValue={editing?.title ?? ""} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+              <input
+                name="title"
+                required
+                defaultValue={editing?.title ?? ""}
+                onChange={(event) => {
+                  if (!entrySlugTouched) setEntrySlug(slugify(event.target.value));
+                }}
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+              />
             </label>
             {core.includes("slug") && <label className="text-sm font-medium">Slug
-              <input name="slug" defaultValue={editing?.slug ?? ""} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+              <input
+                name="slug"
+                value={entrySlug}
+                onChange={(event) => {
+                  setEntrySlugTouched(true);
+                  setEntrySlug(event.target.value);
+                }}
+                placeholder="auto-generated from title"
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+              />
             </label>}
             {core.includes("status") && <label className="text-sm font-medium">Status
               <select name="status" defaultValue={editing?.status ?? "DRAFT"} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2">

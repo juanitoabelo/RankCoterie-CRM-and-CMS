@@ -8,6 +8,7 @@ import RichTextarea from "@/components/admin/RichTextarea";
 import RegionPicker, { type PickerRegion } from "@/components/regions/RegionPicker";
 import { createCompanyListing, updateCompanyListing } from "../actions";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
+import { slugify } from "@/lib/slugify";
 
 const labelCls = "block text-sm font-medium text-zinc-700";
 const inputCls =
@@ -73,6 +74,8 @@ export default function CompanyListingForm({
   const [regionIds, setRegionIds] = useState<string[]>(listing?.regionIds ?? []);
   const [sectionIds, setSectionIds] = useState<string[]>(listing?.sectionIds ?? []);
   const [subTopicIds, setSubTopicIds] = useState<string[]>(listing?.subTopicIds ?? []);
+  const [slug, setSlug] = useState(listing?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(listing?.slug));
   const sectionRef = useRef<HTMLSelectElement>(null);
   const subTopicRef = useRef<HTMLSelectElement>(null);
   const topicRef = useRef<HTMLSelectElement>(null);
@@ -146,15 +149,27 @@ export default function CompanyListingForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={labelCls}>Company Name (title) *</label>
-            <input name="title" required defaultValue={listing?.title ?? ""} className={inputCls} />
+            <input
+            name="title"
+            required
+            defaultValue={listing?.title ?? ""}
+            className={inputCls}
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
+          />
           </div>
           <div>
             <label className={labelCls}>Slug (URL key)</label>
             <input
               name="slug"
-              defaultValue={listing?.slug ?? ""}
+              value={slug}
               className={inputCls}
-              placeholder="auto-generated from title if empty"
+              placeholder="auto-generated from title"
+              onChange={(e) => {
+                setSlugTouched(true);
+                setSlug(e.target.value);
+              }}
             />
           </div>
         </div>

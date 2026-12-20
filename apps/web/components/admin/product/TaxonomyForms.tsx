@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ImageUploader from "@/components/admin/ImageUploader";
 import type { ActionResult } from "@/app/(admin)/admin/products/actions";
+import { slugify } from "@/lib/slugify";
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
 const labelCls = "block text-sm font-medium text-zinc-800";
@@ -98,6 +99,8 @@ export function CategoryCreateForm({
   const { message, isPending, submit } = useFormAction(action);
   const formRef = useRef<HTMLFormElement>(null);
   const [formKey, setFormKey] = useState(0);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
 
   return (
     <form
@@ -107,6 +110,8 @@ export function CategoryCreateForm({
         submit(formData, () => {
           formRef.current?.reset();
           setFormKey((key) => key + 1);
+          setSlug("");
+          setSlugTouched(false);
         });
       }}
     >
@@ -117,13 +122,31 @@ export function CategoryCreateForm({
           <label className={labelCls} htmlFor="cat-name">
             Name <span className="text-red-500">*</span>
           </label>
-          <input id="cat-name" name="name" required className={inputCls} />
+          <input
+            id="cat-name"
+            name="name"
+            required
+            className={inputCls}
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
+          />
         </div>
         <div>
           <label className={labelCls} htmlFor="cat-slug">
             Slug
           </label>
-          <input id="cat-slug" name="slug" className={inputCls} placeholder="auto from name" />
+          <input
+            id="cat-slug"
+            name="slug"
+            value={slug}
+            className={inputCls}
+            placeholder="auto from name"
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
+          />
         </div>
         <div>
           <label className={labelCls} htmlFor="cat-parent">
@@ -178,13 +201,19 @@ export function TagCreateForm({
 }) {
   const { message, isPending, submit } = useFormAction(action);
   const formRef = useRef<HTMLFormElement>(null);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
 
   return (
     <form
       ref={formRef}
       className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5"
       action={(formData) => {
-        submit(formData, () => formRef.current?.reset());
+        submit(formData, () => {
+          formRef.current?.reset();
+          setSlug("");
+          setSlugTouched(false);
+        });
       }}
     >
       <h2 className="text-sm font-semibold text-zinc-800">New tag</h2>
@@ -194,13 +223,31 @@ export function TagCreateForm({
           <label className={labelCls} htmlFor="tag-name">
             Name <span className="text-red-500">*</span>
           </label>
-          <input id="tag-name" name="name" required className={inputCls} />
+          <input
+            id="tag-name"
+            name="name"
+            required
+            className={inputCls}
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
+          />
         </div>
         <div>
           <label className={labelCls} htmlFor="tag-slug">
             Slug
           </label>
-          <input id="tag-slug" name="slug" className={inputCls} placeholder="auto from name" />
+          <input
+            id="tag-slug"
+            name="slug"
+            value={slug}
+            className={inputCls}
+            placeholder="auto from name"
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
+          />
         </div>
       </div>
       <button type="submit" disabled={isPending} className={primaryBtn}>

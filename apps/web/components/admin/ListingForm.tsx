@@ -17,6 +17,7 @@ import ImageUploader from "@/components/admin/ImageUploader";
 import RichTextarea from "@/components/admin/RichTextarea";
 import GalleryImagesUploader from "@/components/admin/GalleryImagesUploader";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
+import { slugify } from "@/lib/slugify";
 
 export interface ListingFormCategory {
   id: string;
@@ -362,6 +363,8 @@ export default function ListingForm({
     ActionResult | DuplicateCheckResult | PreviewListingResult | null
   >(null);
   const [isPending, startTransition] = useTransition();
+  const [slug, setSlug] = useState(listing?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(listing?.slug));
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     listing?.categoryIds ?? [],
   );
@@ -423,11 +426,28 @@ export default function ListingForm({
             <>
               <div>
                 <label className={labelCls}>Title *</label>
-                <input name="title" required defaultValue={listing?.title ?? ""} className={inputCls} />
+                <input
+                  name="title"
+                  required
+                  defaultValue={listing?.title ?? ""}
+                  className={inputCls}
+                  onChange={(e) => {
+                    if (!slugTouched) setSlug(slugify(e.target.value));
+                  }}
+                />
               </div>
               <div>
                 <label className={labelCls}>Slug * (lowercase, hyphens)</label>
-                <input name="slug" required defaultValue={listing?.slug ?? ""} className={inputCls} />
+                <input
+                  name="slug"
+                  required
+                  value={slug}
+                  className={inputCls}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(e.target.value);
+                  }}
+                />
               </div>
               <div>
                 <label className={labelCls}>Domain key</label>

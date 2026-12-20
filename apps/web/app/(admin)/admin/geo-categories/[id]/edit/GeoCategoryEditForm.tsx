@@ -23,6 +23,7 @@ import {
   DEFAULT_ALT_INTRO_MIN_WORDS,
   generateAlternateIntro,
 } from "@/lib/admin/geo-category-alt-intro";
+import { slugify } from "@/lib/slugify";
 
 function parseKeywords(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -253,6 +254,7 @@ export default function EditGeoCategoryForm({
   const [cityAiError, setCityAiError] = useState<string | null>(null);
   const [categoryTitle, setCategoryTitle] = useState(category.title);
   const [slug, setSlug] = useState(category.slug);
+  const [slugTouched, setSlugTouched] = useState(Boolean(category.slug));
   const [authorId, setAuthorId] = useState(category.authorUser?.id || currentUserId || "");
   const [seoData, setSeoData] = useState<SeoData>({
     seoTitle: category.seoTitle ?? "",
@@ -567,7 +569,10 @@ export default function EditGeoCategoryForm({
               name="title"
               required
               value={categoryTitle}
-              onChange={(event) => setCategoryTitle(event.target.value)}
+              onChange={(event) => {
+                setCategoryTitle(event.target.value);
+                if (!slugTouched) setSlug(slugify(event.target.value));
+              }}
               className={inputCls}
             />
           </div>
@@ -578,7 +583,10 @@ export default function EditGeoCategoryForm({
             required
             pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
             value={slug}
-            onChange={(e) => setSlug(e.target.value)}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
             className={inputCls}
           />
           <label className="mt-3 block text-sm font-medium text-zinc-800">

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { updatePageMeta, type ActionResult } from "../../actions";
 import SeoFields, { type SeoData } from "@/components/admin/SeoFields";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
+import { slugify } from "@/lib/slugify";
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
 const labelCls = "block text-sm font-medium text-zinc-800";
@@ -42,6 +43,7 @@ export default function PageMetaEditor({
     jsonSchema: page.jsonSchema ?? "",
   });
   const [slug, setSlug] = useState(page.slug);
+  const [slugTouched, setSlugTouched] = useState(Boolean(page.slug));
 
   const action = updatePageMeta.bind(null, page.id);
 
@@ -74,7 +76,15 @@ export default function PageMetaEditor({
       <div className="grid gap-4 sm:grid-cols-4">
         <div>
           <label className={labelCls}>Name</label>
-          <input name="name" required defaultValue={page.name} className={inputCls} />
+          <input
+            name="name"
+            required
+            defaultValue={page.name}
+            className={inputCls}
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
+          />
         </div>
         <div>
           <label className={labelCls}>Slug</label>
@@ -82,9 +92,12 @@ export default function PageMetaEditor({
             name="slug"
             required
             pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            defaultValue={page.slug}
+            value={slug}
             className={inputCls}
-            onChange={(e) => setSlug(e.target.value)}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
           />
         </div>
         <div>

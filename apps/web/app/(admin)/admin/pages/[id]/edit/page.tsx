@@ -84,7 +84,7 @@ export default async function PageEditPage({
   return (
     <div>
       <p className="text-sm text-zinc-500">
-        Admin / <a href="/admin/pages" className="hover:text-zinc-700">Pages</a> /{" "}
+        Admin / <a href="/admin/pages/list" className="hover:text-zinc-700">Pages</a> /{" "}
         <span className="text-zinc-700">{page.name}</span>
       </p>
       <div className="mt-1 flex items-baseline justify-between">

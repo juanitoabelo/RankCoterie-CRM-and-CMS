@@ -10,6 +10,7 @@ import RichTextEditor from "./page-builder/RichTextEditor";
 import SeoFields, { DEFAULT_SEO_DATA, type SeoData } from "./SeoFields";
 import ImageUploader from "@/components/admin/ImageUploader";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
+import { slugify } from "@/lib/slugify";
 
 export interface ArticleFormCategory {
   id: string;
@@ -83,6 +84,7 @@ export default function ArticleForm({
   const [showTokens, setShowTokens] = useState(false);
   const [body, setBody] = useState(article?.body ?? "");
   const [slug, setSlug] = useState(article?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(article?.slug));
   const initialCategoryIds =
     article?.categoryIds && article.categoryIds.length > 0
       ? article.categoryIds
@@ -165,16 +167,22 @@ export default function ArticleForm({
             required
             defaultValue={article?.title ?? ""}
             className={inputCls}
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
           />
         </div>
         <div>
           <label className={labelCls}>Slug (URL)</label>
           <input
             name="slug"
-            defaultValue={article?.slug ?? ""}
+            value={slug}
             className={inputCls}
             placeholder="auto-generated from title"
-            onChange={(e) => setSlug(e.target.value)}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
           />
         </div>
       </div>

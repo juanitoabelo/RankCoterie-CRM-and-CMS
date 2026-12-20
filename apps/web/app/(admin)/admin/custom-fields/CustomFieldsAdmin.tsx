@@ -18,6 +18,7 @@ import {
   fieldTypeLabel,
   type CustomFieldDefinition,
 } from "@/modules/custom-fields/types";
+import { slugify } from "@/lib/slugify";
 import { FieldListEditor, blankField } from "@/components/admin/custom-fields/FieldListEditor";
 
 type Group = {
@@ -85,6 +86,8 @@ export default function CustomFieldsAdmin({
   const router = useRouter();
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [editingType, setEditingType] = useState<PostType | null>(null);
+  const [postTypeSlug, setPostTypeSlug] = useState("");
+  const [postTypeSlugTouched, setPostTypeSlugTouched] = useState(false);
   const [groupFormOpen, setGroupFormOpen] = useState(false);
   const [typeFormOpen, setTypeFormOpen] = useState(false);
   const [templateName, setTemplateName] = useState("");
@@ -110,6 +113,8 @@ export default function CustomFieldsAdmin({
 
   function editPostType(postType: PostType | null) {
     setEditingType(postType);
+    setPostTypeSlug(postType?.slug ?? "");
+    setPostTypeSlugTouched(Boolean(postType?.slug));
     setTypeFormOpen(true);
     setTypeFields(postType?.coreFields ?? DEFAULT_CORE_FIELDS);
     setTypeGroups(postType?.fieldGroupIds ?? []);
@@ -365,10 +370,27 @@ export default function CustomFieldsAdmin({
             {editingType?.id && <input type="hidden" name="id" value={editingType.id} />}
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-zinc-700">Post type name
-                <input name="name" required defaultValue={editingType?.name ?? ""} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+                <input
+                  name="name"
+                  required
+                  defaultValue={editingType?.name ?? ""}
+                  onChange={(event) => {
+                    if (!postTypeSlugTouched) setPostTypeSlug(slugify(event.target.value));
+                  }}
+                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+                />
               </label>
               <label className="text-sm font-medium text-zinc-700">URL slug
-                <input name="slug" defaultValue={editingType?.slug ?? ""} placeholder="case-studies" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />
+                <input
+                  name="slug"
+                  value={postTypeSlug}
+                  onChange={(event) => {
+                    setPostTypeSlugTouched(true);
+                    setPostTypeSlug(event.target.value);
+                  }}
+                  placeholder="case-studies"
+                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+                />
               </label>
               <label className="text-sm font-medium text-zinc-700">Singular label
                 <input name="singularLabel" defaultValue={editingType?.singularLabel ?? editingType?.name ?? ""} placeholder="Book" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" />

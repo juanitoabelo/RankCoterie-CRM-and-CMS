@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { slugify } from "@/lib/slugify";
 import {
   createCategory,
   updateCategory,
@@ -34,6 +35,8 @@ export default function CategoryForm({
 }) {
   const [message, setMessage] = useState<ActionResult | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [slug, setSlug] = useState(category?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(category?.slug));
 
   const action = category
     ? updateCategory.bind(null, category.id)
@@ -65,6 +68,9 @@ export default function CategoryForm({
             required
             defaultValue={category?.title ?? ""}
             className={inputCls}
+            onChange={(e) => {
+              if (!slugTouched) setSlug(slugify(e.target.value));
+            }}
           />
         </div>
         <div>
@@ -72,8 +78,12 @@ export default function CategoryForm({
           <input
             name="slug"
             required
-            defaultValue={category?.slug ?? ""}
+            value={slug}
             className={inputCls}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
           />
         </div>
       </div>

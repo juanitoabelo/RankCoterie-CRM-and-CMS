@@ -115,6 +115,7 @@ export default function PageBuilder({
   initialBlocks,
   initialStatus = "DRAFT",
   onSave,
+  onBlocksChange,
   onSetStatus,
   onListRevisions,
   onRestoreRevision,
@@ -122,11 +123,12 @@ export default function PageBuilder({
   pageId: string;
   initialBlocks: Block[];
   initialStatus?: string;
-  onSave: (
+  onSave?: (
     pageId: string,
     blocksJson: string,
     opts?: { createRevision?: boolean },
   ) => Promise<SaveResult>;
+  onBlocksChange?: (blocksJson: string) => void;
   onSetStatus?: (pageId: string, status: string) => Promise<StatusResult>;
   onListRevisions?: (pageId: string) => Promise<PageRevision[]>;
   onRestoreRevision?: (pageId: string, revisionId: string) => Promise<RestoreResult>;
@@ -471,6 +473,10 @@ export default function PageBuilder({
   // ---- Autosave ----
   const persist = useCallback(
     async (createRevision: boolean) => {
+      if (!onSave) {
+        setDirty(false);
+        return;
+      }
       const data = JSON.stringify(blocksRef.current);
       if (!createRevision && data === savedRef.current) {
         setDirty(false);
@@ -495,12 +501,16 @@ export default function PageBuilder({
   );
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || !onSave) return;
     const t = setTimeout(() => {
       void persist(false);
     }, 1500);
     return () => clearTimeout(t);
-  }, [dirty, persist]);
+  }, [dirty, persist, onSave]);
+
+  useEffect(() => {
+    onBlocksChange?.(JSON.stringify(blocks));
+  }, [blocks, onBlocksChange]);
 
   const handleSave = useCallback(() => {
     startTransition(() => {
@@ -664,15 +674,19 @@ export default function PageBuilder({
     viewport === "mobile" ? "mx-auto max-w-[390px]" : viewport === "tablet" ? "mx-auto max-w-[768px]" : "mx-auto w-full";
 
   const saveLabel =
-    saveState === "saving"
-      ? "Saving…"
-      : saveState === "saved"
-        ? "Saved ✓"
-        : saveState === "error"
-          ? "Save failed"
-          : dirty
-            ? "Unsaved changes"
-            : "Up to date";
+    !onSave
+      ? dirty
+        ? "Unsaved changes"
+        : "Not saved yet"
+      : saveState === "saving"
+        ? "Saving…"
+        : saveState === "saved"
+          ? "Saved ✓"
+          : saveState === "error"
+            ? "Save failed"
+            : dirty
+              ? "Unsaved changes"
+              : "Up to date";
 
   return (
     <div>
@@ -994,14 +1008,16 @@ export default function PageBuilder({
               </p>
             )}
 
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isPending}
-              className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-40"
-            >
-              {isPending ? "Saving…" : "Save page & version"}
-            </button>
+            {onSave && (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isPending}
+                className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-40"
+              >
+                {isPending ? "Saving…" : "Save page & version"}
+              </button>
+            )}
           </div>
         </div>
 

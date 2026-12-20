@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { createFeaturedPlacement, updateFeaturedPlacement, type ActionResult } from "./actions";
+import { slugify } from "@/lib/slugify";
 
 export interface FeaturedPlacementFormProps {
   placement: {
@@ -41,6 +42,7 @@ export default function FeaturedPlacementForm({
 }: FeaturedPlacementFormProps) {
   const [message, setMessage] = useState<ActionResult | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [slugTouched, setSlugTouched] = useState(Boolean(placement?.slug));
 
   const [formData, setFormData] = useState({
     type: placement?.type ?? "HOME_FEATURED",
@@ -61,9 +63,11 @@ export default function FeaturedPlacementForm({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
+    if (name === "slug") setSlugTouched(true);
     setFormData((prev) => ({
       ...prev,
       [name]: type === "number" ? (value ? Number(value) : 0) : value,
+      ...(name === "label" && !slugTouched ? { slug: slugify(value) } : {}),
     }));
   };
 

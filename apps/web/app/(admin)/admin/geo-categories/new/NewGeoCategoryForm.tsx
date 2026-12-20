@@ -21,6 +21,7 @@ import {
   DEFAULT_ALT_INTRO_MIN_WORDS,
   generateAlternateIntro,
 } from "@/lib/admin/geo-category-alt-intro";
+import { slugify } from "@/lib/slugify";
 
 const inputCls = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
 
@@ -171,6 +172,7 @@ export default function NewGeoCategoryForm({
   const [cityAiError, setCityAiError] = useState<string | null>(null);
   const [categoryTitle, setCategoryTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [authorId, setAuthorId] = useState(currentUserId || "");
   const [seoData, setSeoData] = useState<SeoData>(DEFAULT_SEO_DATA);
 
@@ -423,7 +425,10 @@ export default function NewGeoCategoryForm({
             required
             placeholder="e.g. Therapeutic Services for Young Adults"
             value={categoryTitle}
-            onChange={(event) => setCategoryTitle(event.target.value)}
+            onChange={(event) => {
+              setCategoryTitle(event.target.value);
+              if (!slugTouched) setSlug(slugify(event.target.value));
+            }}
             className={inputCls}
           />
           <label className="mt-3 block text-sm font-medium text-zinc-800">
@@ -435,7 +440,10 @@ export default function NewGeoCategoryForm({
             pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
             placeholder="e.g. therapeutic-services-for-young-adults"
             value={slug}
-            onChange={(e) => setSlug(e.target.value)}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value);
+            }}
             className={inputCls}
           />
           <label className="mt-3 block text-sm font-medium text-zinc-800">
