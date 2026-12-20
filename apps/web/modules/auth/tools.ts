@@ -40,6 +40,11 @@ export const ADMIN_TOOL_GROUPS: AdminToolGroup[] = [
       { key: "templates.list", section: "templates", href: "/admin/templates", label: "SubTopics" },
       { key: "templates.new", section: "templates", href: "/admin/templates/new", label: "Add New SubTopic" },
       { key: "templates.template", section: "templates", href: "/admin/subtopic-template", label: "SubTopic Custom Single Page" },
+    ],
+  },
+  {
+    title: "Ecommerce",
+    items: [
       { key: "products.list", section: "products", href: "/admin/products", label: "Products" },
       { key: "products.new", section: "products", href: "/admin/products/add", label: "Add New Product" },
       { key: "products.orders", section: "products", href: "/admin/orders", label: "Orders" },
@@ -129,7 +134,7 @@ export const ADMIN_TOOL_GROUPS: AdminToolGroup[] = [
       { key: "crm.webhooks", section: "crm", href: "/admin/webhooks", label: "Webhooks" },
       { key: "crm.webhookDeliveries", section: "crm", href: "/admin/webhooks/deliveries", label: "Webhook Deliveries" },
       { key: "crm.settings", section: "crm", href: "/admin/crm/settings", label: "CRM Settings" },
-      { key: "crm.liveChat", section: "crm", href: "/admin/live-chat", label: "Live Chat" },
+      { key: "crm.liveChat", section: "crm", href: "/admin/live-chat", label: "Live Chat", paths: ["/admin/live-chat/conversations"] },
       { key: "leads.list", section: "leads", href: "/admin/leads", label: "Leads" },
       { key: "clients.list", section: "clients", href: "/admin/clients", label: "Clients" },
       { key: "invoices.list", section: "invoices", href: "/admin/invoices", label: "Invoices" },
