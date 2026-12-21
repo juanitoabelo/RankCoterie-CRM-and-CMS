@@ -2,22 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/modules/shared";
+import { prisma, TENANT_ID } from "@/modules/shared";
 import { requireSection } from "@/modules/auth";
-import { PRESET_TEMPLATES } from "@/lib/listing-templates/presets";
+import { COMPANY_PRESET_TEMPLATES } from "@/lib/listing-templates/presets";
 import {
-  DEFAULT_LISTING_TEMPLATE_BLOCKS,
+  DEFAULT_COMPANY_LISTING_TEMPLATE_BLOCKS,
   DEFAULT_CONTAINER_SETTINGS,
   serializeListingTemplateTree,
 } from "@/lib/listing-templates/tree-types";
 import type { ListingBlock, SidebarWidget, TemplateLayout, HeroVariant } from "@/lib/listing-templates/types";
+import type { ListingRowLike, RegionRow } from "@/components/site/listing/listing-view-model";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
-/** Seed the 5 built-in presets once (first visit to Company Listing Layouts). */
+/** Seed the built-in Company Landing presets (first visit to Company Listing Layouts). */
 export async function ensureCompanyListingTemplatePresets(): Promise<void> {
   await requireSection("listings");
-  for (const preset of PRESET_TEMPLATES) {
+  const companySlugs = COMPANY_PRESET_TEMPLATES.map((preset) => preset.slug);
+  for (const preset of COMPANY_PRESET_TEMPLATES) {
     await prisma.companyListingTemplate.upsert({
       where: { slug: preset.slug },
       update: {},
@@ -32,6 +34,12 @@ export async function ensureCompanyListingTemplatePresets(): Promise<void> {
       },
     });
   }
+  // Older versions seeded the directory Listing presets here too. Remove those
+  // preset rows so company layouts list only company templates. Custom
+  // (non-preset) company templates are not touched.
+  await prisma.companyListingTemplate.deleteMany({
+    where: { isPreset: true, slug: { notIn: companySlugs } },
+  });
 }
 
 export async function listCompanyListingTemplates() {
@@ -204,7 +212,7 @@ export async function createCompanyListingTemplateAction(
       layout: "sidebar",
       heroVariant: "default",
       blocks: serializeListingTemplateTree(
-        DEFAULT_LISTING_TEMPLATE_BLOCKS,
+        DEFAULT_COMPANY_LISTING_TEMPLATE_BLOCKS,
         DEFAULT_CONTAINER_SETTINGS,
       ) as unknown as Prisma.InputJsonValue,
     },
@@ -234,4 +242,37 @@ export async function updateCompanyListingTemplateBlocks(id: string, data: strin
   revalidatePath("/admin/company-listing-layouts");
   revalidatePath("/", "layout");
   return { ok: true, id };
+}
+export interface CompanyListingPreviewOptionRow {
+  listing: ListingRowLike;
+  regionRows: RegionRow[];
+}
+
+/** Live company landing pages (with categories/regions/reviews) for the Visual Display preview selector. */
+export async function getCompanyListingPreviewOptions(): Promise<CompanyListingPreviewOptionRow[]> {
+  await requireSection("listings");
+  const rows = await prisma.listing.findMany({
+    where: { tenantId: TENANT_ID, isLandingPage: true, status: "LIVE" },
+    include: {
+      categories: { include: { category: true } },
+      regions: true,
+      reviews: { where: { status: "APPROVED" }, take: 3, orderBy: { createdAt: "desc" } },
+    },
+    orderBy: { title: "asc" },
+    take: 8,
+  });
+  const regionIds = new Set<string>();
+  for (const row of rows) {
+    for (const r of row.regions) regionIds.add(r.regionId);
+  }
+  const regionRows = regionIds.size
+    ? await prisma.region.findMany({
+        where: { id: { in: [...regionIds] } },
+        select: { id: true, state: true, stateFull: true, city: true },
+      })
+    : [];
+  return rows.map((row) => ({
+    listing: row as unknown as ListingRowLike,
+    regionRows: regionRows.filter((rr) => row.regions.some((r) => r.regionId === rr.id)),
+  }));
 }

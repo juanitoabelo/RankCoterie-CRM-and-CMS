@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import ListingTemplateBuilder from "@/components/admin/listing-template-builder/ListingTemplateBuilder";
 import { ThemeColorsProvider } from "@/components/admin/page-builder/ThemeColorsProvider";
 import {
+  getCompanyListingPreviewOptions,
   getCompanyListingTemplate,
   updateCompanyListingTemplateBlocks,
 } from "../../actions";
-import { getListingPreviewOptions } from "../../../listing-layouts/actions";
 import { getThemeSettings } from "../../../theme-settings/actions";
 import {
   parseListingTemplateData,
@@ -42,7 +42,7 @@ export default async function EditCompanyListingTemplatePage({
 
   const [themeSettings, previewListings] = await Promise.all([
     getThemeSettings(),
-    getListingPreviewOptions(),
+    getCompanyListingPreviewOptions(),
   ]);
 
   const themeColors = [
@@ -95,6 +95,7 @@ export default async function EditCompanyListingTemplatePage({
             isDefault={template.isDefault}
             previewListings={previewListings}
             themeColors={themeColors}
+            variant="company"
             onSave={saveBlocks}
           />
         </ThemeColorsProvider>

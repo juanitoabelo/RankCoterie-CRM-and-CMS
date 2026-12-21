@@ -24,7 +24,7 @@ export default function NewCompanyListingTemplatePage() {
         company pages. Content fields support data-binding tokens and structured
         listing-data bindings that resolve per company page.
       </p>
-      <NewTemplateForm onCreate={create} />
+      <NewTemplateForm onCreate={create} basePath="/admin/company-listing-layouts" />
     </div>
   );
 }

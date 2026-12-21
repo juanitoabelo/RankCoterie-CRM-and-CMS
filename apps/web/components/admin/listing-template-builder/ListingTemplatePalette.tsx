@@ -76,9 +76,11 @@ function DraggableItem({
 export default function ListingTemplatePalette({
   onAdd,
   onAddLayout,
+  title = "Listing",
 }: {
   onAdd: (type: string) => void;
   onAddLayout: (layoutId: string) => void;
+  title?: string;
 }) {
   const listingBlocks = LISTING_BLOCK_META.filter((m) => !SIDEBAR_WIDGET_TYPES.has(m.type));
   const sidebarBlocks = LISTING_BLOCK_META.filter((m) => SIDEBAR_WIDGET_TYPES.has(m.type));
@@ -88,7 +90,7 @@ export default function ListingTemplatePalette({
       {/* ── LISTING ─────────────────────────────────────────────── */}
       <div>
         <h3 className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-          Listing
+          {title}
         </h3>
         <div className="grid grid-cols-2 gap-1.5">
           {listingBlocks.map((meta) => (

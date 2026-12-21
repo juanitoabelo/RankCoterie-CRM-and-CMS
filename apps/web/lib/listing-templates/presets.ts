@@ -491,3 +491,12 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     ],
   },
 ];
+
+/**
+ * Company Landing presets — seeded only into Company Listing layouts. These
+ * are separate from the directory Listing presets above so company pages keep
+ * their own set of templates.
+ */
+export const COMPANY_PRESET_TEMPLATES: PresetTemplate[] = PRESET_TEMPLATES.filter(
+  (preset) => preset.slug === "company-landing" || preset.slug === "signature-company",
+);

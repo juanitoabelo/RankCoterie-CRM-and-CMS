@@ -708,7 +708,7 @@ export default function ListingForm({
           </p>
           <div>
             <label className={labelCls}>Template</label>
-            <select name="companyListingTemplateId" defaultValue={listing?.companyListingTemplateId ?? ""} className={inputCls}>
+            <select name="listingTemplateId" defaultValue={listing?.listingTemplateId ?? ""} className={inputCls}>
               <option value="">Default (system layout)</option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>

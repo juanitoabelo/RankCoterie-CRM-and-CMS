@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 
 type CreateResult = { ok: true; id: string } | { ok: false; error: string };
 
-export default function NewTemplateForm({ onCreate }: { onCreate: (formData: FormData) => Promise<CreateResult> }) {
+export default function NewTemplateForm({
+  onCreate,
+  basePath = "/admin/listing-layouts",
+}: {
+  onCreate: (formData: FormData) => Promise<CreateResult>;
+  basePath?: string;
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -19,7 +25,7 @@ export default function NewTemplateForm({ onCreate }: { onCreate: (formData: For
     const formData = new FormData(event.currentTarget);
     const result = await onCreate(formData);
     if (result.ok) {
-      router.push(`/admin/listing-layouts/${result.id}/edit`);
+      router.push(`${basePath}/${result.id}/edit`);
     } else {
       setError(result.error);
       setBusy(false);

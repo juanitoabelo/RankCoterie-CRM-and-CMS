@@ -17,11 +17,13 @@ export default function ListingTemplateVisualPreview({
   containerSettings,
   viewport,
   listings = [],
+  subjectLabel = "listing",
 }: {
   blocks: Block[];
   containerSettings: ContainerSettings;
   viewport: "desktop" | "tablet" | "mobile";
   listings?: ListingPreviewOption[];
+  subjectLabel?: string;
 }) {
   const [selectedId, setSelectedId] = useState<string>(listings[0]?.listing.id ?? "sample");
 
@@ -45,7 +47,7 @@ export default function ListingTemplateVisualPreview({
     >
       <div className="mb-5 flex items-center justify-end gap-2 border-b border-zinc-100 pb-3">
         <label htmlFor="listing-template-preview-listing" className="text-xs font-medium text-zinc-600">
-          Preview with listing
+          Preview with {subjectLabel}
         </label>
         <select
           id="listing-template-preview-listing"
@@ -53,7 +55,7 @@ export default function ListingTemplateVisualPreview({
           onChange={(event) => setSelectedId(event.target.value)}
           className="max-w-64 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs"
         >
-          <option value="sample">Sample listing</option>
+          <option value="sample">Sample {subjectLabel}</option>
           {listings.map((option) => (
             <option key={option.listing.id} value={option.listing.id}>
               {option.listing.title}

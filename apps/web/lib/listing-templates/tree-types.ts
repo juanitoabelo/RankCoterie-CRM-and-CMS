@@ -580,6 +580,96 @@ export const DEFAULT_LISTING_TEMPLATE_BLOCKS: ListingTemplateBlock[] = [
   } as unknown as SectionBlock,
 ];
 
+/**
+ * Default blocks for a new Company Listing (landing page) template. Kept
+ * separate from DEFAULT_LISTING_TEMPLATE_BLOCKS so company pages do not start
+ * from the directory listing layout.
+ */
+export const DEFAULT_COMPANY_LISTING_TEMPLATE_BLOCKS: ListingTemplateBlock[] = [
+  {
+    id: "default-company-hero",
+    type: "listingHero",
+    props: {
+      variant: "corporate",
+      showBreadcrumb: true,
+      showCover: true,
+      showAvatar: true,
+      showBadges: true,
+      showContact: true,
+      showAddress: true,
+      showSummary: false,
+    },
+  } as ListingHeroBlock,
+  {
+    id: "default-company-section",
+    type: "section",
+    props: {
+      rows: [
+        {
+          id: "default-company-row",
+          type: "row",
+          props: {
+            columns: [
+              {
+                id: "default-company-col-main",
+                span: 8,
+                blocks: [
+                  { id: "default-company-about", type: "listingAbout", props: { heading: "About {{company_name}}" } },
+                  { id: "default-company-description", type: "listingDescription", props: { heading: "Services & Details" } },
+                  {
+                    id: "default-company-details",
+                    type: "listingDetails",
+                    props: {
+                      heading: "Company Details",
+                      items: ["categories", "areas", "specialties", "amenities", "certifications", "insurance", "hours"],
+                    },
+                  },
+                  { id: "default-company-gallery", type: "listingGallery", props: { limit: 8, hideIfEmpty: true } },
+                  { id: "default-company-video", type: "listingVideo", props: { hideIfEmpty: true } },
+                  { id: "default-company-map", type: "listingMap", props: { hideIfEmpty: true } },
+                  {
+                    id: "default-company-reviews",
+                    type: "listingReviews",
+                    props: { heading: "Customer Reviews", limit: 5, showResponse: true, showCount: true, hideIfEmpty: true },
+                  },
+                  { id: "default-company-review-form", type: "listingReviewForm", props: { heading: "Leave a Review" } },
+                ],
+              },
+              {
+                id: "default-company-col-side",
+                span: 4,
+                blocks: [
+                  { id: "default-company-contact", type: "listingContactForm", props: { title: "Request a Quote" } },
+                  { id: "default-company-facts", type: "listingQuickFacts", props: {} },
+                  { id: "default-company-hours", type: "listingHours", props: { title: "Hours" } },
+                  { id: "default-company-areas", type: "listingAreas", props: { title: "Areas Served" } },
+                  { id: "default-company-categories", type: "listingCategories", props: { title: "Categories" } },
+                  { id: "default-company-sections", type: "listingSections", props: { title: "Sections", hideIfEmpty: true } },
+                  { id: "default-company-topics", type: "listingTopics", props: { title: "Topics", hideIfEmpty: true } },
+                  { id: "default-company-social", type: "listingSocial", props: { title: "Connect" } },
+                  { id: "default-company-claim", type: "listingClaim", props: {} },
+                ],
+              },
+            ],
+            gap: 24,
+            align: "stretch",
+            stackOnMobile: true,
+            paddingY: 40,
+            width: "full",
+            fullWidth: true,
+          },
+        },
+      ],
+      width: "full",
+      bgColor: undefined,
+      bgImage: "",
+      textColor: undefined,
+      paddingTop: 40,
+      paddingBottom: 40,
+    },
+  } as unknown as SectionBlock,
+];
+
 /* ──────────────────────────────────────────────────────────────────────────── */
 /*  Stored-Data Parsing (legacy flat vs tree)                                   */
 /* ──────────────────────────────────────────────────────────────────────────── */

@@ -67,6 +67,7 @@ interface Props {
   isDefault: boolean;
   previewListings?: ListingPreviewOption[];
   themeColors?: Array<{ key: string; label: string; color: string }>;
+  variant?: "listing" | "company";
   onSave: (id: string, data: string) => Promise<SaveResult>;
 }
 
@@ -78,8 +79,10 @@ export default function ListingTemplateBuilder({
   isDefault,
   previewListings = [],
   themeColors,
+  variant = "listing",
   onSave,
 }: Props) {
+  const isCompany = variant === "company";
   /* ── State ──────────────────────────────────────────────────────── */
   const [history, setHistory] = useState<{
     past: Block[][];
@@ -430,7 +433,9 @@ export default function ListingTemplateBuilder({
     <div className="mt-4">
       {/* ── TOOLBAR ──────────────────────────────────────────────── */}
       <div className="mb-4 flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-2">
-        <span className="text-sm font-medium text-zinc-700">🏠 Listing Template</span>
+        <span className="text-sm font-medium text-zinc-700">
+          {isCompany ? "🏢 Company Landing Template" : "🏠 Listing Template"}
+        </span>
         <span className="text-sm text-zinc-900">{templateName}</span>
         {isDefault && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
@@ -527,6 +532,7 @@ export default function ListingTemplateBuilder({
                     containerSettings={containerSettings}
                     viewport={viewport}
                     listings={previewListings}
+                    subjectLabel={isCompany ? "company page" : "listing"}
                   />
                 </SliderPreviewProvider>
               ) : (
@@ -552,6 +558,7 @@ export default function ListingTemplateBuilder({
             <ListingTemplatePalette
               onAdd={addBlock}
               onAddLayout={addLayout}
+              title={isCompany ? "Company Landing" : "Listing"}
             />
 
             {selectedColumnId && !selectedBlock && (() => {
