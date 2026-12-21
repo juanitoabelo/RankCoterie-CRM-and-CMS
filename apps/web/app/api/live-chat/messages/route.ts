@@ -1,5 +1,5 @@
 import { after, NextRequest, NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { appendVisitorMessage, generateBotReply, getVisitorMessages } from "@/modules/live-chat/chat";
 
 export const runtime = "nodejs";
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const ip = clientIp(request);
-  const limited = rateLimit(`liveChatMsg:${ip}`, 30, 60_000);
+  const limited = await rateLimitShared(`liveChatMsg:${ip}`, 30, 60_000);
   if (!limited.ok) {
     return NextResponse.json({ error: `Too many messages. Try again in ${limited.retryAfterSeconds}s.` }, { status: 429 });
   }

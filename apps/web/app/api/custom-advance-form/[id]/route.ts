@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma, TENANT_ID } from "@/modules/shared";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { sendEmail } from "@/lib/email/send";
 import { captureLead } from "@/modules/leads/capture";
 import {
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
     || request.headers.get("x-real-ip")
     || "unknown";
-  const limit = rateLimit(`customForm:${id}:${ip}`, 5, 60_000);
+  const limit = await rateLimitShared(`customForm:${id}:${ip}`, 5, 60_000);
   if (!limit.ok) {
     return NextResponse.json({ error: `Too many submissions. Try again in ${limit.retryAfterSeconds}s.` }, { status: 429 });
   }

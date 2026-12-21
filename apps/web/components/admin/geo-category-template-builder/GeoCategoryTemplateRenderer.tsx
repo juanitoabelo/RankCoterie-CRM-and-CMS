@@ -689,7 +689,7 @@ function GeoStateDirectoryRenderer({ block }: { block: Block }) {
                       ? "border-b-2 border-b-white bg-white text-zinc-800"
                       : "bg-slate-100 text-zinc-700 hover:bg-slate-200"
                   }`}
-                  data-lp-el={selected ? "tabActive" : "tab"}
+                  data-lp-el="tab"
                 >
                   {label}
                 </button>
@@ -805,7 +805,7 @@ function GeoCityDirectoryRenderer({ block }: { block: Block }) {
                       ? "border-b-2 border-b-white bg-white text-zinc-800"
                       : "bg-slate-100 text-zinc-700 hover:bg-slate-200"
                   }`}
-                  data-lp-el={selected ? "tabActive" : "tab"}
+                  data-lp-el="tab"
                 >
                   {group.label}
                 </button>

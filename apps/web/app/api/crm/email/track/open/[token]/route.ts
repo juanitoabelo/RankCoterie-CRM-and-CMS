@@ -1,4 +1,4 @@
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import {
   hashClientIp,
   recordEmailOpen,
@@ -22,7 +22,7 @@ export async function GET(
 ) {
   const { token } = await params;
   const ip = requestClientIp(request);
-  const limited = rateLimit(`crm-email-open:${token}:${hashClientIp(ip) ?? "anon"}`, 120, 60_000);
+  const limited = await rateLimitShared(`crm-email-open:${token}:${hashClientIp(ip) ?? "anon"}`, 120, 60_000);
   const headers = {
     "Content-Type": "image/gif",
     "Cache-Control": NO_STORE,

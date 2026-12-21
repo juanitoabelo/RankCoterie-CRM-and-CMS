@@ -82,9 +82,11 @@ describe("new article page", () => {
     // Core article fields.
     expect(form?.querySelector('[name="title"]')).toHaveProperty("required", true);
     expect(form?.querySelector('[name="slug"]')).toBeTruthy();
-    const category = form?.querySelector('[name="categoryId"]');
-    expect(category).toBeTruthy();
-    expect(category?.textContent).toContain("News");
+    const categoryOption = [...(form?.querySelectorAll('label') ?? [])].find((label) =>
+      label.textContent?.includes("News"),
+    );
+    expect(categoryOption).toBeTruthy();
+    expect(categoryOption?.querySelector('input[type="checkbox"]')).toBeTruthy();
     expect(form?.querySelector('[name="body"]')).toBeTruthy();
 
     // Featured image block.

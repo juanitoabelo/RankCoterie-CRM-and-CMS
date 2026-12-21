@@ -57,11 +57,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Pre-existing type debt must not block production builds — CI enforces types
-  // separately with `tsc --noEmit`. Revisit once the baseline errors are cleared.
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   experimental: {
     // Bulk-import server actions receive the uploaded spreadsheet (limit 1 MB
     // by default) — a 1.5 MB .xlsx/.csv needs headroom.

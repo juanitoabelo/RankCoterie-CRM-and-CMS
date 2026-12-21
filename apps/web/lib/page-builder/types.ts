@@ -1504,7 +1504,6 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "customAdvanceForm",
   "stats",
   "logos",
-  "logo",
   "tabs",
   "searchHero",
   "listingCategories",

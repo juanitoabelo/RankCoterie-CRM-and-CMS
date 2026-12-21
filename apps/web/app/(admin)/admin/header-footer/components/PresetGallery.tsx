@@ -28,7 +28,7 @@ export default function PresetGallery({
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const usePreset = async (preset: HeaderFooterPreset) => {
+  const applyPreset = async (preset: HeaderFooterPreset) => {
     setBusyId(preset.id);
     setError(null);
     const result = await createHeaderFooterFromPresetAction(preset.id);
@@ -64,7 +64,7 @@ export default function PresetGallery({
               <p className="mt-1 flex-1 text-xs leading-snug text-zinc-500">{preset.description}</p>
               <button
                 type="button"
-                onClick={() => usePreset(preset)}
+                onClick={() => applyPreset(preset)}
                 disabled={busyId !== null}
                 className="mt-3 rounded-md bg-zinc-900 px-3 py-2 text-xs font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
               >

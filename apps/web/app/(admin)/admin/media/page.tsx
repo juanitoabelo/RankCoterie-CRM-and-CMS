@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { MAX_UPLOAD_LABEL, uploadSizeError } from "@/lib/upload-limits";
 
 type MediaAsset = {
   id: string;
@@ -91,6 +92,11 @@ export default function MediaLibraryPage() {
   }, [fetchAssets]);
 
   async function handleUpload(file: File) {
+    const sizeError = uploadSizeError(file.size);
+    if (sizeError) {
+      setError(sizeError);
+      return;
+    }
     setError(null);
     setUploading(true);
     try {
@@ -251,7 +257,7 @@ export default function MediaLibraryPage() {
             {uploading ? "Uploading..." : "Click to upload or drag and drop"}
           </span>
           <span className="mt-1 text-xs text-zinc-400">
-            JPG, PNG, WebP, GIF, AVIF (max 8 MB)
+            JPG, PNG, WebP, GIF, AVIF (max {MAX_UPLOAD_LABEL})
           </span>
           <input
             ref={inputRef}

@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { getAnalyticsConfig } from "@/lib/analytics/config";
 import { getClientIp } from "@/lib/analytics/geo";
 import { ingestAnalyticsBatch } from "@/modules/analytics/collect";
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!config.enabled) return noContent();
 
   const ip = getClientIp(request.headers);
-  const limited = rateLimit(`analytics:${ip ?? "unknown"}`, 180, 60_000);
+  const limited = await rateLimitShared(`analytics:${ip ?? "unknown"}`, 180, 60_000);
   if (!limited.ok) {
     return new Response(null, {
       status: 429,

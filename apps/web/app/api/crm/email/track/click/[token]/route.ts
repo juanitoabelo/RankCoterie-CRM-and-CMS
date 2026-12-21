@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import {
   hashClientIp,
   recordEmailClick,
@@ -30,7 +30,7 @@ export async function GET(
   }
 
   const ip = requestClientIp(request);
-  const limited = rateLimit(`crm-email-click:${token}:${hashClientIp(ip) ?? "anon"}`, 180, 60_000);
+  const limited = await rateLimitShared(`crm-email-click:${token}:${hashClientIp(ip) ?? "anon"}`, 180, 60_000);
   if (!limited.ok) {
     return new Response("Too many requests.", {
       status: 429,

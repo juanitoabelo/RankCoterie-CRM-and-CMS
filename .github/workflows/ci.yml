@@ -8,13 +8,16 @@ on:
 
 jobs:
   test:
-    name: Test & Lint
+    name: Test, Lint & Build
     runs-on: ubuntu-latest
     strategy:
       matrix:
         node-version: [20]
     env:
       NODE_OPTIONS: --max-old-space-size=4096
+      NEXT_TELEMETRY_DISABLED: "1"
+      SESSION_SECRET: ci-session-secret-0123456789abcdef
+      SITE_URL: http://localhost:3000
 
     steps:
       - name: Checkout repository
@@ -25,34 +28,36 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: |
-          cd apps/web
-          npm ci
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
 
       - name: Typecheck
         run: |
           cd apps/web
-          npx tsc --noEmit --pretty 2>&1 || true
+          npx tsc --noEmit --pretty
 
       - name: Lint
         run: |
           cd apps/web
-          npm run lint --if-present 2>&1 || true
+          npm run lint
 
       - name: Run vitest tests
         run: |
           cd apps/web
-          npm run test -- --run 2>&1 || true
+          npm run test
 
       - name: Build
         run: |
           cd apps/web
-          npm run build 2>&1 || true
+          npm run build
 
   db:generate:
-    name: Generate Prisma Client
+    name: Generate Prisma Client (db package)
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -69,13 +74,10 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: |
-          cd packages/db
-          npm ci
+        run: npm ci
 
       - name: Generate Prisma Client
-        run: |
-          cd packages/db
-          npx prisma generate 2>&1 || true
+        run: npm run db:generate

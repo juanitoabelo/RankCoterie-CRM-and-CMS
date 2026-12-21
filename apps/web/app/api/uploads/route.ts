@@ -2,11 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/modules/shared";
 import { canAccessAnySectionForUser, getApiUser } from "@/modules/auth";
 import { TENANT_ID } from "@/modules/shared";
+import { MAX_UPLOAD_BYTES, uploadSizeError } from "@/lib/upload-limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_BYTES = 8 * 1024 * 1024;
 
 const ALLOWED_MIME = new Set([
   "image/jpeg",
@@ -31,8 +30,9 @@ export async function POST(request: Request) {
   if (!ALLOWED_MIME.has(file.type)) {
     return NextResponse.json({ error: "Unsupported file type." }, { status: 400 });
   }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "File too large (max 8MB)." }, { status: 413 });
+  const sizeError = uploadSizeError(file.size);
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: sizeError ?? "File too large." }, { status: 413 });
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import MediaLibraryPicker from "@/components/admin/page-builder/MediaLibraryPicker";
 import { extractAssetId } from "@/lib/admin/geo-category-import";
+import { MAX_UPLOAD_LABEL, uploadSizeError } from "@/lib/upload-limits";
 
 export default function ImageUploader({
   name,
@@ -26,6 +27,11 @@ export default function ImageUploader({
 
   async function handleFile(file: File) {
     if (!file) return;
+    const sizeError = uploadSizeError(file.size);
+    if (sizeError) {
+      setError(sizeError);
+      return;
+    }
     setError(null);
     setUploading(true);
     try {
@@ -107,7 +113,7 @@ export default function ImageUploader({
       </label>
 
       <input type="hidden" name={name} value={assetId} />
-      <p className="text-[11px] text-zinc-400">JPG, PNG, WebP, GIF, AVIF (max 8 MB)</p>
+      <p className="text-[11px] text-zinc-400">JPG, PNG, WebP, GIF, AVIF (max {MAX_UPLOAD_LABEL})</p>
       {uploading && <p className="text-xs text-zinc-500">Uploading...</p>}
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

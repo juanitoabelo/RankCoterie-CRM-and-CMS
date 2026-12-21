@@ -48,7 +48,7 @@ export async function lookupOrdersByEmail(email: string): Promise<OrderHistoryRe
   // Two keys: per-IP (blast protection) and per-email (targeted enumeration).
   const byIp = await throttle("orderHistory", 10, 60_000);
   if (byIp) return { ok: false, error: byIp };
-  const byEmail = throttleKey("orderHistoryEmail", mail, 5, 5 * 60_000);
+  const byEmail = await throttleKey("orderHistoryEmail", mail, 5, 5 * 60_000);
   if (byEmail) return { ok: false, error: byEmail };
 
   try {

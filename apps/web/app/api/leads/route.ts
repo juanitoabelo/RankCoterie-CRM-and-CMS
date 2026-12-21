@@ -8,7 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, TENANT_ID } from "@/modules/shared";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { consumeLeadCredit, enqueueLeadCreatedDeliveries } from "@/lib/billing/lead-credit";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import { captureLead } from "@/modules/leads/capture";
@@ -43,7 +43,7 @@ function redirectWith(request: NextRequest, path: string, params: Record<string,
 
 export async function POST(request: NextRequest) {
   const ip = clientIp(request);
-  const rl = rateLimit(`publicLead:${ip}`, 5, 60_000);
+  const rl = await rateLimitShared(`publicLead:${ip}`, 5, 60_000);
   if (!rl.ok) {
     return NextResponse.json(
       { error: `Too many submissions. Try again in ${rl.retryAfterSeconds}s.` },

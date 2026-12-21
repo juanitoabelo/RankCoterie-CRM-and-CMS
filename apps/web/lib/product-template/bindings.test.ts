@@ -63,7 +63,7 @@ describe("product template data bindings", () => {
     expect(resolveProductBinding(PRODUCT, "sku", variant)).toBe("BAG-01-OL-M");
     expect(resolveProductBinding(PRODUCT, "price", variant)).toBe("79");
     expect(resolveProductBinding(PRODUCT, "regularPrice", variant)).toBe("99");
-    expect(resolveProductBinding(PRODUCT, "mainImage", variant)).toBe("/api/assets/asset-2");
+    expect(resolveProductBinding(PRODUCT, "mainImage", variant)).toBe("/api/assets/asset-2/");
     expect(resolveProductBinding(PRODUCT, "stockQuantity", variant)).toBe("2");
     expect(resolveProductBinding(PRODUCT, "attributes.color", variant)).toBe("Olive");
     expect(resolveProductBinding(PRODUCT, "name")).toBe("Canvas Backpack");

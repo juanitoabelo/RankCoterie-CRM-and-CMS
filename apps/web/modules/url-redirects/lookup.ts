@@ -15,6 +15,10 @@ type Cache = { map: Map<string, Entry>; loadedAt: number };
 
 const CACHE_TTL_MS = 30_000;
 const HIT_WRITE_INTERVAL_MS = 60_000;
+// Best-effort bound so a slow/unreachable database can never stall the proxy
+// (and the pages it guards) for more than this. On timeout we cache an empty
+// map so subsequent requests don't each pay the wait.
+const LOAD_TIMEOUT_MS = 2_000;
 
 let cache: Cache | null = null;
 const lastHitWrite = new Map<string, number>();
@@ -46,9 +50,21 @@ async function loadMap(): Promise<Map<string, Entry>> {
 }
 
 async function getMap(): Promise<Map<string, Entry>> {
-  if (!cache || Date.now() - cache.loadedAt > CACHE_TTL_MS) {
-    cache = { map: await loadMap(), loadedAt: Date.now() };
+  if (cache && Date.now() - cache.loadedAt <= CACHE_TTL_MS) {
+    return cache.map;
   }
+  let map: Map<string, Entry>;
+  try {
+    map = await Promise.race([
+      loadMap(),
+      new Promise<Map<string, Entry>>((_, reject) =>
+        setTimeout(() => reject(new Error("url-redirect load timeout")), LOAD_TIMEOUT_MS),
+      ),
+    ]);
+  } catch {
+    map = new Map();
+  }
+  cache = { map, loadedAt: Date.now() };
   return cache.map;
 }
 

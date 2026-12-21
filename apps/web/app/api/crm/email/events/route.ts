@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { resolveCrmIntegrationSecret } from "@/modules/crm/integration-settings";
 import {
   emailEventKey,
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
-  const limited = rateLimit("crm-email-events:ingest", 600, 60_000);
+  const limited = await rateLimitShared("crm-email-events:ingest", 600, 60_000);
   if (!limited.ok) {
     return NextResponse.json(
       { error: "Too many events." },

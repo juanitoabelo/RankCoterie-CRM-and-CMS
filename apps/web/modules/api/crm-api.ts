@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma, TENANT_ID } from "@/modules/shared";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { hasRequiredScope, hashApiKey, parseBearer } from "./auth-helpers";
 
 export type CrmApiAuth =
@@ -40,7 +40,7 @@ export async function authenticateCrmApi(
     return { ok: false, response: apiError(403, "API key is missing the required scope.") };
   }
 
-  const limited = rateLimit(`crm-api:${key.id}`, 120, 60_000);
+  const limited = await rateLimitShared(`crm-api:${key.id}`, 120, 60_000);
   if (!limited.ok) {
     return {
       ok: false,

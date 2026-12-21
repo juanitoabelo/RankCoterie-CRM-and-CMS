@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { uploadSizeError } from "@/lib/upload-limits";
 
 type MediaAsset = { id: string; url: string; filename: string | null };
 
@@ -38,6 +39,8 @@ export default function ProductGalleryUploader({
     try {
       const added: string[] = [];
       for (const file of list) {
+        const sizeError = uploadSizeError(file.size);
+        if (sizeError) throw new Error(`${file.name}: ${sizeError}`);
         const formData = new FormData();
         formData.append("file", file);
         const res = await fetch("/api/uploads", { method: "POST", body: formData });

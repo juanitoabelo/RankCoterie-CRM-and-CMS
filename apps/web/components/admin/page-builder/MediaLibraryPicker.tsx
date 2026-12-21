@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { MAX_UPLOAD_LABEL, uploadSizeError } from "@/lib/upload-limits";
 
 type MediaAsset = {
   id: string;
@@ -81,6 +82,12 @@ export default function MediaLibraryPicker({
 
   function handleUpload(file: File): Promise<void> {
     return new Promise((resolve) => {
+      const sizeError = uploadSizeError(file.size);
+      if (sizeError) {
+        setError(sizeError);
+        resolve();
+        return;
+      }
       setError(null);
       setUploading(true);
       setUploadProgress(0);
@@ -298,7 +305,7 @@ export default function MediaLibraryPicker({
                     />
                   </div>
                 )}
-                <span className="mt-1 text-[10px] text-zinc-400">JPG, PNG, WebP, GIF, AVIF (max 8 MB)</span>
+                <span className="mt-1 text-[10px] text-zinc-400">JPG, PNG, WebP, GIF, AVIF (max {MAX_UPLOAD_LABEL})</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif,image/avif"

@@ -46,7 +46,7 @@ export function rateLimit(key: string, limit: number, windowMs: number, now = Da
   const win = buckets.get(key) ?? { hits: [] };
   const cutoff = now - windowMs;
   // hits are appended in order; drop everything outside the window from the front.
-  let firstValid = win.hits.findIndex((t) => t > cutoff);
+  const firstValid = win.hits.findIndex((t) => t > cutoff);
   if (firstValid === -1) {
     win.hits = [];
   } else if (firstValid > 0) {

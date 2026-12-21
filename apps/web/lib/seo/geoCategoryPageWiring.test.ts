@@ -11,6 +11,11 @@ import { generateMetadata as pageGenerateMetadata } from "@/app/(site)/g/[catego
  * layout these wiring tests exercise against the mock catalog repo. Stub the
  * template resolution to null so the pages always take the legacy path.
  */
+// Hermetic: these wiring tests exercise the in-memory mock catalog repo. The
+// local apps/web/.env sets CATALOG_REPO=prisma, which would otherwise send
+// them to the live database and make the results environment-dependent.
+process.env.CATALOG_REPO = "";
+
 vi.mock("@/modules/geo-category-template", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/modules/geo-category-template")>();
   return {

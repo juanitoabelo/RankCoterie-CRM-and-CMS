@@ -1,5 +1,5 @@
 import { after, NextRequest, NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { getRecaptchaConfig, isRecaptchaActive, verifyRecaptchaToken } from "@/lib/recaptcha";
 import { getLiveChatSettings } from "@/modules/live-chat/settings";
 import { generateBotReply, startConversation } from "@/modules/live-chat/chat";
@@ -19,7 +19,7 @@ function clientIp(request: NextRequest): string {
 
 export async function POST(request: NextRequest) {
   const ip = clientIp(request);
-  const limited = rateLimit(`liveChatStart:${ip}`, 10, 60_000);
+  const limited = await rateLimitShared(`liveChatStart:${ip}`, 10, 60_000);
   if (!limited.ok) {
     return NextResponse.json({ error: `Too many requests. Try again in ${limited.retryAfterSeconds}s.` }, { status: 429 });
   }

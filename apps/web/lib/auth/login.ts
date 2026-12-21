@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 import { prisma, TENANT_ID } from "@/modules/shared";
 import { createSession } from "@/modules/auth";
 import { verifyPassword } from "@/lib/passwords";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 
 const MAX_ATTEMPTS = 5;
 const IP_MAX_ATTEMPTS = 30;
@@ -56,7 +56,7 @@ export async function authenticatePortalUser(
   // distributed guessing and stops one attacker from locking out many accounts.
   const ip = await currentClientIp();
   if (ip) {
-    const ipLimit = rateLimit(`loginIp:${ip}`, IP_MAX_ATTEMPTS, WINDOW_MS);
+    const ipLimit = await rateLimitShared(`loginIp:${ip}`, IP_MAX_ATTEMPTS, WINDOW_MS);
     if (!ipLimit.ok) {
       return { ok: false, error: "Too many login attempts. Try again later." };
     }

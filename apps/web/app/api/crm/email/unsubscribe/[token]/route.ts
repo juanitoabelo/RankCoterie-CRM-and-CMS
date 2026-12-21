@@ -1,4 +1,4 @@
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import {
   hashClientIp,
   recordEmailUnsubscribe,
@@ -32,7 +32,7 @@ async function handle(
 ): Promise<Response> {
   const { token } = await params;
   const ip = requestClientIp(request);
-  const limited = rateLimit(`crm-email-unsubscribe:${token}:${hashClientIp(ip) ?? "anon"}`, 20, 60_000);
+  const limited = await rateLimitShared(`crm-email-unsubscribe:${token}:${hashClientIp(ip) ?? "anon"}`, 20, 60_000);
   if (!limited.ok) {
     return new Response("Too many requests.", {
       status: 429,

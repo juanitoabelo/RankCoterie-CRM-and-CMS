@@ -558,7 +558,13 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
     ],
   },
 
-  /* ── Single product-template blocks ─────────────────────────────────── */
+};
+
+/**
+ * Style schemas for the single product-template blocks
+ * (`components/storefront/ProductTemplateBlocks.tsx`).
+ */
+export const PRODUCT_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
   productTitle: {
     blockType: "productTitle",
     blockLabel: "Product Title",
@@ -699,5 +705,9 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
 };
 
 export function getStandardBlockStyleSchema(blockType: string): BlockStyleSchema | undefined {
-  return STANDARD_BLOCK_STYLE_SCHEMAS[blockType] ?? SHARED_BLOCK_STYLE_SCHEMAS[blockType];
+  return (
+    STANDARD_BLOCK_STYLE_SCHEMAS[blockType] ??
+    SHARED_BLOCK_STYLE_SCHEMAS[blockType] ??
+    PRODUCT_BLOCK_STYLE_SCHEMAS[blockType]
+  );
 }
