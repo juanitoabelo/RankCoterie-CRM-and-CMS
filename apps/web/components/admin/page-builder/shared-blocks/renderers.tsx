@@ -472,7 +472,7 @@ function SearchHeroView({ block, ctx }: { block: SearchHeroBlock; ctx: RegionCon
             {renderLocalizedContent(p.subheading, ctx)}
           </p>
         ) : null}
-        <form action={p.searchUrl || "/search"} method="get" className="mx-auto mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
+        <form action={p.searchUrl || "/search"} method="get" className="mx-auto mt-6 flex flex-row items-center gap-4">
           {p.showCategory ? (
             <select name="category" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-zinc-900">
               <option value="">All categories</option>
@@ -885,7 +885,7 @@ function NewsletterView({ block, ctx }: { block: NewsletterBlock; ctx: RegionCon
           <p className="mt-6 text-sm" role="status">{renderLocalizedContent(p.successMessage, ctx)}</p>
         ) : (
           <form
-            className="mt-6 flex flex-col gap-2 sm:flex-row"
+            className="mt-6 flex flex-row items-center gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               setDone(true);

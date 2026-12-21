@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { submitProductReview } from "@/app/(site)/[slug]/actions";
 import { useProductTemplateContext } from "./ProductTemplateContext";
 
@@ -35,7 +35,12 @@ export default function ProductReviews({
   const [isPending, startTransition] = useTransition();
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const product = context?.product;
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const reviews = useMemo(() => product?.reviews ?? [], [product?.reviews]);
   const visibleReviews = limit && limit > 0 ? reviews.slice(0, limit) : reviews;
 
@@ -130,7 +135,7 @@ export default function ProductReviews({
       )}
 
       {showForm && context.product.reviewsAllowed && context.interactive && (
-        <form onSubmit={onSubmit} className="pdp-review-form">
+        <form onSubmit={onSubmit} className="pdp-review-form" data-lpignore="true" suppressHydrationWarning>
           <h3 className="pdp-section-title">Write a review</h3>
           <fieldset>
             <legend>Rating</legend>
@@ -152,19 +157,19 @@ export default function ProductReviews({
           </fieldset>
           <label>
             Your name
-            <input name="authorName" required minLength={2} maxLength={120} autoComplete="name" />
+            {hydrated && <input name="authorName" required minLength={2} maxLength={120} autoComplete="name" />}
           </label>
           <label>
             Email
-            <input name="authorEmail" type="email" required autoComplete="email" />
+            {hydrated && <input name="authorEmail" type="email" required autoComplete="email" data-lpignore="true" />}
           </label>
           <label>
             Title
-            <input name="title" maxLength={160} />
+            {hydrated && <input name="title" maxLength={160} />}
           </label>
           <label>
             Review
-            <textarea name="body" rows={4} maxLength={4000} />
+            {hydrated && <textarea name="body" rows={4} maxLength={4000} />}
           </label>
           <button type="submit" className="pdp-secondary-button" disabled={isPending}>
             {isPending ? "Submitting…" : "Submit review"}

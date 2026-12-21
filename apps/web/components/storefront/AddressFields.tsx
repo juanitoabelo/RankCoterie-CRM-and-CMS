@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 
 /**
  * Shared shipping/billing address inputs used by both checkout surfaces
@@ -35,6 +35,12 @@ export default function AddressFields({
   onStateChange,
   onBlur,
 }: AddressFieldsProps) {
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
   const handle =
     (set: (value: string) => void) =>
     (e: ChangeEvent<HTMLInputElement>) =>
@@ -45,6 +51,7 @@ export default function AddressFields({
       <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
         {title}
       </h2>
+      {hydrated && (
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className={labelCls} htmlFor={`${idPrefix}-firstName`}>
@@ -182,7 +189,8 @@ export default function AddressFields({
           />
         </div>
       </div>
-      <p className="mt-1 text-xs text-zinc-400">{hint}</p>
+      )}
+      {hydrated && <p className="mt-1 text-xs text-zinc-400">{hint}</p>}
     </div>
   );
 }

@@ -79,6 +79,7 @@ export default function CheckoutForm({
   const [isQuoting, startQuote] = useTransition();
   const router = useRouter();
   const mounted = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
 
   const quoteWith = (
     same: boolean,
@@ -98,6 +99,10 @@ export default function CheckoutForm({
       if (result.ok) setTotals(result.totals);
     });
   };
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     if (!mounted.current) {
@@ -135,20 +140,23 @@ export default function CheckoutForm({
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-xl border border-zinc-200 bg-white p-5">
-      <input type="hidden" name="checkoutToken" value={checkoutToken} />
+    <form onSubmit={onSubmit} className="rounded-xl border border-zinc-200 bg-white p-5" data-lpignore="true" suppressHydrationWarning>
+      <input type="hidden" name="checkoutToken" value={checkoutToken} suppressHydrationWarning />
       <div>
         <label className="block text-xs font-medium text-zinc-600" htmlFor="checkout-email">
           Email <span className="text-red-500">*</span>
         </label>
-        <input
-          id="checkout-email"
-          type="email"
-          name="email"
-          required
-          className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-          placeholder="you@example.com"
-        />
+        {hydrated && (
+          <input
+            id="checkout-email"
+            type="email"
+            name="email"
+            required
+            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+            placeholder="you@example.com"
+            data-lpignore="true"
+          />
+        )}
         <p className="mt-1 text-xs text-zinc-400">We&apos;ll send your order confirmation here.</p>
       </div>
 
@@ -202,6 +210,7 @@ export default function CheckoutForm({
               name="serviceDate"
               min={new Date().toISOString().slice(0, 10)}
               required
+              suppressHydrationWarning
               className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             />
           </div>

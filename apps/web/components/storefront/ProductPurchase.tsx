@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { purchaseProduct } from "@/app/(site)/checkout/actions";
 import { notifyCartUpdated } from "@/lib/cart-event";
@@ -64,7 +64,12 @@ export default function ProductPurchase({
   const [country, setCountry] = useState("");
   const [state, setState] = useState("");
   const [checkoutToken] = useState(() => crypto.randomUUID());
+  const [hydrated, setHydrated] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const soldOut = stockStatus === "OUT_OF_STOCK" && backorders !== "yes" && backorders !== "notify";
   const maxQuantity = manageStock && stockQuantity !== null ? Math.max(1, stockQuantity) : 99;
@@ -237,10 +242,10 @@ export default function ProductPurchase({
   };
 
   return (
-    <form onSubmit={onSubmit} className="pdp-purchase-card">
-      <input type="hidden" name="checkoutToken" value={checkoutToken} />
-      <input type="hidden" name="variantId" value={selectedVariantId ?? ""} />
-      <input type="hidden" name="options" value={JSON.stringify(selectedOptions)} />
+    <form onSubmit={onSubmit} className="pdp-purchase-card" data-lpignore="true" suppressHydrationWarning>
+      <input type="hidden" name="checkoutToken" value={checkoutToken} suppressHydrationWarning={true} data-lpignore="true" />
+      <input type="hidden" name="variantId" value={selectedVariantId ?? ""} suppressHydrationWarning={true} />
+      <input type="hidden" name="options" value={JSON.stringify(selectedOptions)} suppressHydrationWarning={true} />
       <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
         Payment method
       </h2>
@@ -262,6 +267,7 @@ export default function ProductPurchase({
               name="gatewayId"
               value={gw.id}
               defaultChecked={i === 0}
+              suppressHydrationWarning={true}
               className="mt-0.5 h-4 w-4 border-zinc-300"
             />
             <span>
@@ -280,27 +286,32 @@ export default function ProductPurchase({
             <label className="block text-xs font-medium text-zinc-600" htmlFor="buy-qty">
               Qty
             </label>
-            <input
-              id="buy-qty"
-              type="number"
-              name="quantity"
-              min={1}
-              max={maxQuantity}
-              defaultValue={quantity}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-2 text-sm"
-            />
+            {hydrated && (
+              <input
+                id="buy-qty"
+                type="number"
+                name="quantity"
+                min={1}
+                max={maxQuantity}
+                defaultValue={quantity}
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-2 text-sm"
+              />
+            )}
           </div>
           <div>
             <label className="block text-xs font-medium text-zinc-600" htmlFor="buy-email">
               Email <span className="text-zinc-400">(optional)</span>
             </label>
-            <input
-              id="buy-email"
-              type="email"
-              name="email"
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-              placeholder="you@example.com"
-            />
+            {hydrated && (
+              <input
+                id="buy-email"
+                type="email"
+                name="email"
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                placeholder="you@example.com"
+                data-lpignore="true"
+              />
+            )}
           </div>
         </div>
 
@@ -310,26 +321,31 @@ export default function ProductPurchase({
               <label className="block text-xs font-medium text-zinc-600" htmlFor="buy-service-date">
                 Service date
               </label>
-              <input
-                id="buy-service-date"
-                type="date"
-                name="serviceDate"
-                min={new Date().toISOString().slice(0, 10)}
-                required
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-              />
+              {hydrated && (
+                <input
+                  id="buy-service-date"
+                  type="date"
+                  name="serviceDate"
+                  min={new Date().toISOString().slice(0, 10)}
+                  required
+                  data-lpignore="true"
+                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                />
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-zinc-600" htmlFor="buy-service-time">
                 Service time
               </label>
-              <input
-                id="buy-service-time"
-                type="time"
-                name="serviceTime"
-                required
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-              />
+              {hydrated && (
+                <input
+                  id="buy-service-time"
+                  type="time"
+                  name="serviceTime"
+                  required
+                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                />
+              )}
             </div>
           </div>
         )}

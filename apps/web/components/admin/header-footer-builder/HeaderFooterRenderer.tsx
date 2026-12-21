@@ -1352,7 +1352,7 @@ function ContactInfoRenderer({ block }: { block: Block }) {
   );
 }
 
-function SearchRenderer({ block }: { block: Block }) {
+function SearchRenderer({ block, fluid = false }: { block: Block; fluid?: boolean }) {
   const p = block.props as unknown as {
     placeholder: string;
     style: string;
@@ -1365,7 +1365,7 @@ function SearchRenderer({ block }: { block: Block }) {
 
   return (
     <BlockAdvancedFrame block={block}>
-      <form action="/search" method="GET" style={{ maxWidth: p.width }}>
+      <form action="/search" method="GET" style={fluid ? { width: "100%" } : { maxWidth: p.width }}>
         <input
           type="search"
           name="q"
@@ -1579,7 +1579,7 @@ function RowRenderer({ block }: { block: Block }) {
               data-pb-kind="column"
             >
               {colOverlayStyle && <div style={colOverlayStyle} />}
-              <RenderBlocks blocks={col.blocks as HeaderFooterBlock[]} />
+              <ColumnBlocks blocks={col.blocks as HeaderFooterBlock[]} />
             </div>
           );
         })}
@@ -2406,6 +2406,41 @@ function SectionRenderer({ block }: { block: Block }) {
     );
   }
   return sectionElement;
+}
+
+/* ── Column Blocks (pairs an inline search + button) ─────────────────────── */
+
+/**
+ * Renders the blocks inside a column. A search field immediately followed by
+ * a button (the footer "subscribe" panel shipped by the Neon Grid / Orbital
+ * Split presets) is laid out on a single row with the field filling the space.
+ */
+function ColumnBlocks({ blocks }: { blocks: HeaderFooterBlock[] }) {
+  const nodes: React.ReactNode[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    const next = blocks[i + 1];
+    const blockType = String(block.type);
+    const nextType = next ? String(next.type) : "";
+    if (blockType === "search" && next && nextType === "button") {
+      const searchBlock = block as unknown as Block;
+      const buttonBlock = next as unknown as Block;
+      nodes.push(
+        <div key={`${block.id}-${next.id}`} className="flex w-full items-center gap-2">
+          <div className="min-w-0 flex-1">
+            {styleScope(searchBlock, <SearchRenderer block={searchBlock} fluid />)}
+          </div>
+          <div className="shrink-0">
+            {styleScope(buttonBlock, <ButtonRenderer block={buttonBlock} />)}
+          </div>
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+    nodes.push(<RenderBlocks key={block.id} blocks={[block]} />);
+  }
+  return <>{nodes}</>;
 }
 
 /* ── Recursive Block Renderer ────────────────────────────────────────────── */
