@@ -46,11 +46,13 @@ function ProductBlockStyleScope({ block, children }: { block: Block; children: R
  */
 function ProductBlockSection({
   block,
-  className = "px-4 py-4 sm:px-6",
+  className = "px-0 py-0",
+  style: customStyle,
   children,
 }: {
   block: Block;
   className?: string;
+  style?: React.CSSProperties;
   children: ReactNode;
 }) {
   const props = block.props as {
@@ -80,6 +82,7 @@ function ProductBlockSection({
             backgroundColor: props.bgColor || undefined,
             color: props.textColor || undefined,
             ...paddingStyle,
+            ...customStyle,
           }}
         >
           {children}
@@ -98,9 +101,15 @@ function ProductTitleBlock({ block }: { block: Block }) {
   const title = typeof props.text === "string" && props.text.trim() ? props.text : context.product.name;
   const showSku = productBlockSettingValue(block, "showSku") !== false;
   const showRating = productBlockSettingValue(block, "showRating") !== false;
+  // Apply typography styles from block props
+  const titleStyle: Record<string, unknown> = {};
+  if (props.textColor) titleStyle.color = props.textColor;
+  if (props.fontFamily) titleStyle.fontFamily = props.fontFamily;
+  if (props.fontSize) titleStyle.fontSize = `${props.fontSize}px`;
+  if (props.fontWeight) titleStyle.fontWeight = props.fontWeight;
   return (
-    <ProductBlockSection block={block}>
-      <Tag className="text-3xl font-bold tracking-tight text-zinc-900" data-lp-el="title">
+    <ProductBlockSection block={block} style={titleStyle}>
+      <Tag style={titleStyle} className="font-bold tracking-tight" data-lp-el="title">
         {title}
       </Tag>
       {showSku && context.product.sku && (
@@ -122,8 +131,14 @@ function ProductPriceBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
   const { product } = context;
-  const regularPrice = context.selectedVariant?.regularPrice ?? product.regularPrice;
-  const content = (block.props as Record<string, unknown>).content;
+  const props = block.props as Record<string, unknown>;
+  const regularPrice = (props.selectedVariant as { regularPrice?: number } | undefined)?.regularPrice ?? product.regularPrice;
+  const content = props.content;
+  // Apply price styling from block props
+  const priceStyle: Record<string, unknown> = {};
+  if (props.textColor) priceStyle.color = props.textColor;
+  if (props.fontSize) priceStyle.fontSize = `${props.fontSize}px`;
+  if (props.fontWeight) priceStyle.fontWeight = props.fontWeight;
   const showRegularPrice = productBlockSettingValue(block, "showRegularPrice") !== false;
   const showSaleBadge = productBlockSettingValue(block, "showSaleBadge") !== false;
   const showTaxNote = productBlockSettingValue(block, "showTaxNote") !== false;
@@ -133,10 +148,11 @@ function ProductPriceBlock({ block }: { block: Block }) {
         <div
           className="pdp-price"
           data-lp-el="price"
+          style={priceStyle}
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
         />
       ) : (
-        <div className="pdp-price-row" data-lp-el="price">
+        <div className="pdp-price-row" data-lp-el="price" style={priceStyle}>
           {showRegularPrice && (
             <span className="pdp-price">{formatMoney(context.price)}</span>
           )}
@@ -161,8 +177,11 @@ function ProductGalleryBlock({ block }: { block: Block }) {
   const showThumbnails = productBlockSettingValue(block, "showThumbnails") !== false;
   const showCounter = productBlockSettingValue(block, "showCounter") !== false;
   const aspect = productBlockSettingValue(block, "aspect");
+  const props = block.props as Record<string, unknown>;
+  const galleryStyle: Record<string, unknown> = {};
+  if (props.textColor) galleryStyle.color = props.textColor;
   return (
-    <ProductBlockSection block={block}>
+    <ProductBlockSection block={block} style={galleryStyle}>
       <ProductGallery
         images={context.product.images}
         productName={context.product.name}
@@ -178,9 +197,13 @@ function ProductGalleryBlock({ block }: { block: Block }) {
 function ProductShortDescriptionBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context?.product.shortDescription) return null;
+  const props = block.props as Record<string, unknown>;
+  const textStyle: Record<string, unknown> = {};
+  if (props.textColor) textStyle.color = props.textColor;
+  if (props.fontSize) textStyle.fontSize = `${props.fontSize}px`;
   return (
-    <ProductBlockSection block={block}>
-      <p className="text-zinc-600" data-lp-el="text">{context.product.shortDescription}</p>
+    <ProductBlockSection block={block} style={textStyle}>
+      <p className="text-zinc-600" data-lp-el="text" style={textStyle}>{context.product.shortDescription}</p>
     </ProductBlockSection>
   );
 }
@@ -191,7 +214,7 @@ function ProductDescriptionBlock({ block }: { block: Block }) {
   return (
     <ProductBlockSection block={block}>
       <div
-        className="prose prose-zinc max-w-none"
+        className="prose prose-zinc max-w-none" style={{ color: (block.props as Record<string, unknown>).textColor as string || undefined }}
         data-lp-el="content"
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(context.product.description) }}
       />
@@ -202,9 +225,13 @@ function ProductDescriptionBlock({ block }: { block: Block }) {
 function ProductSkuBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
+  const props = block.props as Record<string, unknown>;
+  const textStyle: Record<string, unknown> = {};
+  if (props.textColor) textStyle.color = props.textColor;
+  if (props.fontSize) textStyle.fontSize = `${props.fontSize}px`;
   return (
-    <ProductBlockSection block={block}>
-      <p className="text-sm text-zinc-500" data-lp-el="text">SKU: {context.product.sku || "—"}</p>
+    <ProductBlockSection block={block} style={textStyle}>
+      <p className="text-sm text-zinc-500" data-lp-el="text" style={textStyle}>SKU: {context.product.sku || "—"}</p>
     </ProductBlockSection>
   );
 }
@@ -212,9 +239,13 @@ function ProductSkuBlock({ block }: { block: Block }) {
 function ProductStockBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
+  const props = block.props as Record<string, unknown>;
+  const textStyle: Record<string, unknown> = {};
+  if (props.textColor) textStyle.color = props.textColor;
+  if (props.fontSize) textStyle.fontSize = `${props.fontSize}px`;
   return (
-    <ProductBlockSection block={block}>
-      <p className="pdp-stock-label" data-lp-el="text">
+    <ProductBlockSection block={block} style={textStyle}>
+      <p className="pdp-stock-label" data-lp-el="text" style={textStyle}>
         {getStockLabel(
           context.stockStatus,
           context.manageStock,
@@ -231,6 +262,7 @@ function ProductSpecificationsBlock({ block }: { block: Block }) {
   const context = useProductTemplateContext();
   if (!context) return null;
   const { product } = context;
+  const props = block.props as Record<string, unknown>;
   const fields = [
     ...(product.sku ? [{ label: "SKU", value: product.sku }] : []),
     ...(product.weight !== null ? [{ label: "Weight", value: `${product.weight} kg` }] : []),
@@ -251,13 +283,23 @@ function ProductSpecificationsBlock({ block }: { block: Block }) {
     })),
   ];
   if (fields.length === 0) return null;
+  const labelStyle: Record<string, unknown> = {};
+  const valueStyle: Record<string, unknown> = {};
+  if (props.textColor) {
+    labelStyle.color = props.textColor;
+    valueStyle.color = props.textColor;
+  }
+  if (props.fontSize) {
+    labelStyle.fontSize = `${props.fontSize}px`;
+    valueStyle.fontSize = `${props.fontSize}px`;
+  }
   return (
-    <ProductBlockSection block={block}>
+    <ProductBlockSection block={block} style={labelStyle}>
       <dl className="divide-y divide-zinc-200 rounded-lg border border-zinc-200">
         {fields.map((field) => (
           <div key={field.label} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(10rem,1fr)_2fr] sm:gap-6" data-lp-el="item">
-            <dt className="text-sm font-medium text-zinc-700" data-lp-el="label">{field.label}</dt>
-            <dd className="whitespace-pre-wrap text-sm text-zinc-600" data-lp-el="value">{field.value}</dd>
+            <dt className="text-sm font-medium text-zinc-700" data-lp-el="label" style={labelStyle}>{field.label}</dt>
+            <dd className="whitespace-pre-wrap text-sm text-zinc-600" data-lp-el="value" style={valueStyle}>{field.value}</dd>
           </div>
         ))}
       </dl>
@@ -311,8 +353,13 @@ function ProductTabsBlock({ block }: { block: Block }) {
     : active.content || "";
   const isDescription = active.binding === "description";
 
+  const headingStyle: Record<string, unknown> = {};
+  const tabsProps = props as Record<string, unknown>;
+  if (tabsProps.textColor) headingStyle.color = tabsProps.textColor as string;
+  if (tabsProps.fontSize) headingStyle.fontSize = `${tabsProps.fontSize}px`;
+
   return (
-    <ProductBlockSection block={block} className="mt-8 border-t border-zinc-200 px-4 pt-6 sm:px-6">
+    <ProductBlockSection block={block} style={headingStyle} className="mt-8 border-t border-zinc-200 px-4 pt-6 sm:px-6">
       <div className="border-b border-zinc-200">
         <div className="-mb-px flex gap-6 overflow-x-auto" role="tablist" aria-label="Product information">
           {tabs.map((tab, index) => (
@@ -417,8 +464,12 @@ function ProductReviewsBlock({ block }: { block: Block }) {
   const heading = productBlockSettingValue(block, "heading");
   const limit = productBlockSettingValue(block, "limit");
   const showForm = productBlockSettingValue(block, "showForm");
+  const props = block.props as Record<string, unknown>;
+  const headingStyle: Record<string, unknown> = {};
+  if (props.textColor) headingStyle.color = props.textColor;
+  if (props.fontSize) headingStyle.fontSize = `${props.fontSize}px`;
   return (
-    <ProductBlockSection block={block}>
+    <ProductBlockSection block={block} style={headingStyle}>
       <ProductReviews
         heading={typeof heading === "string" ? heading : undefined}
         limit={typeof limit === "number" ? limit : undefined}
@@ -432,8 +483,12 @@ function ProductRelationsBlock({ block }: { block: Block }) {
   const heading = productBlockSettingValue(block, "heading");
   const source = productBlockSettingValue(block, "source");
   const limit = productBlockSettingValue(block, "limit");
+  const props = block.props as Record<string, unknown>;
+  const headingStyle: Record<string, unknown> = {};
+  if (props.textColor) headingStyle.color = props.textColor;
+  if (props.fontSize) headingStyle.fontSize = `${props.fontSize}px`;
   return (
-    <ProductBlockSection block={block}>
+    <ProductBlockSection block={block} style={headingStyle}>
       <ProductRelations
         heading={typeof heading === "string" ? heading : undefined}
         source={typeof source === "string" ? source : undefined}
