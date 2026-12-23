@@ -29,6 +29,7 @@ export const BLOCK_LABELS: Record<string, { label: string; icon: string }> = {
   slider: { label: "Slider", icon: "◫" },
   contentGrid: { label: "Content Grid", icon: "▦" },
   storefrontUtilities: { label: "Storefront Utilities", icon: "🛒" },
+  advanceAccordionSlider: { label: "Advance Accordion Slider", icon: " “" },
   row: { label: "Row", icon: "▦" },
   section: { label: "Section", icon: "▣" },
 };

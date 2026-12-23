@@ -1429,8 +1429,13 @@ const RENDERERS: Record<string, React.ComponentType<{ block: Block; ctx: RegionC
   row: RowBlock as React.ComponentType<{ block: Block; ctx: RegionContext }>,
   section: SectionBlock as React.ComponentType<{ block: Block; ctx: RegionContext }>,
   ...PRODUCT_TEMPLATE_BLOCK_RENDERERS,
-  ...SHARED_RENDERERS,
 };
+
+// Look up shared renderers at render time, not module init, to avoid a
+// circular-import dead zone when a shared renderer renders a nested block.
+function rendererFor(type: Block["type"]) {
+  return RENDERERS[type] ?? SHARED_RENDERERS[type];
+}
 
 function RenderBlocks({
   blocks,
@@ -1442,7 +1447,7 @@ function RenderBlocks({
   return (
     <>
       {blocks.map((block) => {
-        const Renderer = RENDERERS[block.type];
+        const Renderer = rendererFor(block.type);
         if (!Renderer) return null;
         return <Renderer key={block.id} block={block} ctx={ctx} />;
       })}

@@ -9,9 +9,18 @@
  * editing surface.
  */
 import React, { useEffect, useState } from "react";
-import type { Block, BlockType } from "@/lib/page-builder/types";
+import {
+  createBlock,
+  BLOCK_DEFINITIONS,
+  LEAF_BLOCK_TYPES,
+  type Block,
+  type BlockType,
+} from "@/lib/page-builder/types";
 import { inputCls, labelCls } from "../settings";
 import MediaLibraryPicker from "../MediaLibraryPicker";
+
+// Loaded on demand to avoid a circular import with BlockEditor.
+const NestedBlockEditor = React.lazy(() => import("../BlockEditor"));
 
 export type SharedEditorProps = {
   block: Block;
@@ -907,6 +916,136 @@ export function StorefrontUtilitiesEditor(props: SharedEditorProps) {
   );
 }
 
+/* ── Advance accordion slider ─────────────────────────────────────────────── */
+
+function emptyAccordionSlide() {
+  return { src: "", alt: "", title: "", caption: "", url: "", buttonText: "", buttonUrl: "" };
+}
+
+function AccordionSliderEditor(props: SharedEditorProps) {
+  const { p, set } = useEditor(props);
+  const items = (p.items as Array<Record<string, unknown>>) ?? [];
+  const legacySlides = (p.slides as Array<Record<string, unknown>>) ?? [];
+  const height = (p.height as string) ?? "default";
+  const nestedBlockOptions = BLOCK_DEFINITIONS.filter(
+    (d) => LEAF_BLOCK_TYPES.includes(d.type) && d.type !== "advanceAccordionSlider",
+  ).map((d) => ({ value: d.type as string, label: d.label }));
+  const updateItem = (i: number, patch: Record<string, unknown>) =>
+    set({ items: items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)) });
+  const slidesFor = (item: Record<string, unknown>, i: number): Array<Record<string, unknown>> => {
+    if (Array.isArray(item.slides)) return item.slides as Array<Record<string, unknown>>;
+    return i === 0 ? legacySlides : [];
+  };
+  return (
+    <div className="space-y-3">
+      <TextInput label="Heading" value={(p.heading as string) ?? ""} onChange={(v) => set({ heading: v })} />
+      <TextInput label="Subheading" value={(p.subheading as string) ?? ""} onChange={(v) => set({ subheading: v })} />
+      <div className="space-y-3 rounded-lg border border-zinc-200 p-3">
+        <SelectInput
+          label="Default image slider height"
+          value={height}
+          options={[
+            { value: "default", label: "Default" },
+            { value: "sm", label: "Small" },
+            { value: "md", label: "Medium" },
+            { value: "lg", label: "Large" },
+            { value: "xl", label: "Extra large" },
+            { value: "custom", label: "Custom" },
+          ]}
+          onChange={(v) => set({ height: v })}
+        />
+        {height === "custom" ? (
+          <NumberInput
+            label="Custom height (px)"
+            value={(p.customHeight as number) ?? 320}
+            min={80}
+            max={2000}
+            onChange={(v) => set({ customHeight: v })}
+          />
+        ) : null}
+      </div>
+      <div className="space-y-2">
+        <span className={labelCls}>Accordion items</span>
+        {items.map((item, i) => {
+          const slides = slidesFor(item, i);
+          const contentType = (item.contentType as string) ?? "slider";
+          const nestedBlock = item.block as Block | undefined;
+          const updateSlides = (next: Array<Record<string, unknown>>) => updateItem(i, { slides: next });
+          const updateSlide = (si: number, patch: Record<string, unknown>) =>
+            updateSlides(slides.map((sl, idx) => (idx === si ? { ...sl, ...patch } : sl)));
+          return (
+            <ItemShell
+              key={(item.id as string) ?? i}
+              title={(item.title as string) || `Item ${i + 1}`}
+              onRemove={() => set({ items: items.filter((_, idx) => idx !== i) })}
+            >
+              <TextInput label="Title" value={(item.title as string) ?? ""} onChange={(v) => updateItem(i, { title: v })} />
+              <SelectInput
+                label="Content type"
+                value={contentType}
+                options={[
+                  { value: "slider", label: "Image slider" },
+                  { value: "block", label: "Block" },
+                ]}
+                onChange={(v) => {
+                  if (v === "block" && !nestedBlock) {
+                    updateItem(i, { contentType: "block", block: createBlock("text") });
+                  } else {
+                    updateItem(i, { contentType: v });
+                  }
+                }}
+              />
+              {contentType === "block" ? (
+                <div className="space-y-2 pt-1">
+                  <SelectInput
+                    label="Block type"
+                    value={(nestedBlock?.type as string) ?? ""}
+                    options={nestedBlockOptions}
+                    onChange={(v) => updateItem(i, { contentType: "block", block: createBlock(v as BlockType) })}
+                  />
+                  {nestedBlock ? (
+                    <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                      <React.Suspense fallback={<p className="text-xs text-zinc-400">Loading block editor…</p>}>
+                        <NestedBlockEditor
+                          block={nestedBlock}
+                          onChange={(nextProps) => updateItem(i, { block: { ...nestedBlock, props: nextProps } })}
+                        />
+                      </React.Suspense>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <TextArea label="Text content" value={(item.content as string) ?? ""} onChange={(v) => updateItem(i, { content: v })} />
+                  <div className="space-y-2 pt-1">
+                    <span className={labelCls}>Slides for this item</span>
+                    {slides.map((sl, si) => (
+                      <ItemShell
+                        key={si}
+                        title={`Slide ${si + 1}`}
+                        onRemove={() => updateSlides(slides.filter((_, idx) => idx !== si))}
+                      >
+                        <MediaLibraryPicker label="Image" value={(sl.src as string) ?? ""} onChange={(url) => updateSlide(si, { src: url })} />
+                        <TextInput label="Slide title" value={(sl.title as string) ?? ""} onChange={(v) => updateSlide(si, { title: v })} />
+                        <TextInput label="Slide caption" value={(sl.caption as string) ?? ""} onChange={(v) => updateSlide(si, { caption: v })} />
+                      </ItemShell>
+                    ))}
+                    <AddButton label="Add slide" onClick={() => updateSlides([...slides, emptyAccordionSlide()])} />
+                  </div>
+                </>
+              )}
+            </ItemShell>
+          );
+        })}
+        <AddButton
+          label="Add item"
+          onClick={() => set({ items: [...items, { id: uid(), title: "New item", content: "", contentType: "slider", slides: [emptyAccordionSlide()] }] })}
+        />
+      </div>
+    </div>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProps>> = {
@@ -942,4 +1081,9 @@ export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProp
   comparisonTable: ComparisonTableEditor,
   team: TeamEditor,
   storefrontUtilities: StorefrontUtilitiesEditor,
+  advanceAccordionSlider: AccordionSliderEditor,
+  accordionSlider: AccordionSliderEditor,
+  advancedAccordionSlider: AccordionSliderEditor,
+  accordionContentSlider: AccordionSliderEditor,
+  advanceAccordion: AccordionSliderEditor,
 };

@@ -108,6 +108,7 @@ describe("shared block renderers", () => {
       "socialLinks", "countdown", "gallery", "steps", "shapeDivider",
       "reviews", "relatedListings", "businessInfo", "facetBar",
       "comparisonTable", "team", "storefrontUtilities",
+      "advanceAccordionSlider",
     ];
     for (const type of expected) {
       expect(SHARED_RENDERERS[type], `${type} renderer`).toBeTruthy();

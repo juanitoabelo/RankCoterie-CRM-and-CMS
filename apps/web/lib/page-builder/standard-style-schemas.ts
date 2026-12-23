@@ -535,6 +535,16 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "badge", label: "Count badge", fields: fields(BODY_TEXT, ...BORDER_FIELDS, ...PADDING_FIELDS) },
     ],
   },
+  advanceAccordionSlider: {
+    blockType: "advanceAccordionSlider",
+    blockLabel: "Advance Accordion Slider",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: HEADING_FIELD },
+      { key: "item", label: "Accordion item", fields: CONTENT },
+      { key: "slide", label: "Slide", fields: CARD_FIELDS },
+    ],
+  },
   comparisonTable: {
     blockType: "comparisonTable",
     blockLabel: "Comparison Table",

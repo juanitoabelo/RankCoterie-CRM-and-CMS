@@ -1323,6 +1323,37 @@ export interface TeamBlock extends BlockBase {
   };
 }
 
+export type AccordionSliderHeight = "default" | "sm" | "md" | "lg" | "xl" | "custom";
+
+export interface AccordionSliderItem {
+  id: string;
+  title: string;
+  content: string;
+  /** What the right panel shows for this accordion item. Defaults to "slider". */
+  contentType?: "slider" | "block";
+  slides?: SliderSlide[];
+  /** Block rendered on the right when contentType is "block". */
+  block?: Block;
+}
+
+export interface AccordionSliderBlock extends BlockBase {
+  type: "advanceAccordionSlider";
+  props: {
+    heading: string;
+    subheading?: string;
+    items: AccordionSliderItem[];
+    /** Legacy shared slides kept for blocks saved before per-item slides existed. */
+    slides?: SliderSlide[];
+    height: AccordionSliderHeight;
+    /** Used when height is "custom", in pixels. */
+    customHeight?: number;
+    autoplay?: boolean;
+    showArrows?: boolean;
+    showDots?: boolean;
+    style?: StyleBreakpoints;
+  };
+}
+
 export interface StorefrontUtilitiesBlock extends BlockBase {
   type: "storefrontUtilities";
   props: {
@@ -1414,6 +1445,7 @@ export type Block =
   | ComparisonTableBlock
   | TeamBlock
   | StorefrontUtilitiesBlock
+  | AccordionSliderBlock
   | RowBlock
   | SectionBlock;
 
@@ -1495,6 +1527,7 @@ export const LEAF_BLOCK_TYPES: BlockType[] = [
   "comparisonTable",
   "team",
   "storefrontUtilities",
+  "advanceAccordionSlider",
 ];
 
 /** Blocks shared across every builder — defined once, reused everywhere. */
@@ -1531,6 +1564,7 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "comparisonTable",
   "team",
   "storefrontUtilities",
+  "advanceAccordionSlider",
 ];
 
 /** Id prefix used by draggable palette items so drag events can be distinguished from real blocks. */
@@ -2656,6 +2690,30 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       layout: "horizontal",
       align: "center",
       gap: 16,
+      style: {},
+    },
+  },
+  {
+    type: "advanceAccordionSlider",
+    label: "Advance Accordion Slider",
+    icon: " “",
+    defaults: {
+      heading: "Advance Accordion Slider",
+      subheading: "",
+      items: [
+        {
+          id: "item-1",
+          title: "Equine Therapy",
+          content: "",
+          contentType: "slider",
+          slides: [{ src: "", alt: "", title: "", caption: "", url: "", buttonText: "", buttonUrl: "" }],
+        },
+      ],
+      height: "default",
+      customHeight: 320,
+      autoplay: true,
+      showArrows: true,
+      showDots: true,
       style: {},
     },
   },

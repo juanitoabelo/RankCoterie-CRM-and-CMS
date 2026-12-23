@@ -53,6 +53,7 @@ import { renderStyleGuide, styleScopeClass } from "@/lib/page-builder/style";
 import { elementStylesNode, renderElementStyles, type ElementStyles } from "@/lib/page-builder/element-style";
 import { getSectionPaddingStyle } from "../renderHelpers";
 import { BlockAdvancedFrame } from "../advanced-ui";
+import BlockRenderer from "../BlockRenderer";
 
 interface RenderProps {
   block: Block;
@@ -1551,6 +1552,136 @@ function StorefrontUtilitiesView({ block }: { block: StorefrontUtilitiesBlock; c
   );
 }
 
+/* ── Advance accordion slider ─────────────────────────────────────────────── */
+
+const ACCORDION_SLIDER_HEIGHTS: Record<string, number> = {
+  default: 320,
+  sm: 200,
+  md: 320,
+  lg: 480,
+  xl: 640,
+};
+
+function accordionSliderHeight(height: string | undefined, customHeight: unknown): number {
+  if (height === "custom") {
+    const n = Number(customHeight);
+    return Number.isFinite(n) && n > 0 ? Math.max(80, Math.min(2000, n)) : 320;
+  }
+  return ACCORDION_SLIDER_HEIGHTS[height ?? "default"] ?? ACCORDION_SLIDER_HEIGHTS.default;
+}
+
+function AccordionSliderView({ block, ctx }: { block: Block; ctx: RegionContext }) {
+  const p = block.props as {
+    heading?: string;
+    subheading?: string;
+    items?: Array<{
+      id: string;
+      title: string;
+      content?: string;
+      contentType?: "slider" | "block";
+      slides?: Array<{ src?: string; alt?: string; title?: string; caption?: string; url?: string }>;
+      block?: Block;
+    }>;
+    slides?: Array<{ src?: string; alt?: string; title?: string; caption?: string; url?: string }>;
+    height?: string;
+    customHeight?: number;
+    showArrows?: boolean;
+    showDots?: boolean;
+  };
+  const items = p.items ?? [];
+  const [active, setActive] = React.useState(0);
+  const [slideIndex, setSlideIndex] = React.useState(0);
+  const activeItem = items[active];
+  const heightPx = accordionSliderHeight(p.height, p.customHeight);
+  const showsBlock = activeItem?.contentType === "block" && Boolean(activeItem.block);
+  // Each accordion item has its own slides. Fall back to legacy shared slides for older blocks.
+  const slides = activeItem?.slides ?? p.slides ?? [];
+  const safeIndex = slides.length ? Math.min(slideIndex, slides.length - 1) : 0;
+  const current = slides[safeIndex];
+  const selectItem = (i: number) => {
+    setActive(i);
+    setSlideIndex(0);
+  };
+  return (
+    <Leaf block={block}>
+      <div className="mx-auto max-w-6xl">
+        {p.heading ? <Heading text={p.heading} ctx={ctx} /> : null}
+        {p.subheading ? <p className="mt-2 text-sm text-zinc-600">{renderLocalizedContent(p.subheading, ctx)}</p> : null}
+        <div className="mt-6 grid gap-6 md:grid-cols-[260px_1fr]">
+          <div className="space-y-2">
+            {items.map((item, i) => (
+              <button
+                key={item.id ?? i}
+                type="button"
+                data-lp-el="item"
+                onClick={() => selectItem(i)}
+                className={`w-full rounded-lg px-4 py-3 text-left text-sm font-medium transition ${
+                  active === i ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+                }`}
+              >
+                {item.title}
+              </button>
+            ))}
+          </div>
+          {showsBlock && activeItem?.block ? (
+            <div className="min-w-0" data-lp-el="slide">
+              <BlockRenderer blocks={[activeItem.block]} ctx={ctx} />
+            </div>
+          ) : (
+            <div className="relative overflow-hidden rounded-xl bg-slate-100" data-lp-el="slide">
+              {current?.src ? (
+                <img src={current.src} alt={current.alt ?? ""} className="w-full object-cover" style={{ height: heightPx }} />
+              ) : (
+                <div className="flex items-center justify-center text-sm text-slate-500" style={{ height: heightPx }}>
+                  No slide
+                </div>
+              )}
+              {(p.showArrows ?? true) && slides.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSlideIndex((i) => (i - 1 + slides.length) % slides.length)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 px-3 py-1 text-lg"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlideIndex((i) => (i + 1) % slides.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 px-3 py-1 text-lg"
+                  >
+                    ›
+                  </button>
+                </>
+              ) : null}
+              {(p.showDots ?? true) && slides.length > 1 ? (
+                <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1">
+                  {slides.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`Go to slide ${i + 1}`}
+                      onClick={() => setSlideIndex(i)}
+                      className={`h-1.5 w-6 rounded-full ${i === safeIndex ? "bg-white" : "bg-white/50"}`}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              {current?.title || current?.caption || activeItem?.content ? (
+                <div className="absolute bottom-0 left-0 right-0 space-y-1 bg-black/50 p-4 text-white">
+                  {current?.title ? <p className="text-base font-semibold">{current.title}</p> : null}
+                  {current?.caption ? <p className="text-sm">{current.caption}</p> : null}
+                  {activeItem?.content ? <p className="text-sm">{activeItem.content}</p> : null}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </Leaf>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> = {
@@ -1590,6 +1721,11 @@ export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> 
   comparisonTable: (props) => <ComparisonTableView {...(props as { block: ComparisonTableBlock; ctx: RegionContext })} />,
   team: (props) => <TeamView {...(props as { block: TeamBlock; ctx: RegionContext })} />,
   storefrontUtilities: (props) => <StorefrontUtilitiesView {...(props as { block: StorefrontUtilitiesBlock; ctx: RegionContext })} />,
+  advanceAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
+  accordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
+  advancedAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
+  accordionContentSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
+  advanceAccordion: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
 };
 
 export const SHARED_BLOCK_TYPE_KEYS = Object.keys(SHARED_RENDERERS);
