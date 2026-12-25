@@ -1046,6 +1046,216 @@ function AccordionSliderEditor(props: SharedEditorProps) {
   );
 }
 
+/* ── Latest content slider ───────────────────────────────────────────────── */
+
+const LATEST_SOURCE_OPTIONS = [
+  { value: "articles", label: "Latest articles" },
+  { value: "geoCategories", label: "Latest geo categories" },
+  { value: "section", label: "Latest sections" },
+  { value: "topics", label: "Latest topics & sub-topics" },
+  { value: "products", label: "Latest products" },
+  { value: "listings", label: "Latest directory listings" },
+  { value: "companies", label: "Latest company listings" },
+];
+
+const LATEST_FILTER_CONFIG: Record<
+  string,
+  { key: "categoryIds" | "sectionIds" | "topicIds"; label: string; url: string; shape: "category" | "productCategory" | "section"; hierarchical?: boolean }
+> = {
+  articles: { key: "categoryIds", label: "Blog categories", url: "/api/categories", shape: "category" },
+  products: { key: "categoryIds", label: "Product categories", url: "/api/product-grid?perPage=1", shape: "productCategory" },
+  listings: { key: "categoryIds", label: "Listing categories", url: "/api/categories", shape: "category" },
+  companies: { key: "categoryIds", label: "Company categories", url: "/api/categories", shape: "category" },
+  geoCategories: { key: "categoryIds", label: "Categories & topics", url: "/api/categories", shape: "category", hierarchical: true },
+  section: { key: "sectionIds", label: "Sections", url: "/api/sections", shape: "section" },
+  topics: { key: "topicIds", label: "Topics & sub-topics", url: "/api/categories", shape: "category", hierarchical: true },
+};
+
+function LatestContentSliderEditor(props: SharedEditorProps) {
+  const { p, set } = useEditor(props);
+  const source = (p.contentSource as string) ?? "articles";
+  const filterConfig = LATEST_FILTER_CONFIG[source];
+  const [options, setOptions] = useState<Array<{ id: string; label: string; parentId: string | null }>>([]);
+
+  useEffect(() => {
+    if (!filterConfig) return;
+    let cancelled = false;
+    const cfg = filterConfig;
+    fetch(cfg.url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const rows: Array<Record<string, unknown>> = Array.isArray(data)
+          ? data
+          : Array.isArray(data.categories)
+            ? data.categories
+            : [];
+        setOptions(
+          rows
+            .map((r) => ({
+              id: String(r.id ?? r.slug ?? ""),
+              label: String(
+                (cfg.shape === "productCategory" ? r.name : (r.title ?? r.heading ?? r.name)) ?? r.slug ?? r.id ?? "",
+              ),
+              parentId: (r.parentId as string | null) ?? null,
+            }))
+            .filter((o) => o.id),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [filterConfig]);
+
+  const selectedIds = filterConfig
+    ? ((p[filterConfig.key] as string[] | undefined) ??
+      (() => {
+        const legacy = p[
+          filterConfig.key === "categoryIds"
+            ? "categoryId"
+            : filterConfig.key === "sectionIds"
+              ? "sectionId"
+              : "topicId"
+        ] as string | undefined;
+        return legacy ? [legacy] : [];
+      })())
+    : [];
+
+  const metaType = (p.metaType as string) ?? "date";
+  const aspectRatio = (p.aspectRatio as string) ?? "2:1";
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] leading-snug text-zinc-500">
+        Pulls live content and shows one slide at a time with a centered title and bar pagination. Slides update automatically when the page renders.
+      </p>
+      <SelectInput
+        label="Content source"
+        value={source}
+        options={LATEST_SOURCE_OPTIONS}
+        onChange={(v) => set({ contentSource: v, categoryIds: [], sectionIds: [], topicIds: [], categoryId: undefined, sectionId: undefined, topicId: undefined })}
+      />
+
+      {filterConfig ? (
+        <div>
+          <div className="flex items-center justify-between">
+            <span className={labelCls}>{filterConfig.label}</span>
+            <span className="text-[11px] text-zinc-500">
+              {selectedIds.length === 0 ? "All (no filter)" : `${selectedIds.length} selected`}
+            </span>
+          </div>
+          <div className="mt-1 max-h-44 space-y-0.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-1">
+            {selectedIds.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => set({ [filterConfig.key]: [] } as P)}
+                className="mb-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-800"
+              >
+                Clear selection
+              </button>
+            ) : null}
+            {options.length === 0 ? (
+              <p className="px-2 py-1.5 text-[11px] text-zinc-400">No options available.</p>
+            ) : (
+              options.map((o) => (
+                <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(o.id)}
+                    onChange={(e) =>
+                      set({
+                        [filterConfig.key]: e.target.checked ? [...selectedIds, o.id] : selectedIds.filter((x) => x !== o.id),
+                      } as P)
+                    }
+                    className="h-3.5 w-3.5 rounded border-zinc-300"
+                  />
+                  <span className="truncate">{o.label}</span>
+                </label>
+              ))
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3">
+        <NumberInput label="Maximum slides" value={(p.limit as number) ?? 5} min={0} max={48} onChange={(v) => set({ limit: v })} />
+        <SelectInput
+          label="Sort"
+          value={`${(p.orderBy as string) ?? "date"}|${(p.sortOrder as string) ?? "desc"}`}
+          options={[
+            { value: "date|desc", label: "Newest first" },
+            { value: "date|asc", label: "Oldest first" },
+            { value: "title|asc", label: "Title: A–Z" },
+            { value: "title|desc", label: "Title: Z–A" },
+            { value: "popular|desc", label: "Most popular" },
+            { value: "price|asc", label: "Price: low to high" },
+            { value: "price|desc", label: "Price: high to low" },
+            { value: "rating|desc", label: "Highest rated" },
+          ]}
+          onChange={(v) => {
+            const [orderBy, sortOrder] = v.split("|");
+            set({ orderBy, sortOrder });
+          }}
+        />
+      </div>
+
+      <SelectInput
+        label="Slide shape"
+        value={aspectRatio}
+        options={[
+          { value: "2:1", label: "Wide (2:1)" },
+          { value: "16:9", label: "16:9" },
+          { value: "21:9", label: "Cinema (21:9)" },
+          { value: "4:3", label: "4:3" },
+          { value: "1:1", label: "Square (1:1)" },
+          { value: "custom", label: "Custom height" },
+        ]}
+        onChange={(v) => set({ aspectRatio: v })}
+      />
+      {aspectRatio === "custom" ? (
+        <NumberInput label="Custom height (px)" value={(p.customHeight as number) ?? 400} min={120} max={2000} onChange={(v) => set({ customHeight: v })} />
+      ) : null}
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Carousel</span>
+        <ToggleRow label="Autoplay" value={p.autoplay === true} onChange={(v) => set({ autoplay: v })} />
+        {p.autoplay === true ? (
+          <NumberInput label="Autoplay delay (ms)" value={(p.autoplayDelay as number) ?? 5000} min={1500} max={30000} onChange={(v) => set({ autoplayDelay: v })} />
+        ) : null}
+        <ToggleRow label="Show arrows" value={p.showArrows === true} onChange={(v) => set({ showArrows: v })} />
+        <ToggleRow
+          label="Show pagination bars"
+          value={p.showIndicators === undefined ? true : Boolean(p.showIndicators)}
+          onChange={(v) => set({ showIndicators: v })}
+        />
+      </div>
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Slide display</span>
+        <ToggleRow label="Show title" value={p.showTitle === undefined ? true : Boolean(p.showTitle)} onChange={(v) => set({ showTitle: v })} />
+        <SelectInput
+          label="Meta line"
+          value={metaType}
+          options={[
+            { value: "date", label: "Publish date" },
+            { value: "description", label: "Description / excerpt" },
+            { value: "badge", label: "Category badge" },
+            { value: "none", label: "Hide meta line" },
+          ]}
+          onChange={(v) => set({ metaType: v })}
+        />
+        {metaType === "date" ? (
+          <TextInput label="Date prefix" value={(p.metaPrefix as string) ?? "Published"} onChange={(v) => set({ metaPrefix: v })} placeholder="Published" />
+        ) : null}
+        <p className="text-[11px] leading-snug text-zinc-500">
+          Sources without a publish date (for example geo categories or sections) fall back to the description or badge.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProps>> = {
@@ -1082,6 +1292,7 @@ export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProp
   team: TeamEditor,
   storefrontUtilities: StorefrontUtilitiesEditor,
   advanceAccordionSlider: AccordionSliderEditor,
+  latestContentSlider: LatestContentSliderEditor,
   accordionSlider: AccordionSliderEditor,
   advancedAccordionSlider: AccordionSliderEditor,
   accordionContentSlider: AccordionSliderEditor,

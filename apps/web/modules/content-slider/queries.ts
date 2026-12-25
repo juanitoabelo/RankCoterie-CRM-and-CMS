@@ -16,6 +16,8 @@ export type SliderItem = {
   image: string | null;
   url: string | null;
   badge: string | null;
+  /** ISO publish/create date when the source has one. */
+  publishedAt?: string | null;
 };
 
 export type SliderSource =
@@ -94,6 +96,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
         image: row.ogImage ?? firstImageSrc(row.body ?? ""),
         url: row.slug ? `/${row.slug}` : null,
         badge: row.category?.title ?? null,
+        publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
       }));
     }
 
@@ -126,6 +129,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
           : row.ogImage ?? null,
         url: `/${row.slug}`,
         badge: row.categories[0]?.category?.name ?? null,
+        publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
       }));
     }
 
@@ -150,6 +154,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
         image: row.feedImage ?? row.avatarImage ?? null,
         url: `/listing/${row.slug}`,
         badge: row.categories[0]?.category?.title ?? null,
+        publishedAt: row.createdAt ? row.createdAt.toISOString() : null,
       }));
     }
 
@@ -173,6 +178,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
         image: row.avatarImage ?? row.feedImage ?? null,
         url: `/LandingPage/${row.slug}`,
         badge: "Company",
+        publishedAt: row.createdAt ? row.createdAt.toISOString() : null,
       }));
     }
 
@@ -194,6 +200,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
         image: row.ogImage ?? null,
         url: `/g/${row.slug}`,
         badge: row.parentId ? "Sub-category" : "Category",
+        publishedAt: null,
       }));
     }
 
@@ -222,6 +229,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
         image: null,
         url: row.category?.slug ? `/g/${row.category.slug}` : null,
         badge: "Section",
+        publishedAt: null,
       }));
     }
 
@@ -264,6 +272,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
           : row.ogImage ?? null,
         url: `/topic/${row.slug}`,
         badge: "Topic",
+        publishedAt: null,
       }));
       const subTopicItems: SliderItem[] = subtopics.map((row) => ({
         id: row.id,
@@ -274,6 +283,7 @@ export async function getSliderItems(query: SliderQuery): Promise<SliderItem[]> 
           : row.ogImage ?? null,
         url: `/subtopic/${row.slug}`,
         badge: "SubTopic",
+        publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
       }));
 
       // Alternate topics and sub-topics so a small `limit` still shows both.

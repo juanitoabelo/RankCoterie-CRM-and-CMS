@@ -545,6 +545,18 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "slide", label: "Slide", fields: CARD_FIELDS },
     ],
   },
+  latestContentSlider: {
+    blockType: "latestContentSlider",
+    blockLabel: "Latest Content Slider",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "item", label: "Slide", fields: CARD_FIELDS },
+      { key: "image", label: "Slide image", fields: [...BORDER_FIELDS, { key: "opacity", label: "Opacity", kind: "number", min: 0, max: 1, step: 0.05 }] },
+      { key: "title", label: "Slide title", fields: HEADINGS },
+      { key: "meta", label: "Slide meta line", fields: BODY_TEXT },
+      { key: "indicators", label: "Pagination bars", fields: fields(BODY_TEXT, ...PADDING_FIELDS) },
+    ],
+  },
   comparisonTable: {
     blockType: "comparisonTable",
     blockLabel: "Comparison Table",

@@ -715,6 +715,45 @@ export interface ContentSliderBlock extends BlockBase {
   };
 }
 
+export type LatestContentSliderRatio = "2:1" | "16:9" | "4:3" | "1:1" | "21:9" | "custom";
+
+/**
+ * Full-width hero-style slider that shows one item at a time with a centered
+ * title/meta overlay and bar pagination. Pulls live content from any slider
+ * source (articles by default, plus geo categories, sections, topics, …).
+ */
+export interface LatestContentSliderBlock extends BlockBase {
+  type: "latestContentSlider";
+  props: {
+    contentSource: Exclude<SliderContentSource, "static">;
+    /** Selected filter ids (multi-select). Empty/undefined = all. */
+    categoryIds?: string[];
+    sectionIds?: string[];
+    topicIds?: string[];
+    /** Legacy single-value filters (read for backwards compatibility). */
+    categoryId?: string;
+    sectionId?: string;
+    topicId?: string;
+    /** Max slides to pull. 0 = all. */
+    limit?: number;
+    orderBy?: "date" | "title" | "popular" | "price" | "rating";
+    sortOrder?: "asc" | "desc";
+    aspectRatio: LatestContentSliderRatio;
+    /** Pixel height used when aspectRatio is "custom". */
+    customHeight?: number;
+    autoplay?: boolean;
+    /** Delay between autoplay slides in milliseconds. */
+    autoplayDelay?: number;
+    showArrows?: boolean;
+    showIndicators?: boolean;
+    showTitle?: boolean;
+    metaType?: "date" | "description" | "badge" | "none";
+    /** Text placed before the formatted date, e.g. "Published". */
+    metaPrefix?: string;
+    style?: StyleBreakpoints;
+  };
+}
+
 export type ContentGridSource = "articles" | "feeds";
 export type ContentGridColumns = 2 | 3 | 4;
 
@@ -1394,6 +1433,7 @@ export type Block =
   | VideoBlock
   | SliderBlock
   | ContentSliderBlock
+  | LatestContentSliderBlock
   | ContentGridBlock
   | BlogPostGridBlock
   | ProductGridBlock
@@ -1487,6 +1527,7 @@ export const LEAF_BLOCK_TYPES: BlockType[] = [
   "topicSubTopicSlider",
   "imageSlider",
   "videoSlider",
+  "latestContentSlider",
   "contentGrid",
   "blogPostGrid",
   "productGrid",
@@ -1565,6 +1606,7 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "team",
   "storefrontUtilities",
   "advanceAccordionSlider",
+  "latestContentSlider",
 ];
 
 /** Id prefix used by draggable palette items so drag events can be distinguished from real blocks. */
@@ -2714,6 +2756,28 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       autoplay: true,
       showArrows: true,
       showDots: true,
+      style: {},
+    },
+  },
+  {
+    type: "latestContentSlider",
+    label: "Latest Content Slider",
+    icon: "🖼",
+    defaults: {
+      contentSource: "articles",
+      categoryIds: [],
+      limit: 5,
+      orderBy: "date",
+      sortOrder: "desc",
+      aspectRatio: "2:1",
+      customHeight: 400,
+      autoplay: false,
+      autoplayDelay: 5000,
+      showArrows: false,
+      showIndicators: true,
+      showTitle: true,
+      metaType: "date",
+      metaPrefix: "Published",
       style: {},
     },
   },

@@ -56,7 +56,8 @@ describe("shared block renderers", () => {
           status: 200,
           json: async () => ({
             items: [
-              { id: "l1", title: "Acme Plumbing", subtitle: "Best in town", image: null, url: "/listing/acme", badge: null },
+              { id: "l1", title: "Acme Plumbing", subtitle: "Best in town", image: null, url: "/listing/acme", badge: null, publishedAt: "2024-05-27T00:00:00.000Z" },
+              { id: "l2", title: "Acme Electric", subtitle: "Second item", image: null, url: "/listing/acme-electric", badge: null, publishedAt: null },
             ],
           }),
         };
@@ -109,10 +110,21 @@ describe("shared block renderers", () => {
       "reviews", "relatedListings", "businessInfo", "facetBar",
       "comparisonTable", "team", "storefrontUtilities",
       "advanceAccordionSlider",
+      "latestContentSlider",
     ];
     for (const type of expected) {
       expect(SHARED_RENDERERS[type], `${type} renderer`).toBeTruthy();
     }
+  });
+
+  it("renders the latest content slider with title, date, and pagination bars", async () => {
+    const block = createBlock("latestContentSlider");
+    (block.props as Record<string, unknown>).limit = 2;
+    await renderBlock(block);
+    await settle();
+    expect(container.textContent).toContain("Acme Plumbing");
+    expect(container.textContent).toContain("Published May 27, 2024");
+    expect(container.querySelectorAll('[data-lp-el="indicators"] button').length).toBeGreaterThan(0);
   });
 
   it("renders a pricing table with plans and features", async () => {

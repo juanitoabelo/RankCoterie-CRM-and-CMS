@@ -13,6 +13,7 @@ import Image from "next/image";
 import type {
   Block,
   StyleBreakpoints,
+  LatestContentSliderBlock,
   PricingBlock,
   LeadFormBlock,
   CustomAdvanceFormBlock,
@@ -1682,6 +1683,237 @@ function AccordionSliderView({ block, ctx }: { block: Block; ctx: RegionContext 
   );
 }
 
+/* ── Latest content slider ───────────────────────────────────────────────── */
+
+type LatestSliderItem = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  image: string | null;
+  url: string | null;
+  badge: string | null;
+  publishedAt?: string | null;
+};
+
+const LATEST_RATIOS: Record<string, string> = {
+  "2:1": "2 / 1",
+  "16:9": "16 / 9",
+  "4:3": "4 / 3",
+  "1:1": "1 / 1",
+  "21:9": "21 / 9",
+};
+
+function latestSliderIds(
+  props: LatestContentSliderBlock["props"],
+  key: "categoryIds" | "sectionIds" | "topicIds",
+): string[] {
+  const list = props[key];
+  if (Array.isArray(list) && list.length) return list.filter(Boolean);
+  const legacy = props[key === "categoryIds" ? "categoryId" : key === "sectionIds" ? "sectionId" : "topicId"];
+  return legacy ? [legacy] : [];
+}
+
+function formatPublishedDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function LatestContentSliderView({ block, ctx }: { block: LatestContentSliderBlock; ctx: RegionContext }) {
+  const p = block.props;
+  const source = p.contentSource && p.contentSource !== ("static" as string) ? p.contentSource : "articles";
+  const [items, setItems] = useState<LatestSliderItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+
+  const categoryIds = latestSliderIds(p, "categoryIds");
+  const sectionIds = latestSliderIds(p, "sectionIds");
+  const topicIds = latestSliderIds(p, "topicIds");
+  const queryKey = [
+    source,
+    categoryIds.join(","),
+    sectionIds.join(","),
+    topicIds.join(","),
+    p.limit,
+    p.orderBy,
+    p.sortOrder,
+  ].join("|");
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    const params = new URLSearchParams({
+      source,
+      categoryIds: categoryIds.join(","),
+      sectionIds: sectionIds.join(","),
+      topicIds: topicIds.join(","),
+      limit: String(p.limit ?? 5),
+      orderBy: p.orderBy ?? "date",
+      sortOrder: p.sortOrder ?? "desc",
+    });
+    fetch(`/api/content-slider?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load slider content."))))
+      .then((data) => {
+        if (!cancelled) {
+          setItems(Array.isArray(data?.items) ? data.items : []);
+          setIndex(0);
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load slider content.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryKey]);
+
+  useEffect(() => {
+    if (!p.autoplay || hovered || items.length <= 1) return;
+    const delay = Math.max(1500, Number(p.autoplayDelay) || 5000);
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % items.length), delay);
+    return () => window.clearInterval(id);
+  }, [p.autoplay, p.autoplayDelay, hovered, items.length]);
+
+  const ratio = p.aspectRatio ?? "2:1";
+  const frameStyle: React.CSSProperties =
+    ratio === "custom"
+      ? { height: Math.max(120, Math.min(2000, Number(p.customHeight) || 400)) }
+      : { aspectRatio: LATEST_RATIOS[ratio] ?? LATEST_RATIOS["2:1"] };
+
+  const safeIndex = items.length ? Math.min(index, items.length - 1) : 0;
+  const current = items[safeIndex];
+
+  const metaFor = (item: LatestSliderItem): string => {
+    const metaType = p.metaType ?? "date";
+    if (metaType === "none") return "";
+    if (metaType === "date") {
+      if (item.publishedAt) {
+        const formatted = formatPublishedDate(item.publishedAt);
+        if (formatted) {
+          const prefix = p.metaPrefix ?? "Published";
+          return renderLocalizedContent(prefix ? `${prefix} ${formatted}` : formatted, ctx);
+        }
+      }
+      return renderLocalizedContent(item.subtitle || item.badge || "", ctx);
+    }
+    if (metaType === "description") return renderLocalizedContent(item.subtitle ?? "", ctx);
+    return renderLocalizedContent(item.badge ?? "", ctx);
+  };
+
+  const showTitle = p.showTitle !== false;
+  const showIndicators = p.showIndicators !== false;
+
+  return (
+    <Leaf block={block}>
+      <div className="mx-auto max-w-6xl">
+        {error ? (
+          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+        ) : loading ? (
+          <div className="animate-pulse rounded-xl bg-zinc-100" style={frameStyle} />
+        ) : !current ? (
+          <div className="flex min-h-[220px] items-center justify-center rounded-xl border border-dashed border-zinc-300 text-sm text-zinc-400">
+            No content to show yet
+          </div>
+        ) : (
+          <div
+            data-lp-el="container"
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+          >
+            <div
+              className="relative overflow-hidden rounded-xl border border-white/20 bg-zinc-900 shadow-sm"
+              style={frameStyle}
+              data-lp-el="item"
+            >
+              {current.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={current.image}
+                  alt={renderLocalizedContent(current.title, ctx)}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  data-lp-el="image"
+                />
+              ) : null}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/25" aria-hidden />
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center text-white sm:px-10">
+                {showTitle && current.title ? (
+                  <div
+                    className="max-w-3xl text-2xl font-bold leading-tight sm:text-3xl md:text-4xl"
+                    data-lp-el="title"
+                  >
+                    {current.url ? (
+                      <a href={current.url} className="hover:underline">
+                        {renderLocalizedContent(current.title, ctx)}
+                      </a>
+                    ) : (
+                      renderLocalizedContent(current.title, ctx)
+                    )}
+                  </div>
+                ) : null}
+                {metaFor(current) ? (
+                  <div className="mt-2 max-w-2xl text-base italic opacity-90 sm:text-lg md:text-xl" data-lp-el="meta">
+                    {metaFor(current)}
+                  </div>
+                ) : null}
+              </div>
+              {p.showArrows && items.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous slide"
+                    onClick={() => setIndex((i) => (i - 1 + items.length) % items.length)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-lg leading-none text-white hover:bg-black/70"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next slide"
+                    onClick={() => setIndex((i) => (i + 1) % items.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-lg leading-none text-white hover:bg-black/70"
+                  >
+                    ›
+                  </button>
+                </>
+              ) : null}
+            </div>
+            {showIndicators && items.length > 1 ? (
+              <div className="mt-3 flex items-center justify-center gap-2" data-lp-el="indicators">
+                {items.map((item, i) => (
+                  <button
+                    key={item.id ?? i}
+                    type="button"
+                    aria-label={`Go to slide ${i + 1}`}
+                    aria-current={i === safeIndex}
+                    onClick={() => setIndex(i)}
+                    className={`h-1.5 w-9 rounded-sm bg-current transition-opacity sm:w-12 ${
+                      i === safeIndex ? "opacity-100" : "opacity-40 hover:opacity-70"
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </Leaf>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> = {
@@ -1722,6 +1954,7 @@ export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> 
   team: (props) => <TeamView {...(props as { block: TeamBlock; ctx: RegionContext })} />,
   storefrontUtilities: (props) => <StorefrontUtilitiesView {...(props as { block: StorefrontUtilitiesBlock; ctx: RegionContext })} />,
   advanceAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
+  latestContentSlider: (props) => <LatestContentSliderView {...(props as { block: LatestContentSliderBlock; ctx: RegionContext })} />,
   accordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   advancedAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   accordionContentSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
