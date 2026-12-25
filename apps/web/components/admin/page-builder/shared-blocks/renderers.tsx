@@ -14,6 +14,7 @@ import type {
   Block,
   StyleBreakpoints,
   LatestContentSliderBlock,
+  LatestContentListBlock,
   PricingBlock,
   LeadFormBlock,
   CustomAdvanceFormBlock,
@@ -1914,6 +1915,269 @@ function LatestContentSliderView({ block, ctx }: { block: LatestContentSliderBlo
   );
 }
 
+/* ── Latest content list ─────────────────────────────────────────────────── */
+
+function formatShortDateParts(iso: string): { day: string; year: string } | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(date);
+  const dayNum = new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: "UTC" }).format(date);
+  const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "UTC" }).format(date);
+  return { day: `${month}. ${dayNum}`, year };
+}
+
+function LatestContentListView({ block, ctx }: { block: LatestContentListBlock; ctx: RegionContext }) {
+  const p = block.props;
+  const source = p.contentSource && p.contentSource !== ("static" as string) ? p.contentSource : "articles";
+  const [items, setItems] = useState<LatestSliderItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const categoryIds = latestSliderIds(p as LatestContentSliderBlock["props"], "categoryIds");
+  const sectionIds = latestSliderIds(p as LatestContentSliderBlock["props"], "sectionIds");
+  const topicIds = latestSliderIds(p as LatestContentSliderBlock["props"], "topicIds");
+  const queryKey = [
+    source,
+    categoryIds.join(","),
+    sectionIds.join(","),
+    topicIds.join(","),
+    p.limit,
+    p.orderBy,
+    p.sortOrder,
+  ].join("|");
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    const params = new URLSearchParams({
+      source,
+      categoryIds: categoryIds.join(","),
+      sectionIds: sectionIds.join(","),
+      topicIds: topicIds.join(","),
+      limit: String(p.limit ?? 4),
+      orderBy: p.orderBy ?? "date",
+      sortOrder: p.sortOrder ?? "desc",
+    });
+    fetch(`/api/content-slider?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load content."))))
+      .then((data) => {
+        if (!cancelled) setItems(Array.isArray(data?.items) ? data.items : []);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load content.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryKey]);
+
+  const layout = p.layout ?? "cards";
+  const showImage = p.showImage !== false && layout !== "minimal";
+  const showTitle = p.showTitle !== false;
+  const showDescription = p.showDescription !== false && layout !== "minimal";
+  const showBadge = p.showBadge !== false && layout === "cards";
+  const showDate = p.showDate !== false;
+  const shortDate = p.dateFormat !== "long";
+
+  const metaParts = (item: LatestSliderItem): { day: string; year?: string } | null => {
+    if (!showDate || !item.publishedAt) return null;
+    if (shortDate) {
+      const parts = formatShortDateParts(item.publishedAt);
+      return parts ? { day: parts.day, year: parts.year } : null;
+    }
+    const formatted = formatPublishedDate(item.publishedAt);
+    return formatted ? { day: formatted } : null;
+  };
+
+  const thumb = (item: LatestSliderItem, className: string) => {
+    if (!showImage) return null;
+    const title = renderLocalizedContent(item.title, ctx);
+    return (
+      <div
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-800 text-lg font-bold text-white ${className}`}
+        data-lp-el="image"
+      >
+        {item.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.image}
+            alt={title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span aria-hidden>{(title || "?").slice(0, 1).toUpperCase()}</span>
+        )}
+      </div>
+    );
+  };
+
+  const moreLabel = (p.moreLabel ?? "").trim();
+  const moreHref = (p.moreUrl ?? "").trim() || (source === "articles" ? "/articles" : "");
+
+  return (
+    <Leaf block={block}>
+      <div className="w-full" data-lp-el="container">
+        {error ? (
+          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+        ) : loading ? (
+          <div className="space-y-3">
+            {Array.from({ length: Math.max(1, Math.min(6, p.limit ?? 4)) }).map((_, i) => (
+              <div key={i} className="h-24 animate-pulse rounded-xl bg-zinc-100" />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex min-h-[160px] items-center justify-center rounded-xl border border-dashed border-zinc-300 text-sm text-zinc-400">
+            No content to show yet
+          </div>
+        ) : layout === "cards" ? (
+          <div className="space-y-3">
+            {items.map((item, i) => {
+              const meta = metaParts(item);
+              const body = (
+                <>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-lp-el="meta">
+                      {showTitle && item.title ? (
+                        <span className="text-base font-bold leading-snug sm:text-lg" data-lp-el="title">
+                          {renderLocalizedContent(item.title, ctx)}
+                        </span>
+                      ) : null}
+                      {meta ? (
+                        <span className="text-sm font-semibold sm:text-base">
+                          <span aria-hidden>→ </span>
+                          {meta.day}
+                          {meta.year ? <span className="italic font-normal opacity-70"> ({meta.year})</span> : null}
+                        </span>
+                      ) : null}
+                    </div>
+                    {showDescription && item.subtitle ? (
+                      <p className="mt-1 line-clamp-2 text-sm text-zinc-300" data-lp-el="description">
+                        {renderLocalizedContent(item.subtitle, ctx)}
+                      </p>
+                    ) : null}
+                    {showBadge && item.badge ? (
+                      <span className="mt-3 text-xs text-zinc-400 sm:mt-auto sm:pt-3" data-lp-el="badge">
+                        ({renderLocalizedContent(item.badge, ctx)})
+                      </span>
+                    ) : null}
+                  </div>
+                  {thumb(item, "h-24 w-24")}
+                </>
+              );
+              const cardCls = "flex gap-4 rounded-xl bg-zinc-900 p-4 text-white shadow-sm";
+              return item.url ? (
+                <a key={item.id ?? i} href={item.url} className={`${cardCls} hover:opacity-95`} data-lp-el="item">
+                  {body}
+                </a>
+              ) : (
+                <div key={item.id ?? i} className={cardCls} data-lp-el="item">
+                  {body}
+                </div>
+              );
+            })}
+          </div>
+        ) : layout === "compact" ? (
+          <div className="divide-y divide-zinc-200">
+            {items.map((item, i) => {
+              const meta = metaParts(item);
+              const body = (
+                <>
+                  {thumb(item, "h-16 w-16")}
+                  <div className="min-w-0 flex-1">
+                    {showTitle && item.title ? (
+                      <span className="block text-sm font-semibold leading-snug text-zinc-900" data-lp-el="title">
+                        {renderLocalizedContent(item.title, ctx)}
+                      </span>
+                    ) : null}
+                    {meta ? (
+                      <span className="mt-0.5 block text-xs text-zinc-500" data-lp-el="meta">
+                        {meta.day}
+                        {meta.year ? ` (${meta.year})` : ""}
+                      </span>
+                    ) : null}
+                    {showDescription && item.subtitle ? (
+                      <p className="mt-1 line-clamp-2 text-xs text-zinc-600" data-lp-el="description">
+                        {renderLocalizedContent(item.subtitle, ctx)}
+                      </p>
+                    ) : null}
+                  </div>
+                </>
+              );
+              return item.url ? (
+                <a key={item.id ?? i} href={item.url} className="flex items-start gap-3 py-3 hover:opacity-80" data-lp-el="item">
+                  {body}
+                </a>
+              ) : (
+                <div key={item.id ?? i} className="flex items-start gap-3 py-3" data-lp-el="item">
+                  {body}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="divide-y divide-zinc-200">
+            {items.map((item, i) => {
+              const meta = metaParts(item);
+              const rowCls = "flex items-baseline justify-between gap-3 py-2";
+              const inner = (
+                <>
+                  {showTitle && item.title ? (
+                    <span className="text-sm font-medium text-zinc-900" data-lp-el="title">
+                      {renderLocalizedContent(item.title, ctx)}
+                    </span>
+                  ) : null}
+                  {meta ? (
+                    <span className="shrink-0 text-xs text-zinc-500" data-lp-el="meta">
+                      {meta.day}
+                      {meta.year ? ` (${meta.year})` : ""}
+                    </span>
+                  ) : null}
+                </>
+              );
+              return item.url ? (
+                <a key={item.id ?? i} href={item.url} className={`${rowCls} hover:opacity-80`} data-lp-el="item">
+                  {inner}
+                </a>
+              ) : (
+                <div key={item.id ?? i} className={rowCls} data-lp-el="item">
+                  {inner}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {moreLabel ? (
+          moreHref ? (
+            <a
+              href={moreHref}
+              className="mt-4 flex w-full items-center justify-between rounded-xl bg-white px-5 py-3 text-sm font-medium text-zinc-900 shadow-sm ring-1 ring-zinc-200 hover:bg-zinc-50"
+              data-lp-el="more"
+            >
+              <span>{moreLabel}</span>
+              <span aria-hidden>→</span>
+            </a>
+          ) : (
+            <div
+              className="mt-4 flex w-full items-center justify-between rounded-xl bg-white px-5 py-3 text-sm font-medium text-zinc-900 shadow-sm ring-1 ring-zinc-200"
+              data-lp-el="more"
+            >
+              <span>{moreLabel}</span>
+              <span aria-hidden>→</span>
+            </div>
+          )
+        ) : null}
+      </div>
+    </Leaf>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> = {
@@ -1955,6 +2219,7 @@ export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> 
   storefrontUtilities: (props) => <StorefrontUtilitiesView {...(props as { block: StorefrontUtilitiesBlock; ctx: RegionContext })} />,
   advanceAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   latestContentSlider: (props) => <LatestContentSliderView {...(props as { block: LatestContentSliderBlock; ctx: RegionContext })} />,
+  latestContentList: (props) => <LatestContentListView {...(props as { block: LatestContentListBlock; ctx: RegionContext })} />,
   accordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   advancedAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   accordionContentSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,

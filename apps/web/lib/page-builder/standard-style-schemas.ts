@@ -557,6 +557,20 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "indicators", label: "Pagination bars", fields: fields(BODY_TEXT, ...PADDING_FIELDS) },
     ],
   },
+  latestContentList: {
+    blockType: "latestContentList",
+    blockLabel: "Latest Content List",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "item", label: "Item card", fields: CARD_FIELDS },
+      { key: "image", label: "Item image", fields: [...BORDER_FIELDS, { key: "opacity", label: "Opacity", kind: "number", min: 0, max: 1, step: 0.05 }] },
+      { key: "title", label: "Item title", fields: HEADINGS },
+      { key: "meta", label: "Date line", fields: BODY_TEXT },
+      { key: "description", label: "Description", fields: BODY_TEXT },
+      { key: "badge", label: "Badge", fields: BODY_TEXT },
+      { key: "more", label: "More link", fields: fields(BODY_TEXT, ...BORDER_FIELDS, ...PADDING_FIELDS) },
+    ],
+  },
   comparisonTable: {
     blockType: "comparisonTable",
     blockLabel: "Comparison Table",

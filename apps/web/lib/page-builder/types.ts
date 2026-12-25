@@ -754,6 +754,44 @@ export interface LatestContentSliderBlock extends BlockBase {
   };
 }
 
+export type LatestContentListLayout = "cards" | "compact" | "minimal";
+
+/**
+ * Sidebar- or body-friendly list of live content (articles, geo categories,
+ * sections, …). Shows stacked cards like the reference design, a compact
+ * thumbnail list, or a minimal text list.
+ */
+export interface LatestContentListBlock extends BlockBase {
+  type: "latestContentList";
+  props: {
+    contentSource: Exclude<SliderContentSource, "static">;
+    /** Selected filter ids (multi-select). Empty/undefined = all. */
+    categoryIds?: string[];
+    sectionIds?: string[];
+    topicIds?: string[];
+    /** Legacy single-value filters (read for backwards compatibility). */
+    categoryId?: string;
+    sectionId?: string;
+    topicId?: string;
+    /** Max items to pull. 0 = all. */
+    limit?: number;
+    orderBy?: "date" | "title" | "popular" | "price" | "rating";
+    sortOrder?: "asc" | "desc";
+    layout: LatestContentListLayout;
+    /** Square thumbnail on the right (cards) or left (compact). */
+    showImage?: boolean;
+    showTitle?: boolean;
+    showDescription?: boolean;
+    showBadge?: boolean;
+    showDate?: boolean;
+    /** "short" shows e.g. "Jun. 7 (2026)"; "long" shows e.g. "May 27, 2024". */
+    dateFormat?: "short" | "long";
+    moreLabel?: string;
+    moreUrl?: string;
+    style?: StyleBreakpoints;
+  };
+}
+
 export type ContentGridSource = "articles" | "feeds";
 export type ContentGridColumns = 2 | 3 | 4;
 
@@ -1434,6 +1472,7 @@ export type Block =
   | SliderBlock
   | ContentSliderBlock
   | LatestContentSliderBlock
+  | LatestContentListBlock
   | ContentGridBlock
   | BlogPostGridBlock
   | ProductGridBlock
@@ -1528,6 +1567,7 @@ export const LEAF_BLOCK_TYPES: BlockType[] = [
   "imageSlider",
   "videoSlider",
   "latestContentSlider",
+  "latestContentList",
   "contentGrid",
   "blogPostGrid",
   "productGrid",
@@ -1607,6 +1647,7 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "storefrontUtilities",
   "advanceAccordionSlider",
   "latestContentSlider",
+  "latestContentList",
 ];
 
 /** Id prefix used by draggable palette items so drag events can be distinguished from real blocks. */
@@ -2778,6 +2819,27 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       showTitle: true,
       metaType: "date",
       metaPrefix: "Published",
+      style: {},
+    },
+  },
+  {
+    type: "latestContentList",
+    label: "Latest Content List",
+    icon: "☰",
+    defaults: {
+      contentSource: "articles",
+      categoryIds: [],
+      limit: 4,
+      orderBy: "date",
+      sortOrder: "desc",
+      layout: "cards",
+      showImage: true,
+      showDescription: true,
+      showBadge: true,
+      showDate: true,
+      dateFormat: "short",
+      moreLabel: "More News",
+      moreUrl: "",
       style: {},
     },
   },

@@ -111,6 +111,7 @@ describe("shared block renderers", () => {
       "comparisonTable", "team", "storefrontUtilities",
       "advanceAccordionSlider",
       "latestContentSlider",
+      "latestContentList",
     ];
     for (const type of expected) {
       expect(SHARED_RENDERERS[type], `${type} renderer`).toBeTruthy();
@@ -125,6 +126,18 @@ describe("shared block renderers", () => {
     expect(container.textContent).toContain("Acme Plumbing");
     expect(container.textContent).toContain("Published May 27, 2024");
     expect(container.querySelectorAll('[data-lp-el="indicators"] button').length).toBeGreaterThan(0);
+  });
+
+  it("renders the latest content list with items, date, and more link", async () => {
+    const block = createBlock("latestContentList");
+    (block.props as Record<string, unknown>).limit = 2;
+    await renderBlock(block);
+    await settle();
+    expect(container.textContent).toContain("Acme Plumbing");
+    expect(container.textContent).toContain("May. 27");
+    expect(container.textContent).toContain("(2024)");
+    expect(container.textContent).toContain("More News");
+    expect(container.querySelectorAll('[data-lp-el="item"]').length).toBe(2);
   });
 
   it("renders a pricing table with plans and features", async () => {

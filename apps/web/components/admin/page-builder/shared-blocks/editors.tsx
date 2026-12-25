@@ -1256,6 +1256,180 @@ function LatestContentSliderEditor(props: SharedEditorProps) {
   );
 }
 
+/* ── Latest content list ─────────────────────────────────────────────────── */
+
+function LatestContentListEditor(props: SharedEditorProps) {
+  const { p, set } = useEditor(props);
+  const source = (p.contentSource as string) ?? "articles";
+  const filterConfig = LATEST_FILTER_CONFIG[source];
+  const [options, setOptions] = useState<Array<{ id: string; label: string; parentId: string | null }>>([]);
+
+  useEffect(() => {
+    if (!filterConfig) return;
+    let cancelled = false;
+    const cfg = filterConfig;
+    fetch(cfg.url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const rows: Array<Record<string, unknown>> = Array.isArray(data)
+          ? data
+          : Array.isArray(data.categories)
+            ? data.categories
+            : [];
+        setOptions(
+          rows
+            .map((r) => ({
+              id: String(r.id ?? r.slug ?? ""),
+              label: String(
+                (cfg.shape === "productCategory" ? r.name : (r.title ?? r.heading ?? r.name)) ?? r.slug ?? r.id ?? "",
+              ),
+              parentId: (r.parentId as string | null) ?? null,
+            }))
+            .filter((o) => o.id),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [filterConfig]);
+
+  const selectedIds = filterConfig
+    ? ((p[filterConfig.key] as string[] | undefined) ??
+      (() => {
+        const legacy = p[
+          filterConfig.key === "categoryIds"
+            ? "categoryId"
+            : filterConfig.key === "sectionIds"
+              ? "sectionId"
+              : "topicId"
+        ] as string | undefined;
+        return legacy ? [legacy] : [];
+      })())
+    : [];
+
+  const layout = (p.layout as string) ?? "cards";
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] leading-snug text-zinc-500">
+        Pulls live content and shows it as a vertical list. Use it in a sidebar or in the body of a page. Items update automatically when the page renders.
+      </p>
+      <SelectInput
+        label="Content source"
+        value={source}
+        options={LATEST_SOURCE_OPTIONS}
+        onChange={(v) => set({ contentSource: v, categoryIds: [], sectionIds: [], topicIds: [], categoryId: undefined, sectionId: undefined, topicId: undefined })}
+      />
+
+      {filterConfig ? (
+        <div>
+          <div className="flex items-center justify-between">
+            <span className={labelCls}>{filterConfig.label}</span>
+            <span className="text-[11px] text-zinc-500">
+              {selectedIds.length === 0 ? "All (no filter)" : `${selectedIds.length} selected`}
+            </span>
+          </div>
+          <div className="mt-1 max-h-44 space-y-0.5 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-1">
+            {selectedIds.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => set({ [filterConfig.key]: [] } as P)}
+                className="mb-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-800"
+              >
+                Clear selection
+              </button>
+            ) : null}
+            {options.length === 0 ? (
+              <p className="px-2 py-1.5 text-[11px] text-zinc-400">No options available.</p>
+            ) : (
+              options.map((o) => (
+                <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(o.id)}
+                    onChange={(e) =>
+                      set({
+                        [filterConfig.key]: e.target.checked ? [...selectedIds, o.id] : selectedIds.filter((x) => x !== o.id),
+                      } as P)
+                    }
+                    className="h-3.5 w-3.5 rounded border-zinc-300"
+                  />
+                  <span className="truncate">{o.label}</span>
+                </label>
+              ))
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3">
+        <NumberInput label="Maximum items" value={(p.limit as number) ?? 4} min={0} max={48} onChange={(v) => set({ limit: v })} />
+        <SelectInput
+          label="Sort"
+          value={`${(p.orderBy as string) ?? "date"}|${(p.sortOrder as string) ?? "desc"}`}
+          options={[
+            { value: "date|desc", label: "Newest first" },
+            { value: "date|asc", label: "Oldest first" },
+            { value: "title|asc", label: "Title: A–Z" },
+            { value: "title|desc", label: "Title: Z–A" },
+            { value: "popular|desc", label: "Most popular" },
+            { value: "price|asc", label: "Price: low to high" },
+            { value: "price|desc", label: "Price: high to low" },
+            { value: "rating|desc", label: "Highest rated" },
+          ]}
+          onChange={(v) => {
+            const [orderBy, sortOrder] = v.split("|");
+            set({ orderBy, sortOrder });
+          }}
+        />
+      </div>
+
+      <SelectInput
+        label="Layout"
+        value={layout}
+        options={[
+          { value: "cards", label: "Stacked cards (image right)" },
+          { value: "compact", label: "Compact list (image left)" },
+          { value: "minimal", label: "Minimal text list" },
+        ]}
+        onChange={(v) => set({ layout: v })}
+      />
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Item display</span>
+        <ToggleRow label="Show image" value={p.showImage === undefined ? true : Boolean(p.showImage)} onChange={(v) => set({ showImage: v })} />
+        <ToggleRow label="Show description" value={p.showDescription === undefined ? true : Boolean(p.showDescription)} onChange={(v) => set({ showDescription: v })} />
+        <ToggleRow label="Show title" value={p.showTitle === undefined ? true : Boolean(p.showTitle)} onChange={(v) => set({ showTitle: v })} />
+        <ToggleRow label="Show badge" value={p.showBadge === undefined ? true : Boolean(p.showBadge)} onChange={(v) => set({ showBadge: v })} />
+        <ToggleRow label="Show date" value={p.showDate === undefined ? true : Boolean(p.showDate)} onChange={(v) => set({ showDate: v })} />
+        {p.showDate !== false ? (
+          <SelectInput
+            label="Date format"
+            value={(p.dateFormat as string) ?? "short"}
+            options={[
+              { value: "short", label: "Short (Jun. 7 (2026))" },
+              { value: "long", label: "Long (May 27, 2024)" },
+            ]}
+            onChange={(v) => set({ dateFormat: v })}
+          />
+        ) : null}
+        <p className="text-[11px] leading-snug text-zinc-500">
+          Sources without a publish date (for example geo categories or sections) show the description or badge in place of the date.
+        </p>
+      </div>
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Bottom link</span>
+        <TextInput label="Link label" value={(p.moreLabel as string) ?? ""} onChange={(v) => set({ moreLabel: v })} placeholder="More News" />
+        <TextInput label="Link URL" value={(p.moreUrl as string) ?? ""} onChange={(v) => set({ moreUrl: v })} placeholder="/articles" />
+        <p className="text-[11px] leading-snug text-zinc-500">Leave the label empty to hide the link.</p>
+      </div>
+    </div>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProps>> = {
@@ -1293,6 +1467,7 @@ export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProp
   storefrontUtilities: StorefrontUtilitiesEditor,
   advanceAccordionSlider: AccordionSliderEditor,
   latestContentSlider: LatestContentSliderEditor,
+  latestContentList: LatestContentListEditor,
   accordionSlider: AccordionSliderEditor,
   advancedAccordionSlider: AccordionSliderEditor,
   accordionContentSlider: AccordionSliderEditor,
