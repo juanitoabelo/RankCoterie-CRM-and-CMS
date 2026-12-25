@@ -112,6 +112,7 @@ describe("shared block renderers", () => {
       "advanceAccordionSlider",
       "latestContentSlider",
       "latestContentList",
+      "companyWidgetInfo",
     ];
     for (const type of expected) {
       expect(SHARED_RENDERERS[type], `${type} renderer`).toBeTruthy();
@@ -138,6 +139,33 @@ describe("shared block renderers", () => {
     expect(container.textContent).toContain("(2024)");
     expect(container.textContent).toContain("More News");
     expect(container.querySelectorAll('[data-lp-el="item"]').length).toBe(2);
+  });
+
+  it("renders the company widget info with name, tagline, button, and social links", async () => {
+    const block = createBlock("companyWidgetInfo");
+    (block.props as Record<string, unknown>).logo = "/logo.png";
+    (block.props as Record<string, unknown>).socialLinks = [
+      { id: "s1", network: "facebook", url: "https://facebook.com/acme" },
+      { id: "s2", network: "instagram", url: "https://instagram.com/acme" },
+    ];
+    await renderBlock(block);
+    expect(container.querySelector('img[src="/logo.png"]')).toBeTruthy();
+    expect(container.textContent).toContain("Your Company");
+    expect(container.textContent).toContain("shared foundation of trust");
+    expect(container.textContent).toContain("A Better Tomorrow Begins with a Promise.");
+    expect(container.textContent).toContain("Learn More");
+    expect(container.querySelectorAll('[data-lp-el="socialItem"]').length).toBe(2);
+  });
+
+  it("shows company widget social icons even before a URL is entered", async () => {
+    const block = createBlock("companyWidgetInfo");
+    (block.props as Record<string, unknown>).socialLinks = [
+      { id: "s1", network: "facebook", url: "" },
+      { id: "s2", network: "instagram", url: "" },
+    ];
+    await renderBlock(block);
+    expect(container.querySelectorAll('[data-lp-el="socialItem"]').length).toBe(2);
+    expect(container.querySelectorAll('[data-lp-el="socialItem"] svg').length).toBe(2);
   });
 
   it("renders a pricing table with plans and features", async () => {

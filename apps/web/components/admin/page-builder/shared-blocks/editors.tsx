@@ -1430,6 +1430,79 @@ function LatestContentListEditor(props: SharedEditorProps) {
   );
 }
 
+/* ── Company widget info ─────────────────────────────────────────────────── */
+
+function CompanyWidgetInfoEditor(props: SharedEditorProps) {
+  const { p, set } = useEditor(props);
+  const links = (p.socialLinks as Array<P>) ?? [];
+  const updateLink = (i: number, patch: P) => set({ socialLinks: links.map((it, idx) => (idx === i ? { ...it, ...patch } : it)) });
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] leading-snug text-zinc-500">
+        Shows a promotional widget for one company: logo, tagline, description, button, and social links. Edit the content here, then place the block on any page or sidebar.
+      </p>
+      <TextInput label="Company name" value={(p.companyName as string) ?? ""} onChange={(v) => set({ companyName: v })} placeholder="Your Company" />
+      <MediaLibraryPicker label="Logo" value={(p.logo as string) ?? ""} onChange={(url) => set({ logo: url })} />
+      <TextInput label="Tagline" value={(p.tagline as string) ?? ""} onChange={(v) => set({ tagline: v })} placeholder="Short italic line under the logo" />
+      <TextArea
+        label="Description"
+        value={(p.description as string) ?? ""}
+        rows={4}
+        placeholder="Write the company message. Leave a blank line between paragraphs."
+        onChange={(v) => set({ description: v })}
+      />
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Button</span>
+        <TextInput label="Button label" value={(p.buttonLabel as string) ?? ""} onChange={(v) => set({ buttonLabel: v })} placeholder="Learn More" />
+        <TextInput label="Button URL" value={(p.buttonUrl as string) ?? ""} onChange={(v) => set({ buttonUrl: v })} placeholder="https://example.com" />
+        <ToggleRow label="Open in new tab" value={p.buttonNewTab === true} onChange={(v) => set({ buttonNewTab: v })} />
+        <p className="text-[11px] leading-snug text-zinc-500">Leave the label empty to hide the button.</p>
+      </div>
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Social links</span>
+        {links.map((link, i) => (
+          <ItemShell
+            key={(link.id as string) ?? i}
+            title={(link.network as string) || `Link ${i + 1}`}
+            onRemove={() => set({ socialLinks: links.filter((_, idx) => idx !== i) })}
+          >
+            <SelectInput
+              label="Network"
+              value={(link.network as string) ?? "facebook"}
+              options={SOCIAL_NETWORKS.map((n) => ({ value: n, label: n }))}
+              onChange={(v) => updateLink(i, { network: v })}
+            />
+            <TextInput label="URL" value={(link.url as string) ?? ""} onChange={(v) => updateLink(i, { url: v })} placeholder="https://…" />
+          </ItemShell>
+        ))}
+        <AddButton label="Add social link" onClick={() => set({ socialLinks: [...links, { id: uid(), network: "facebook", url: "" }] })} />
+        <p className="text-[11px] leading-snug text-zinc-500">Each icon shows as soon as you add a link. Add a URL to make it clickable.</p>
+      </div>
+
+      <div className="space-y-2 border-t border-zinc-200 pt-3">
+        <span className="text-xs font-semibold text-zinc-700">Appearance</span>
+        <div className="grid grid-cols-2 gap-3">
+          <TextInput label="Background" type="color" value={(p.bgColor as string) ?? "#eef0f2"} onChange={(v) => set({ bgColor: v })} />
+          <TextInput label="Text" type="color" value={(p.textColor as string) ?? "#1c1c1c"} onChange={(v) => set({ textColor: v })} />
+          <TextInput label="Button background" type="color" value={(p.buttonBgColor as string) ?? "#1f4e63"} onChange={(v) => set({ buttonBgColor: v })} />
+          <TextInput label="Button text" type="color" value={(p.buttonTextColor as string) ?? "#ffffff"} onChange={(v) => set({ buttonTextColor: v })} />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <NumberInput label="Max width (px)" value={(p.maxWidth as number) ?? 420} min={200} max={1200} onChange={(v) => set({ maxWidth: v })} />
+          <NumberInput label="Padding (px)" value={(p.padding as number) ?? 32} min={0} max={160} onChange={(v) => set({ padding: v })} />
+          <NumberInput label="Corner radius" value={(p.borderRadius as number) ?? 2} min={0} max={64} onChange={(v) => set({ borderRadius: v })} />
+        </div>
+        <ToggleRow label="Show border" value={p.showBorder !== false} onChange={(v) => set({ showBorder: v })} />
+        {p.showBorder !== false ? (
+          <TextInput label="Border color" type="color" value={(p.borderColor as string) ?? "#d4d8db"} onChange={(v) => set({ borderColor: v })} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProps>> = {
@@ -1468,6 +1541,7 @@ export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProp
   advanceAccordionSlider: AccordionSliderEditor,
   latestContentSlider: LatestContentSliderEditor,
   latestContentList: LatestContentListEditor,
+  companyWidgetInfo: CompanyWidgetInfoEditor,
   accordionSlider: AccordionSliderEditor,
   advancedAccordionSlider: AccordionSliderEditor,
   accordionContentSlider: AccordionSliderEditor,

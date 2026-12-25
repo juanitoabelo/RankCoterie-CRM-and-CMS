@@ -792,6 +792,43 @@ export interface LatestContentListBlock extends BlockBase {
   };
 }
 
+export interface CompanyWidgetSocialLink {
+  id: string;
+  network: string;
+  url: string;
+}
+
+/**
+ * Promotional widget that advertises one specific company: logo, italic
+ * tagline, description, button, and social links.
+ */
+export interface CompanyWidgetInfoBlock extends BlockBase {
+  type: "companyWidgetInfo";
+  props: {
+    companyName: string;
+    logo: string;
+    tagline: string;
+    /** Plain text. Separate paragraphs with a blank line. */
+    description: string;
+    buttonLabel: string;
+    buttonUrl: string;
+    buttonNewTab?: boolean;
+    socialLinks: CompanyWidgetSocialLink[];
+    bgColor: string;
+    textColor: string;
+    buttonBgColor: string;
+    buttonTextColor: string;
+    borderColor?: string;
+    showBorder?: boolean;
+    /** Max width of the widget in pixels. */
+    maxWidth?: number;
+    /** Inner padding in pixels. */
+    padding?: number;
+    borderRadius?: number;
+    style?: StyleBreakpoints;
+  };
+}
+
 export type ContentGridSource = "articles" | "feeds";
 export type ContentGridColumns = 2 | 3 | 4;
 
@@ -1473,6 +1510,7 @@ export type Block =
   | ContentSliderBlock
   | LatestContentSliderBlock
   | LatestContentListBlock
+  | CompanyWidgetInfoBlock
   | ContentGridBlock
   | BlogPostGridBlock
   | ProductGridBlock
@@ -1568,6 +1606,7 @@ export const LEAF_BLOCK_TYPES: BlockType[] = [
   "videoSlider",
   "latestContentSlider",
   "latestContentList",
+  "companyWidgetInfo",
   "contentGrid",
   "blogPostGrid",
   "productGrid",
@@ -1648,6 +1687,7 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "advanceAccordionSlider",
   "latestContentSlider",
   "latestContentList",
+  "companyWidgetInfo",
 ];
 
 /** Id prefix used by draggable palette items so drag events can be distinguished from real blocks. */
@@ -2840,6 +2880,31 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       dateFormat: "short",
       moreLabel: "More News",
       moreUrl: "",
+      style: {},
+    },
+  },
+  {
+    type: "companyWidgetInfo",
+    label: "Company Widget Info",
+    icon: "🏢",
+    defaults: {
+      companyName: "Your Company",
+      logo: "",
+      tagline: "Imagine a world built on a shared foundation of trust, openness, commitment, and community",
+      description: "A Better Tomorrow Begins with a Promise.\n\nA world where people keep their promises to one another",
+      buttonLabel: "Learn More",
+      buttonUrl: "#",
+      buttonNewTab: false,
+      socialLinks: [],
+      bgColor: "#eef0f2",
+      textColor: "#1c1c1c",
+      buttonBgColor: "#1f4e63",
+      buttonTextColor: "#ffffff",
+      borderColor: "#d4d8db",
+      showBorder: true,
+      maxWidth: 420,
+      padding: 32,
+      borderRadius: 2,
       style: {},
     },
   },

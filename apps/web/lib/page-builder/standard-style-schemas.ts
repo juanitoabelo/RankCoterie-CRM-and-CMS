@@ -571,6 +571,21 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "more", label: "More link", fields: fields(BODY_TEXT, ...BORDER_FIELDS, ...PADDING_FIELDS) },
     ],
   },
+  companyWidgetInfo: {
+    blockType: "companyWidgetInfo",
+    blockLabel: "Company Widget Info",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "card", label: "Widget card", fields: CARD_FIELDS },
+      { key: "logo", label: "Company logo", fields: [...BORDER_FIELDS, { key: "opacity", label: "Opacity", kind: "number", min: 0, max: 1, step: 0.05 }] },
+      { key: "name", label: "Company name", fields: HEADINGS },
+      { key: "tagline", label: "Tagline", fields: BODY_TEXT },
+      { key: "description", label: "Description", fields: BODY_TEXT },
+      { key: "button", label: "Button", fields: BUTTON_FIELDS },
+      { key: "socials", label: "Social row", fields: fields(BODY_TEXT, ...PADDING_FIELDS) },
+      { key: "socialItem", label: "Social icon", fields: fields(CONTENT, ...BORDER_FIELDS, ...PADDING_FIELDS) },
+    ],
+  },
   comparisonTable: {
     blockType: "comparisonTable",
     blockLabel: "Comparison Table",

@@ -15,6 +15,7 @@ import type {
   StyleBreakpoints,
   LatestContentSliderBlock,
   LatestContentListBlock,
+  CompanyWidgetInfoBlock,
   PricingBlock,
   LeadFormBlock,
   CustomAdvanceFormBlock,
@@ -2178,6 +2179,134 @@ function LatestContentListView({ block, ctx }: { block: LatestContentListBlock; 
   );
 }
 
+/* ── Company widget info ─────────────────────────────────────────────────── */
+
+function CompanyWidgetSocialIcon({ network }: { network: string }) {
+  const n = (network ?? "").trim().toLowerCase();
+  if (n === "facebook") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
+        <path d="M12 2a10 10 0 1 0-1.56 19.88v-7.06H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.82h-2.34v7.06A10 10 0 0 0 12 2Z" />
+      </svg>
+    );
+  }
+  if (n === "instagram") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  return <span className="text-base font-bold uppercase leading-none">{SOCIAL_GLYPHS[n] ?? n[0]?.toUpperCase() ?? "•"}</span>;
+}
+
+function CompanyWidgetInfoView({ block, ctx }: { block: CompanyWidgetInfoBlock; ctx: RegionContext }) {
+  const p = block.props;
+  const name = renderLocalizedContent(p.companyName ?? "", ctx);
+  const tagline = renderLocalizedContent(p.tagline ?? "", ctx);
+  const description = renderLocalizedContent(p.description ?? "", ctx);
+  const paragraphs = description
+    .split(/\n\s*\n/)
+    .map((para) => para.trim())
+    .filter(Boolean);
+  const buttonLabel = renderLocalizedContent(p.buttonLabel ?? "", ctx);
+  const socials = (p.socialLinks ?? []).filter((link) => link && link.network && link.network.trim());
+  const maxWidth = Math.max(200, Math.min(1200, Number(p.maxWidth) || 420));
+  const padding = Math.max(0, Math.min(160, Number(p.padding) || 0));
+  const radius = Math.max(0, Math.min(64, Number(p.borderRadius) || 0));
+  const showBorder = p.showBorder !== false;
+  const cardStyle: React.CSSProperties = {
+    maxWidth,
+    padding,
+    borderRadius: radius,
+    backgroundColor: p.bgColor || "#eef0f2",
+    color: p.textColor || "#1c1c1c",
+    border: showBorder ? `1px solid ${p.borderColor || "#d4d8db"}` : undefined,
+  };
+  const buttonStyle: React.CSSProperties = {
+    backgroundColor: p.buttonBgColor || "#1f4e63",
+    color: p.buttonTextColor || "#ffffff",
+    borderRadius: Math.max(0, Math.min(999, radius + 2)),
+  };
+  return (
+    <Leaf block={block}>
+      <div className="mx-auto" style={{ maxWidth }} data-lp-el="container">
+        <div className="flex flex-col items-center text-center" style={cardStyle} data-lp-el="card">
+          {p.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={p.logo}
+              alt={name}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="mx-auto mb-6 w-full max-w-[260px] object-contain"
+              data-lp-el="logo"
+            />
+          ) : name ? (
+            <div
+              className="mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-black/5 text-3xl font-bold"
+              aria-hidden
+              data-lp-el="logo"
+            >
+              {name.slice(0, 1).toUpperCase()}
+            </div>
+          ) : null}
+          {name ? (
+            <div className="mb-3 text-sm font-semibold uppercase tracking-[0.2em]" data-lp-el="name">
+              {name}
+            </div>
+          ) : null}
+          {tagline ? (
+            <p className="mb-4 text-lg italic leading-relaxed sm:text-xl" data-lp-el="tagline">
+              {tagline}
+            </p>
+          ) : null}
+          {paragraphs.length ? (
+            <div className="space-y-4 text-base leading-relaxed" data-lp-el="description">
+              {paragraphs.map((para, i) => (
+                <p key={i} className="whitespace-pre-line">
+                  {para}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          {buttonLabel ? (
+            <a
+              href={p.buttonUrl || "#"}
+              target={p.buttonNewTab ? "_blank" : undefined}
+              rel={p.buttonNewTab ? "noopener noreferrer" : undefined}
+              className="mt-7 inline-block px-7 py-3 text-sm font-medium uppercase tracking-wide hover:opacity-90"
+              style={buttonStyle}
+              data-lp-el="button"
+            >
+              {buttonLabel}
+            </a>
+          ) : null}
+          {socials.length ? (
+            <div className="mt-6 flex items-center justify-center gap-5" data-lp-el="socials">
+              {socials.map((link) => (
+                <a
+                  key={link.id || link.network}
+                  href={link.url?.trim() || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={link.network}
+                  className="inline-flex items-center justify-center hover:opacity-70"
+                  data-lp-el="socialItem"
+                >
+                  <CompanyWidgetSocialIcon network={link.network} />
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </Leaf>
+  );
+}
+
 /* ── Registry ──────────────────────────────────────────────────────────────── */
 
 export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> = {
@@ -2220,6 +2349,7 @@ export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> 
   advanceAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   latestContentSlider: (props) => <LatestContentSliderView {...(props as { block: LatestContentSliderBlock; ctx: RegionContext })} />,
   latestContentList: (props) => <LatestContentListView {...(props as { block: LatestContentListBlock; ctx: RegionContext })} />,
+  companyWidgetInfo: (props) => <CompanyWidgetInfoView {...(props as { block: CompanyWidgetInfoBlock; ctx: RegionContext })} />,
   accordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   advancedAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
   accordionContentSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
