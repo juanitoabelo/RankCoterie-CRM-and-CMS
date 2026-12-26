@@ -57,7 +57,7 @@ describe("shared block renderers", () => {
           json: async () => ({
             items: [
               { id: "l1", title: "Acme Plumbing", subtitle: "Best in town", image: null, url: "/listing/acme", badge: null, publishedAt: "2024-05-27T00:00:00.000Z" },
-              { id: "l2", title: "Acme Electric", subtitle: "Second item", image: null, url: "/listing/acme-electric", badge: null, publishedAt: null },
+              { id: "l2", title: "Acme Electric", subtitle: "<p>Second item</p>", image: null, url: "/listing/acme-electric", badge: null, publishedAt: null },
             ],
           }),
         };
@@ -139,6 +139,8 @@ describe("shared block renderers", () => {
     expect(container.textContent).toContain("(2024)");
     expect(container.textContent).toContain("More News");
     expect(container.querySelectorAll('[data-lp-el="item"]').length).toBe(2);
+    expect(container.textContent).not.toContain("<p>");
+    expect(container.querySelector('[data-lp-el="description"] p')?.textContent).toBe("Second item");
   });
 
   it("renders the company widget info with name, tagline, button, and social links", async () => {

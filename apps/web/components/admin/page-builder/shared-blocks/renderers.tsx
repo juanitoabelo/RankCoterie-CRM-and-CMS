@@ -1927,6 +1927,24 @@ function formatShortDateParts(iso: string): { day: string; year: string } | null
   return { day: `${month}. ${dayNum}`, year };
 }
 
+/** Show description HTML as real tags (for example <p>) instead of literal text. */
+function LatestDescription({ html, className }: { html: string; className: string }) {
+  if (/<\/?[a-z][^>]*>/i.test(html)) {
+    return (
+      <div
+        className={`${className} [&_p]:m-0 [&_p]:inline`}
+        data-lp-el="description"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+  return (
+    <p className={className} data-lp-el="description">
+      {html}
+    </p>
+  );
+}
+
 function LatestContentListView({ block, ctx }: { block: LatestContentListBlock; ctx: RegionContext }) {
   const p = block.props;
   const source = p.contentSource && p.contentSource !== ("static" as string) ? p.contentSource : "articles";
@@ -2059,9 +2077,10 @@ function LatestContentListView({ block, ctx }: { block: LatestContentListBlock; 
                       ) : null}
                     </div>
                     {showDescription && item.subtitle ? (
-                      <p className="mt-1 line-clamp-2 text-sm text-zinc-300" data-lp-el="description">
-                        {renderLocalizedContent(item.subtitle, ctx)}
-                      </p>
+                      <LatestDescription
+                        className="mt-1 line-clamp-2 text-sm text-zinc-300"
+                        html={renderLocalizedContent(item.subtitle, ctx)}
+                      />
                     ) : null}
                     {showBadge && item.badge ? (
                       <span className="mt-3 text-xs text-zinc-400 sm:mt-auto sm:pt-3" data-lp-el="badge">
@@ -2104,9 +2123,10 @@ function LatestContentListView({ block, ctx }: { block: LatestContentListBlock; 
                       </span>
                     ) : null}
                     {showDescription && item.subtitle ? (
-                      <p className="mt-1 line-clamp-2 text-xs text-zinc-600" data-lp-el="description">
-                        {renderLocalizedContent(item.subtitle, ctx)}
-                      </p>
+                      <LatestDescription
+                        className="mt-1 line-clamp-2 text-xs text-zinc-600"
+                        html={renderLocalizedContent(item.subtitle, ctx)}
+                      />
                     ) : null}
                   </div>
                 </>
