@@ -10,6 +10,12 @@ export interface LeadCaptureInput {
   company?: string;
   subject?: string;
   message?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  country?: string;
   source?: string;
   listingId?: string | null;
   formId?: string | null;
@@ -29,6 +35,7 @@ export interface NormalizedLeadCapture {
   company: string;
   subject: string;
   message: string;
+  address: Record<string, string | null> | null;
   source: string;
   listingId: string | null;
   formId: string | null;
@@ -59,6 +66,25 @@ function normalizeIntakeExtras(value: unknown): Record<string, unknown> {
       return [];
     }),
   );
+}
+
+function normalizeShippingAddress(input: LeadCaptureInput): Record<string, string | null> | null {
+  const line1 = text(input.addressLine1);
+  const line2 = text(input.addressLine2);
+  const city = text(input.city);
+  const state = text(input.state);
+  const zip = text(input.zip);
+  const country = text(input.country);
+  if (![line1, line2, city, state, zip, country].some(Boolean)) return null;
+  return {
+    line1: line1 || null,
+    line2: line2 || null,
+    city: city || null,
+    state: state || null,
+    zip: zip || null,
+    country: country || "US",
+    kind: "shipping",
+  };
 }
 
 export function normalizeLeadCapture(input: LeadCaptureInput): NormalizedLeadCapture {
@@ -93,6 +119,7 @@ export function normalizeLeadCapture(input: LeadCaptureInput): NormalizedLeadCap
     company: text(input.company),
     subject: text(input.subject),
     message: text(input.message),
+    address: normalizeShippingAddress(input),
     source,
     listingId: optionalId(input.listingId),
     formId: optionalId(input.formId),

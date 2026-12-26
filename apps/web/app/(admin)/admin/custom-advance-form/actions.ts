@@ -7,6 +7,7 @@ import { requireSection } from "@/modules/auth";
 import { logAudit } from "@/lib/audit";
 import { sendEmail } from "@/lib/email/send";
 import {
+  CUSTOM_FORM_LEAD_FIELDS,
   normalizeCustomFormSettings,
   validateCustomFormFields,
 } from "@/modules/custom-forms/types";
@@ -29,7 +30,7 @@ function fieldsJson(fields: NonNullable<ReturnType<typeof validateCustomFormFiel
 
 function settingsJson(settings: ReturnType<typeof normalizeCustomFormSettings>): Prisma.InputJsonObject {
   const leadFields: Record<string, string> = {};
-  for (const key of ["firstName", "lastName", "email", "phone", "message"] as const) {
+  for (const { key } of CUSTOM_FORM_LEAD_FIELDS) {
     const value = settings.leadFields[key];
     if (value) leadFields[key] = value;
   }

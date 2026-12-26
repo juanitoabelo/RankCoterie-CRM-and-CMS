@@ -52,6 +52,7 @@ import type {
 import StorefrontUtilities from "@/components/storefront/StorefrontUtilities";
 import { renderLocalizedContent, type RegionContext } from "@/lib/localization/render";
 import { parseCustomFieldCss, type CustomFormField } from "@/modules/custom-forms/types";
+import { uploadSizeError } from "@/lib/upload-limits";
 import { renderStyleGuide, styleScopeClass } from "@/lib/page-builder/style";
 import { elementStylesNode, renderElementStyles, type ElementStyles } from "@/lib/page-builder/element-style";
 import { getSectionPaddingStyle } from "../renderHelpers";
@@ -295,16 +296,50 @@ function CustomAdvanceFormView({ block, ctx }: { block: CustomAdvanceFormBlock; 
     const formElement = event.currentTarget;
     const formData = new FormData(formElement);
     const values: Record<string, string | boolean> = {};
+    const fileFields = form.fields.filter((field) => field.type === "file");
     for (const field of form.fields) {
+      if (field.type === "file") {
+        values[field.key] = "";
+        continue;
+      }
       const value = formData.get(field.key);
       values[field.key] = field.type === "checkbox" ? value === "on" : typeof value === "string" ? value : "";
     }
     try {
-      const response = await fetch(`/api/custom-advance-form/${encodeURIComponent(p.formId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values, website: formData.get("website") ?? "" }),
-      });
+      let response: Response;
+      const uploadValues = new FormData();
+      let uploadError = "";
+      if (fileFields.length) {
+        uploadValues.set("values", JSON.stringify(values));
+        uploadValues.set("website", String(formData.get("website") ?? ""));
+        for (const field of fileFields) {
+          const entry = formData.get(field.key);
+          if (entry instanceof File && entry.size > 0) {
+            const sizeError = uploadSizeError(entry.size);
+            if (sizeError) {
+              uploadError = `${field.label}: ${sizeError}`;
+              break;
+            }
+            uploadValues.set(field.key, entry);
+          }
+        }
+      }
+      if (uploadError) {
+        setSubmitError(uploadError);
+        return;
+      }
+      if (fileFields.length) {
+        response = await fetch(`/api/custom-advance-form/${encodeURIComponent(p.formId)}`, {
+          method: "POST",
+          body: uploadValues,
+        });
+      } else {
+        response = await fetch(`/api/custom-advance-form/${encodeURIComponent(p.formId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ values, website: formData.get("website") ?? "" }),
+        });
+      }
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not submit the form.");
       formElement.reset();
@@ -339,7 +374,9 @@ function CustomAdvanceFormView({ block, ctx }: { block: CustomAdvanceFormBlock; 
                           ? <select name={field.key} required={field.required} style={customStyle} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"><option value="">Select…</option>{(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select>
                           : field.type === "checkbox"
                             ? <input name={field.key} type="checkbox" required={field.required} style={customStyle} className="ml-2 h-4 w-4 align-middle" />
-                            : <input name={field.key} type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : "text"} required={field.required} placeholder={field.placeholder} style={customStyle} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />}
+                            : field.type === "file"
+                              ? <input name={field.key} type="file" required={field.required} style={customStyle} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+                              : <input name={field.key} type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : "text"} required={field.required} placeholder={field.placeholder} style={customStyle} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />}
                       {field.helpText && <span className="mt-1 block text-xs font-normal text-zinc-500">{field.helpText}</span>}
                     </label>
                   );
@@ -1705,8 +1742,17 @@ const LATEST_RATIOS: Record<string, string> = {
   "21:9": "21 / 9",
 };
 
+type LatestSliderIdProps = {
+  categoryIds?: string[];
+  categoryId?: string;
+  sectionIds?: string[];
+  sectionId?: string;
+  topicIds?: string[];
+  topicId?: string;
+};
+
 function latestSliderIds(
-  props: LatestContentSliderBlock["props"],
+  props: LatestSliderIdProps,
   key: "categoryIds" | "sectionIds" | "topicIds",
 ): string[] {
   const list = props[key];
@@ -1952,9 +1998,9 @@ function LatestContentListView({ block, ctx }: { block: LatestContentListBlock; 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const categoryIds = latestSliderIds(p as LatestContentSliderBlock["props"], "categoryIds");
-  const sectionIds = latestSliderIds(p as LatestContentSliderBlock["props"], "sectionIds");
-  const topicIds = latestSliderIds(p as LatestContentSliderBlock["props"], "topicIds");
+  const categoryIds = latestSliderIds(p, "categoryIds");
+  const sectionIds = latestSliderIds(p, "sectionIds");
+  const topicIds = latestSliderIds(p, "topicIds");
   const queryKey = [
     source,
     categoryIds.join(","),

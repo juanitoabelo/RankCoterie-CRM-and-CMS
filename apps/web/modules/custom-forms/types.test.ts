@@ -50,6 +50,21 @@ describe("custom form definitions", () => {
     expect(result.fields?.map((field) => field.width)).toEqual(["half", "full"]);
   });
 
+  it("accepts file fields and validates uploaded file URLs", () => {
+    const fields = validateCustomFormFields([
+      { key: "resume", label: "Resume", type: "file", required: true },
+    ]).fields!;
+    expect(validateSubmission(fields, { resume: "" }).error).toMatch(/required/i);
+    expect(validateSubmission(fields, { resume: "https://example.com/x.pdf" }).error).toMatch(/invalid file/i);
+    expect(validateSubmission(fields, { resume: "/api/assets/abc123/" }).data).toEqual({ resume: "/api/assets/abc123/" });
+  });
+
+  it("normalizes every CRM lead mapping key and drops unknown ones", () => {
+    expect(normalizeCustomFormSettings({
+      leadFields: { company: "org", city: "Austin", unknown: "x" },
+    }).leadFields).toEqual({ company: "org", city: "Austin" });
+  });
+
   it("reorders fields without mutating the original array", () => {
     const fields = validateCustomFormFields([
       { key: "first", label: "First", type: "text", required: false },

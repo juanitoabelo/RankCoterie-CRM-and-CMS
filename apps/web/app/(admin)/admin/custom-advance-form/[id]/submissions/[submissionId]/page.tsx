@@ -28,7 +28,13 @@ export default async function CustomFormSubmissionPage({ params }: { params: Pro
       <section className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white px-5">
         {fields.map((field) => <div key={field.key} className="py-4">
           <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">{field.label}</div>
-          <div className="mt-1 whitespace-pre-wrap text-sm text-zinc-900">{String(values[field.key] ?? "—")}</div>
+          <div className="mt-1 whitespace-pre-wrap text-sm text-zinc-900">
+            {field.type === "file" && typeof values[field.key] === "string" && values[field.key] ? (
+              <a className="underline" href={String(values[field.key])} target="_blank" rel="noreferrer">Download file</a>
+            ) : (
+              String(values[field.key] ?? "—")
+            )}
+          </div>
         </div>)}
       </section>
       {submission.leadId && <p className="text-sm">CRM record: <Link className="underline" href={`/admin/leads/${submission.leadId}`}>Open lead</Link></p>}

@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createCustomForm, replyToCustomSubmission, saveCustomForm, type FormActionResult } from "./actions";
+import RichTextarea from "@/components/admin/RichTextarea";
 import type { CustomFormField, CustomFormSettings } from "@/modules/custom-forms/types";
-import { reorderCustomFormFields } from "@/modules/custom-forms/types";
+import { CUSTOM_FORM_FIELD_TYPES, CUSTOM_FORM_LEAD_FIELDS, reorderCustomFormFields } from "@/modules/custom-forms/types";
 
 const input = "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm";
 const label = "block text-sm font-medium text-zinc-700";
@@ -76,7 +77,9 @@ export function CustomFormEditor({
     });
   }
 
-  const mappedFields = [{ value: "", label: "Not mapped" }, ...fields.map((field) => ({ value: field.key, label: field.label }))];
+  const mappedFields = [{ value: "", label: "Not mapped" }, ...fields.map((field) => ({ value: field.key, label: `${field.label} (${field.type})` }))];
+  const fieldTokens = fields.filter((field) => field.key).map((field) => ({ key: field.key, label: field.label || field.key }));
+  const tokenFor = (key: string) => `{{${key}}}`;
   return (
     <form onSubmit={submit} className="space-y-6">
       <section className="rounded-xl border border-zinc-200 bg-white p-5">
@@ -139,7 +142,7 @@ export function CustomFormEditor({
                 </label>
                 <label className={label}>Type
                   <select className={input} value={field.type} onChange={(e) => updateField(index, { type: e.target.value as CustomFormField["type"] })}>
-                    {["text", "email", "phone", "textarea", "select", "checkbox"].map((type) => <option key={type} value={type}>{type}</option>)}
+                    {CUSTOM_FORM_FIELD_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
                   </select>
                 </label>
                 <label className={label}>Width
@@ -172,7 +175,7 @@ export function CustomFormEditor({
       </section>
 
       <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
-        <div><h2 className="font-semibold">Email settings</h2><p className="text-sm text-zinc-500">Use {"{{fieldKey}}"}, {"{{formName}}"}, and {"{{submission}}"} in email content.</p></div>
+        <div><h2 className="font-semibold">Email settings</h2><p className="text-sm text-zinc-500">Use the tokens below in the subject and email content.</p></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>Send notifications to (comma separated)
             <input className={input} value={notifyTo} onChange={(e) => setNotifyTo(e.target.value)} placeholder="admin@example.com" />
@@ -183,9 +186,36 @@ export function CustomFormEditor({
           <label className={label}>Notification subject
             <input className={input} value={settings.subject} onChange={(e) => setSettingsPatch({ subject: e.target.value })} />
           </label>
-          <label className={label}>Notification content
-            <textarea className={input} rows={5} value={settings.body} onChange={(e) => setSettingsPatch({ body: e.target.value })} />
-          </label>
+          <div className="sm:col-span-2">
+            <RichTextarea
+              name="notification-content"
+              label="Notification content"
+              value={settings.body}
+              onChange={(html) => setSettingsPatch({ body: html })}
+              placeholder="Write the notification email content..."
+            />
+          </div>
+        </div>
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600">
+          <p className="font-medium text-zinc-700">Available tokens</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {["formName", "submission", ...fieldTokens.map((token) => token.key)].map((key) => (
+              <code key={key} className="rounded bg-white px-1.5 py-0.5 font-mono ring-1 ring-zinc-200">
+                {tokenFor(key)}
+              </code>
+            ))}
+          </div>
+          {fieldTokens.length ? (
+            <ul className="mt-2 space-y-1">
+              {fieldTokens.map((token) => (
+                <li key={token.key}>
+                  <code className="font-mono text-zinc-800">{tokenFor(token.key)}</code> — {token.label}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2">Add form fields to see their tokens here.</p>
+          )}
         </div>
         <div className="space-y-3 border-t pt-4">
           <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={settings.confirmationEnabled} onChange={(e) => setSettingsPatch({ confirmationEnabled: e.target.checked })} />Send confirmation email to submitter</label>
@@ -206,9 +236,9 @@ export function CustomFormEditor({
       <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={settings.createLead} onChange={(e) => setSettingsPatch({ createLead: e.target.checked })} />Create or update a CRM Lead for each submission</label>
         {settings.createLead && <div className="grid gap-3 sm:grid-cols-2">
-          {(["firstName", "lastName", "email", "phone", "message"] as const).map((key) => (
-            <label key={key} className={label}>Lead {key}
-              <select className={input} value={settings.leadFields[key] ?? ""} onChange={(e) => setSettingsPatch({ leadFields: { ...settings.leadFields, [key]: e.target.value || undefined } })}>
+          {CUSTOM_FORM_LEAD_FIELDS.map((leadField) => (
+            <label key={leadField.key} className={label}>Lead: {leadField.label}
+              <select className={input} value={settings.leadFields[leadField.key] ?? ""} onChange={(e) => setSettingsPatch({ leadFields: { ...settings.leadFields, [leadField.key]: e.target.value || undefined } })}>
                 {mappedFields.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </label>

@@ -50,6 +50,20 @@ describe("shared block renderers", () => {
           ],
         };
       }
+      if (url.pathname === "/api/custom-advance-form/form-file") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: "form-file",
+            name: "Upload form",
+            fields: [
+              { key: "name", label: "Name", type: "text", required: true, width: "full" },
+              { key: "resume", label: "Resume", type: "file", required: true, width: "full" },
+            ],
+          }),
+        };
+      }
       if (url.pathname === "/api/content-slider") {
         return {
           ok: true,
@@ -117,6 +131,15 @@ describe("shared block renderers", () => {
     for (const type of expected) {
       expect(SHARED_RENDERERS[type], `${type} renderer`).toBeTruthy();
     }
+  });
+
+  it("renders a file upload field in a custom advance form", async () => {
+    const block = createBlock("customAdvanceForm");
+    (block.props as Record<string, unknown>).formId = "form-file";
+    await renderBlock(block);
+    await settle();
+    const fileInput = container.querySelector('input[name="resume"][type="file"]');
+    expect(fileInput).toBeTruthy();
   });
 
   it("renders the latest content slider with title, date, and pagination bars", async () => {

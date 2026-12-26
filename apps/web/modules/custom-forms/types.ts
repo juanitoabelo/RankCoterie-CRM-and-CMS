@@ -1,4 +1,23 @@
-export type CustomFormFieldType = "text" | "email" | "phone" | "textarea" | "select" | "checkbox";
+export type CustomFormFieldType = "text" | "email" | "phone" | "textarea" | "select" | "checkbox" | "file";
+export const CUSTOM_FORM_FIELD_TYPES: CustomFormFieldType[] = ["text", "email", "phone", "textarea", "select", "checkbox", "file"];
+
+/** CRM Lead fields a custom form field can map to. */
+export const CUSTOM_FORM_LEAD_FIELDS = [
+  { key: "firstName", label: "First name" },
+  { key: "lastName", label: "Last name" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+  { key: "company", label: "Company" },
+  { key: "subject", label: "Subject" },
+  { key: "message", label: "Message" },
+  { key: "addressLine1", label: "Address line 1" },
+  { key: "addressLine2", label: "Address line 2" },
+  { key: "city", label: "City" },
+  { key: "state", label: "State" },
+  { key: "zip", label: "Zip code" },
+  { key: "country", label: "Country" },
+] as const;
+export type CustomFormLeadFieldKey = (typeof CUSTOM_FORM_LEAD_FIELDS)[number]["key"];
 export type CustomFormFieldWidth = "full" | "half";
 
 export interface CustomFormField {
@@ -23,13 +42,7 @@ export interface CustomFormSettings {
   confirmationSubject: string;
   confirmationBody: string;
   createLead: boolean;
-  leadFields: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    phone?: string;
-    message?: string;
-  };
+  leadFields: Partial<Record<CustomFormLeadFieldKey, string>>;
   dedupeMode: "email" | "emailOrPhone" | "none";
   assignToUserId: string;
 }
@@ -57,7 +70,7 @@ export function normalizeCustomFormFields(value: unknown): CustomFormField[] {
     if (
       typeof field.key !== "string" ||
       typeof field.label !== "string" ||
-      !["text", "email", "phone", "textarea", "select", "checkbox"].includes(String(field.type))
+      !CUSTOM_FORM_FIELD_TYPES.includes(String(field.type) as CustomFormFieldType)
     ) return [];
     return [{
       key: field.key,
@@ -140,7 +153,7 @@ export function normalizeCustomFormSettings(value: unknown): CustomFormSettings 
     ? raw.leadFields as Record<string, unknown>
     : {};
   const leadFields: CustomFormSettings["leadFields"] = {};
-  for (const key of ["firstName", "lastName", "email", "phone", "message"] as const) {
+  for (const { key } of CUSTOM_FORM_LEAD_FIELDS) {
     if (typeof rawLeadFields[key] === "string") leadFields[key] = rawLeadFields[key] as string;
   }
   return {
@@ -203,6 +216,7 @@ export function validateSubmission(fields: CustomFormField[], values: unknown): 
     if (field.required && !text) return { error: `${field.label} is required.` };
     if (field.type === "email" && text && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return { error: `Enter a valid ${field.label.toLowerCase()}.` };
     if (field.type === "select" && text && !field.options?.includes(text)) return { error: `Invalid selection for ${field.label}.` };
+    if (field.type === "file" && text && !/^\/api\/assets\/[A-Za-z0-9_-]+\/$/.test(text)) return { error: `Invalid file for ${field.label}.` };
     data[field.key] = text;
   }
   return { data };

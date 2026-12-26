@@ -25,6 +25,26 @@ describe("normalizeLeadCapture", () => {
     expect(result.source).toBe("live-chat");
   });
 
+  it("normalizes a shipping address from mapped address fields", () => {
+    const result = normalizeLeadCapture({
+      tenantId: "tenant-1",
+      addressLine1: "1 Main St",
+      city: "Austin",
+      state: "TX",
+      zip: "78701",
+    });
+
+    expect(result.address).toEqual({
+      line1: "1 Main St",
+      line2: null,
+      city: "Austin",
+      state: "TX",
+      zip: "78701",
+      country: "US",
+      kind: "shipping",
+    });
+  });
+
   it("uses email-only dedupe by default", () => {
     const result = normalizeLeadCapture({
       tenantId: "tenant-1",

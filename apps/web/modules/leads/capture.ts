@@ -31,6 +31,17 @@ function intakeFor(input: ReturnType<typeof normalizeLeadCapture>): Record<strin
   };
 }
 
+function mergeShippingAddress(existing: unknown, address: Record<string, string | null> | null): Prisma.InputJsonValue {
+  const current = Array.isArray(existing)
+    ? existing.filter((entry): entry is Record<string, Prisma.JsonValue> =>
+        Boolean(entry) && typeof entry === "object" && !Array.isArray(entry))
+    : [];
+  const nonShipping = current.filter((entry) => entry.kind !== "shipping");
+  const existingShipping = current.filter((entry) => entry.kind === "shipping");
+  const shipping = (address ? [address] : existingShipping) as Prisma.InputJsonValue[];
+  return [...shipping, ...nonShipping] as Prisma.InputJsonValue;
+}
+
 function mergeDedupeIntake(
   previous: Record<string, Prisma.JsonValue>,
   next: Record<string, Prisma.InputJsonValue>,
@@ -64,6 +75,7 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureLeadR
           lastName: true,
           email: true,
           phones: true,
+          addresses: true,
           intake: true,
         },
       })
@@ -81,6 +93,7 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureLeadR
           ...mergeCapturedLeadData(existing, normalized),
           intake,
           ...(normalized.assignedToId ? { assignedToId: normalized.assignedToId } : {}),
+          ...(normalized.address ? { addresses: mergeShippingAddress(existing?.addresses, normalized.address) } : {}),
         },
       })
       : await tx.lead.create({
@@ -90,6 +103,7 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureLeadR
           lastName: normalized.lastName || null,
           email: normalized.email || null,
           phones: normalized.phone ? [{ number: normalized.phone, kind: "unknown" }] : [],
+          addresses: normalized.address ? ([normalized.address] as Prisma.InputJsonValue) : [],
           status: "NEW",
           disposition: "NEW_INQUIRY",
           initialDisposition: "NEW_INQUIRY",
