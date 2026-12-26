@@ -34,7 +34,6 @@ const SECTION_BY_CONTENT_TYPE: Record<ContentType, string> = {
   deal: "crm",
   client: "clients",
   company: "myCompany",
-  region: "regions",
   section: "sections",
 };
 
@@ -569,7 +568,6 @@ async function recordBelongsToTenant(contentType: ContentType, recordId: string)
     case "deal": return Boolean(await prisma.deal.findFirst({ where: { id: recordId, tenantId: TENANT_ID }, select: { id: true } }));
     case "client": return Boolean(await prisma.client.findFirst({ where: { id: recordId, tenantId: TENANT_ID }, select: { id: true } }));
     case "company": return Boolean(await prisma.company.findFirst({ where: { id: recordId, tenantId: TENANT_ID }, select: { id: true } }));
-    case "region": return Boolean(await prisma.region.findFirst({ where: { id: recordId, tenantId: TENANT_ID }, select: { id: true } }));
     case "section": return Boolean(await prisma.section.findFirst({ where: { id: recordId, tenantId: TENANT_ID }, select: { id: true } }));
   }
 }

@@ -2416,10 +2416,6 @@ export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> 
   latestContentSlider: (props) => <LatestContentSliderView {...(props as { block: LatestContentSliderBlock; ctx: RegionContext })} />,
   latestContentList: (props) => <LatestContentListView {...(props as { block: LatestContentListBlock; ctx: RegionContext })} />,
   companyWidgetInfo: (props) => <CompanyWidgetInfoView {...(props as { block: CompanyWidgetInfoBlock; ctx: RegionContext })} />,
-  accordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
-  advancedAccordionSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
-  accordionContentSlider: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
-  advanceAccordion: (props) => <AccordionSliderView {...(props as { block: Block; ctx: RegionContext })} />,
 };
 
 export const SHARED_BLOCK_TYPE_KEYS = Object.keys(SHARED_RENDERERS);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSection } from "@/modules/auth";
 import { prisma, TENANT_ID } from "@/modules/shared";
+import DeleteSubmissionButton from "../../DeleteSubmissionButton";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 50;
@@ -48,7 +49,7 @@ export default async function CustomFormSubmissionsPage({
               <td className="px-4 py-3">{email || "—"}</td>
               <td className="px-4 py-3">{submission.status}{submission.notificationError ? <span className="ml-2 text-red-700" title={submission.notificationError}>Email issue</span> : ""}</td>
               <td className="px-4 py-3">{submission.leadId ? <Link className="underline" href={`/admin/leads/${submission.leadId}`}>View lead</Link> : "—"}</td>
-              <td className="px-4 py-3"><Link className="underline" href={`/admin/custom-advance-form/${form.id}/submissions/${submission.id}`}>View</Link></td>
+              <td className="px-4 py-3"><span className="flex gap-3"><Link className="underline" href={`/admin/custom-advance-form/${form.id}/submissions/${submission.id}`}>View</Link><DeleteSubmissionButton submissionId={submission.id} /></span></td>
             </tr>;
           })}</tbody>
         </table> : <p className="px-5 py-8 text-sm text-zinc-500">No submissions on this page.</p>}

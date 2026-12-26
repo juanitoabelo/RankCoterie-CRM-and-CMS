@@ -6,7 +6,7 @@ import {
   HEADER_FOOTER_ROW_LAYOUTS,
 } from "@/lib/header-footer/types";
 import {
-  BLOCK_DEFINITIONS,
+  GENERIC_BLOCK_DEFINITIONS,
   ROW_LAYOUTS,
 } from "@/lib/page-builder/types";
 
@@ -105,7 +105,7 @@ export default function HeaderFooterPalette({
           Basic
         </h3>
         <div className="grid grid-cols-3 gap-1.5">
-          {BLOCK_DEFINITIONS.filter(
+          {GENERIC_BLOCK_DEFINITIONS.filter(
             (d) =>
               !HEADER_FOOTER_SPECIALIZED_DEFINITIONS.some((s) => s.type === d.type) &&
               d.type !== "row" &&

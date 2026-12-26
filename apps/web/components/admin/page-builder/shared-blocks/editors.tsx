@@ -1542,8 +1542,4 @@ export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProp
   latestContentSlider: LatestContentSliderEditor,
   latestContentList: LatestContentListEditor,
   companyWidgetInfo: CompanyWidgetInfoEditor,
-  accordionSlider: AccordionSliderEditor,
-  advancedAccordionSlider: AccordionSliderEditor,
-  accordionContentSlider: AccordionSliderEditor,
-  advanceAccordion: AccordionSliderEditor,
 };

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { prisma } from "@/modules/shared";
 import { renderLocalizedContent } from "@/lib/localization/render";
 import { parseJson } from "@/lib/listing-templates/render-utils";
@@ -13,6 +14,7 @@ import ConversionTracker from "@/components/analytics/ConversionTracker";
 import ListingTemplateRenderer from "@/components/site/listing/ListingTemplateRenderer";
 import ListingTemplateTreeRenderer from "@/components/site/listing/ListingTemplateTreeRenderer";
 import { parseListingTemplateData } from "@/lib/listing-templates/tree-types";
+import { isListingVisible } from "@/lib/directory/visibility";
 import type { ListingBlock, SidebarWidget } from "@/lib/listing-templates/types";
 import type { Metadata } from "next";
 
@@ -111,6 +113,7 @@ export async function generateMetadata({
       canonicalUrl: true,
       robotsIndex: true,
       robotsFollow: true,
+      tier: true,
       status: true,
       state: true,
       regions: { select: { regionId: true } },
@@ -142,7 +145,10 @@ export async function generateMetadata({
     title: listing.seoTitle || listing.title,
     description: renderedMeta || undefined,
     robots: {
-      index: listing.robotsIndex && listing.status === "LIVE",
+      index:
+        listing.robotsIndex &&
+        listing.status === "LIVE" &&
+        listing.tier !== "SUPPRESSED",
       follow: listing.robotsFollow,
     },
     alternates: listing.canonicalUrl ? { canonical: listing.canonicalUrl } : undefined,
@@ -183,6 +189,30 @@ export default async function ListingDetailPage({
 
   if (!listing) notFound();
 
+  // Visibility gate: suppressed, unpaid, suspended and expired listings never
+  // render on the public site (§6.7).
+  const exclusionRows = await prisma.excludedCompany.findMany({
+    where: { tenantId: listing.tenantId, isActive: true },
+    select: { domainKey: true, companyName: true },
+  });
+  const isVisible = isListingVisible(
+    {
+      id: listing.id,
+      domainKey: listing.domainKey,
+      companyName: listing.companyName,
+      tier: listing.tier,
+      status: listing.status,
+      freeGraceUntil: listing.freeGraceUntil,
+      paymentGraceUntil: listing.subscription?.paymentGraceUntil ?? null,
+    },
+    {
+      exclusions: exclusionRows.map((e) =>
+        e.domainKey ? { domainKey: e.domainKey } : { companyNameContains: e.companyName },
+      ),
+    },
+  );
+  if (!isVisible) notFound();
+
   // No per-listing template → fall back to the site-wide default template if one is set.
   let templateRow = listing.listingTemplate;
   if (!templateRow) {
@@ -194,11 +224,18 @@ export default async function ListingDetailPage({
     select: { id: true, state: true, stateFull: true, city: true },
   });
 
-  // Increment view count
-  await prisma.listing.update({
-    where: { id: listing.id },
-    data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
-  }).catch(() => {});
+  // Increment the view count for real page visits only. Link prefetches and
+  // crawlers must not inflate it.
+  const requestHeaders = await headers();
+  const isPrefetch = requestHeaders.get("next-router-prefetch") === "1";
+  const userAgent = requestHeaders.get("user-agent") ?? "";
+  const isCrawler = /bot|crawler|spider|crawling|preview/i.test(userAgent);
+  if (!isPrefetch && !isCrawler) {
+    await prisma.listing.update({
+      where: { id: listing.id },
+      data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
+    }).catch(() => {});
+  }
 
   // "Related Companies" block: other live listings in the same categories.
   const relatedRows = await prisma.listing.findMany({

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCatalogRepo } from "@/lib/directory/catalog";
 import { filterIndexableRegions } from "@/lib/directory/indexGate";
+import { filterVisibleListings, type ExclusionRule } from "@/lib/directory/visibility";
 import { prisma } from "@/modules/shared";
 import { TENANT_ID } from "@/lib/tenant";
 
@@ -32,7 +33,17 @@ export type SitemapReport = {
  */
 export async function buildSitemapReport(): Promise<SitemapReport> {
   const repo = await getCatalogRepo();
-  const [categories, regions, products, articles, allRegions, pages, customPostTypes] = await Promise.all([
+  const [
+    categories,
+    regions,
+    products,
+    articles,
+    allRegions,
+    pages,
+    customPostTypes,
+    listings,
+    exclusionRows,
+  ] = await Promise.all([
     repo.getCategories(),
     repo.getRegions(),
     prisma.product.findMany({
@@ -73,7 +84,59 @@ export async function buildSitemapReport(): Promise<SitemapReport> {
         },
       },
     }),
+    // Candidate listings for the visibility gate: only LIVE/SUSPENDED rows can
+    // pass, and the gate still applies tier, grace and exclusion rules.
+    prisma.listing.findMany({
+      where: {
+        tenantId: TENANT_ID,
+        status: { in: ["LIVE", "SUSPENDED"] },
+        slug: { not: "" },
+        isLandingPage: false,
+      },
+      select: {
+        id: true,
+        slug: true,
+        updatedAt: true,
+        domainKey: true,
+        companyName: true,
+        tier: true,
+        status: true,
+        freeGraceUntil: true,
+        subscription: { select: { paymentGraceUntil: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 5000,
+    }),
+    prisma.excludedCompany.findMany({
+      where: { tenantId: TENANT_ID, isActive: true },
+      select: { domainKey: true, companyName: true },
+    }),
   ]);
+
+  // Directory listing pages. Suppressed, unpaid, suspended and expired listings
+  // never reach the sitemap (same gate as the public page).
+  const listingExclusions: ExclusionRule[] = exclusionRows.map((e) =>
+    e.domainKey ? { domainKey: e.domainKey } : { companyNameContains: e.companyName },
+  );
+  const visibleListings = filterVisibleListings(
+    listings.map((l) => ({
+      ...l,
+      paymentGraceUntil: l.subscription?.paymentGraceUntil ?? null,
+    })),
+    { exclusions: listingExclusions },
+  );
+  const listingUrls: string[] = [];
+  const listingEntries: MetadataRoute.Sitemap = [];
+  for (const listing of visibleListings) {
+    const url = `${SITE_URL}/listing/${listing.slug}`;
+    listingUrls.push(url);
+    listingEntries.push({
+      url,
+      lastModified: listing.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    });
+  }
 
   const entries: MetadataRoute.Sitemap = [
     {
@@ -81,6 +144,7 @@ export async function buildSitemapReport(): Promise<SitemapReport> {
       changeFrequency: "weekly",
       priority: 1,
     },
+    ...listingEntries,
   ];
 
   const categoryUrls: string[] = [];
@@ -228,6 +292,7 @@ export async function buildSitemapReport(): Promise<SitemapReport> {
     { key: "pages", label: "Standalone Pages", urls: pageUrls },
     { key: "customPostArchives", label: "Custom Post Type Archives", urls: customPostArchiveUrls },
     { key: "customPosts", label: "Custom Posts", urls: customPostUrls },
+    { key: "listings", label: "Listings", urls: listingUrls },
   ];
 
   return { siteUrl: SITE_URL, total: entries.length, groups, entries };

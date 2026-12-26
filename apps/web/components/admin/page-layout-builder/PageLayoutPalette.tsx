@@ -5,7 +5,7 @@ import {
   PAGE_LAYOUT_ROW_LAYOUTS,
 } from "@/lib/page-layout/types";
 import {
-  BLOCK_DEFINITIONS,
+  GENERIC_BLOCK_DEFINITIONS,
   ROW_LAYOUTS,
 } from "@/lib/page-builder/types";
 
@@ -86,7 +86,7 @@ export default function PageLayoutPalette({
           Basic
         </h3>
         <div className="grid grid-cols-3 gap-1.5">
-          {BLOCK_DEFINITIONS.filter(
+          {GENERIC_BLOCK_DEFINITIONS.filter(
             (d) => d.type !== "row" && d.type !== "section",
           ).map((def) => (
             <DraggableItem

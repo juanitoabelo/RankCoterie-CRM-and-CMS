@@ -11,7 +11,6 @@ export const CONTENT_TYPES = [
   { value: "deal", label: "Deal" },
   { value: "client", label: "Client" },
   { value: "company", label: "Company Profile" },
-  { value: "region", label: "Region" },
   { value: "section", label: "Section" },
 ] as const;
 

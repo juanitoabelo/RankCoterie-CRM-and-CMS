@@ -2,7 +2,7 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import {
-  BLOCK_DEFINITIONS,
+  GENERIC_BLOCK_DEFINITIONS,
   LAYOUT_PREFIX,
   PALETTE_PREFIX,
   ROW_LAYOUTS,
@@ -60,7 +60,7 @@ export default function BlockPalette({
   onAddSnippet: (snippetId: string) => void;
   onDeleteSnippet: (id: string) => void;
 }) {
-  const definitionTypes = BLOCK_DEFINITIONS.filter((d) => d.type !== "row");
+  const definitionTypes = GENERIC_BLOCK_DEFINITIONS.filter((d) => d.type !== "row");
 
   return (
     <div className="space-y-4">

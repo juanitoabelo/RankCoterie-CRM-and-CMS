@@ -180,6 +180,60 @@ export async function replyToCustomSubmission(submissionId: string, formData: Fo
   return { ok: true };
 }
 
+/** Asset ids stored in a submission's file fields (values look like /api/assets/<id>/). */
+function uploadedAssetIds(fieldsValue: unknown, data: unknown): string[] {
+  const fields = validateCustomFormFields(fieldsValue).fields ?? [];
+  const fileKeys = fields.filter((field) => field.type === "file").map((field) => field.key);
+  if (!data || typeof data !== "object") return [];
+  const values = data as Record<string, unknown>;
+  const ids: string[] = [];
+  for (const key of fileKeys) {
+    const raw = values[key];
+    const urls = Array.isArray(raw) ? raw : [raw];
+    for (const url of urls) {
+      if (typeof url !== "string") continue;
+      const match = /\/api\/assets\/([A-Za-z0-9_-]+)\/?/.exec(url);
+      if (match) ids.push(match[1]);
+    }
+  }
+  return ids;
+}
+
+export async function deleteCustomSubmission(submissionId: string): Promise<FormActionResult> {
+  const actor = await requireSection("general");
+  const submission = await prisma.customFormSubmission.findFirst({
+    where: { id: submissionId, tenantId: TENANT_ID },
+    include: { form: { select: { id: true, fields: true } } },
+  });
+  if (!submission) return { ok: false, error: "Submission not found." };
+
+  // Remove the uploaded files together with the submission.
+  const assetIds = uploadedAssetIds(submission.form.fields, submission.data);
+
+  await prisma.customFormSubmission.delete({ where: { id: submission.id } });
+  if (assetIds.length) {
+    await prisma.asset
+      .deleteMany({ where: { id: { in: assetIds }, tenantId: TENANT_ID, kind: "file" } })
+      .catch(() => null);
+  }
+
+  await logAudit({
+    actorId: actor.id,
+    action: "CUSTOM_FORM_SUBMISSION_DELETE",
+    entity: "CustomFormSubmission",
+    entityId: submission.id,
+  });
+  revalidatePath(`/admin/custom-advance-form/${submission.formId}/submissions`);
+  return { ok: true };
+}
+
+/** Form-action wrapper so a plain <form> can delete a submission. */
+export async function deleteCustomSubmissionForm(formData: FormData): Promise<void> {
+  const id = String(formData.get("submissionId") ?? "").trim();
+  if (!id) return;
+  await deleteCustomSubmission(id);
+}
+
 export async function markCustomSubmissionRead(submissionId: string): Promise<void> {
   const actor = await requireSection("general");
   const result = await prisma.customFormSubmission.updateMany({

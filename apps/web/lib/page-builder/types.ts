@@ -1709,6 +1709,11 @@ export interface BlockDefinition {
   type: BlockType;
   label: string;
   icon: string;
+  /**
+   * True for types that only the blog template builder can render. Generic
+   * builders must not offer them, because they have no renderer there.
+   */
+  blogOnly?: boolean;
   defaults: Block["props"];
 }
 
@@ -1727,6 +1732,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       textColor: undefined,
       paddingY: 10,
       fullWidth: false,
+      width: "boxed",
     },
   },
   {
@@ -2279,6 +2285,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     type: "blogSidebar",
     label: "Blog Sidebar",
     icon: "📑",
+    blogOnly: true,
     defaults: {
       widgets: [
         { type: "search", heading: "Search" },
@@ -2293,6 +2300,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     type: "articleContent",
     label: "Article Content",
     icon: "📄",
+    blogOnly: true,
     defaults: {
       showTitle: true,
       showMeta: true,
@@ -2309,6 +2317,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     type: "articleHero",
     label: "Article Hero",
     icon: "🎯",
+    blogOnly: true,
     defaults: {
       layout: "standard",
       showBreadcrumb: true,
@@ -2910,6 +2919,15 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
   },
 ];
 
+/**
+ * Block definitions that any non-blog builder may offer. Blog-only types are
+ * left out: only the blog template builder has a renderer for them, so offering
+ * them elsewhere would add a block that renders nothing.
+ */
+export const GENERIC_BLOCK_DEFINITIONS: BlockDefinition[] = BLOCK_DEFINITIONS.filter(
+  (d) => !d.blogOnly,
+);
+
 export interface RowLayout {
   id: string;
   label: string;
@@ -3043,6 +3061,7 @@ export function createBlock(type: BlockType): Block {
         textColor: undefined,
         paddingY: 10,
         fullWidth: false,
+        width: "boxed",
       },
     } as Block;
   }

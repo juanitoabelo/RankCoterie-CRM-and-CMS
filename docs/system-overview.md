@@ -31,18 +31,19 @@ this repo through the MySQL→Postgres migration scripts, `docs/`, and section c
 |---|---|---|
 | Framework | **Next.js 16.3.5** App Router + **React 19.2.8**, strict TS | "Next.js 15" |
 | Styling | Tailwind CSS v4 + shadcn/ui | same |
-| Data | PostgreSQL 16 + **Prisma 6** (`packages/db`, 88 models) | same |
+| Data | PostgreSQL 16 + **Prisma 6** (`packages/db`, 155 models) | same |
 | Cache / Jobs | Redis (Upstash) + **Inngest** (5 functions) | same |
 | Payments | **Stripe ^22** + PayPal + Square | "Stripe (+Connect)" |
 | Email | Resend + React Email (fails soft when key unset: `lib/email/send.ts:14-17`) | same |
 | Auth | **Custom HMAC cookie + scrypt** (`lib/session-token.ts`, `lib/passwords.ts`) | "Auth.js" — *not installed* |
 | APIs | **44 server-action modules + 30 REST route handlers** | "tRPC" — *not installed* |
-| Search | **Admin-only Prisma `contains`** — no FTS, no public `/search` | "Postgres FTS" |
+| Search | Public `/search` page (Prisma `contains`, noindex) + admin-only `contains` lists — no FTS | "Postgres FTS" |
 | Observability | Structured logs; OTel/Sentry per README (not verified in app code) | same |
 
-Two routes referenced in README/docs **do not exist**: `/search` and `/feeds` (feeds are
-ingestion-only). One broken remnant imports `next-auth`
-(`apps/web/app/api/checkout/upgrade/route.ts:2-3`) — that route throws at runtime.
+`/search` exists (`app/(site)/search/page.tsx`) and is `noindex`. `/feeds` still does not exist
+(feeds are ingestion-only). The old `next-auth` import in
+`apps/web/app/api/checkout/upgrade/route.ts` is gone; the route now uses the app's own session
+helpers.
 
 ---
 
@@ -94,7 +95,7 @@ Every table carries `tenantId` (multi-tenancy readiness); runtime uses
 | `/g/{category}` | **3600 (ISR)** | GeoCategory parent page: token-stripped intro + state index (only states passing the index gate: `lib/directory/indexGate.ts`) |
 | `/g/{category}/{region}` | **3600** | State/city page: filter bar + region listings (`g/[category]/[region]/page.tsx`) |
 | `/g/{category}/{region}/page/{n}` | **3600** | Pagination, 10 listings/page (`listingQuery.ts:14`) |
-| `/listing/{slug}` | 0 | Company detail + LocalBusiness JSON-LD; **no visibility gate** (see §12); lead form has no handler (`:462`) |
+| `/listing/{slug}` | 0 | Company detail + LocalBusiness JSON-LD; visibility-gated (hidden → 404, see §7); lead form handled; view count skips prefetch/crawler hits |
 | `/blog` | 0 | Blog template + 3 LIVE posts |
 | `/apply` | 0 | Listing application → creates `Listing` (PENDING_REVIEW) → Stripe Checkout; tiers $97/$197 (`apply/actions.ts:16`) |
 | `/checkout` (+success/cancel/paypal/square return) | 0 | Multi-gateway checkout (~700 lines, coupons, stock reserve, order emails) |
@@ -144,10 +145,9 @@ unpaid, suspended and expired listings must never render anywhere*).
   duplicate detection + 3–5 nearby-region requirement (`:118,321`).
 - Suppression list UI: `/admin/exclusions` (`admin/exclusions/page.tsx:16-18`).
 
-**⚠ Current reach:** the gate is called from exactly one place — `components/RegionListings.tsx:33`
-(i.e. the `/g/*` region pages). `/listing/{slug}` renders any slug and only noindexes non-LIVE
-(`listing/[slug]/page.tsx:70,97`). The cutover runbook treats any suppressed listing rendering as
-a P1 bug (`docs/cutover-runbook.md:60`).
+**Reach:** the gate runs on the `/g/*` region pages (`components/RegionListings.tsx`), on the
+listing detail page (`app/(site)/listing/[slug]/page.tsx` — a hidden listing returns 404), and in
+the sitemap (`lib/seo/sitemap.ts`, which builds its `/listing/*` URLs from the same gate).
 
 ---
 
@@ -172,11 +172,11 @@ for `<form action>` (`modules/listings/actions.ts:311-318`; reference pattern
 
 **Leads:** statuses `NEW | OPEN | CLOSED | ARCHIVED` (`modules/leads/types.ts:8`), dispositions
 (`admin/leads/[id]/page.tsx:28-37`), search/list via `modules/leads/queries.ts`.
-**Gap:** `prisma.lead.create` is never called in app code — only the legacy migration creates
-leads (`scripts/migrate-legacy.ts:828`). The listing lead form is unhandled; `/api/claim` writes
-`ListingLead` (`app/api/claim/route.ts:53`). Outbound webhook `app/api/webhooks/lead/route.ts`
-verifies HMAC, consumes `LeadCredit` quota, records `WebhookDelivery` — but **nothing ever dispatches
-the outbound request** (record-only today).
+**Creation:** every public intake calls `captureLead` (`modules/leads/capture.ts`) — `/api/leads`
+(used by the listing lead form), custom advance forms, live chat, and the CRM API. It dedupes and
+attaches the lead source. Outbound CRM webhooks are queued and delivered by
+`lib/webhooks/dispatch.ts` (`enqueueCrmWebhook` / `dispatchPendingWebhooks`), with a retry route
+and an admin trigger.
 
 **Billing:** gateway config read from DB first, env fallback (`lib/billing/checkout.ts:37-44`).
 Stripe webhook map (`app/api/webhooks/stripe/route.ts:1-13,21`):
@@ -241,22 +241,25 @@ indirectly through page-builder grid APIs (`app/api/content-grid/route.ts:29`).
   visibility-gated listing count spills onto them (cached 1h per category). Link set === index
   set === sitemap set.
 - `robots.ts`: allow-all, disallows `/admin /api /checkout /cart /wishlist`; per-page
-  `robots.index` gates on `status === "LIVE"`. Reading-setting
-  `searchEngineVisibility` is stored but **not wired** into `robots.ts`.
+  `robots.index` gates on `status === "LIVE"` (listings also skip `SUPPRESSED`). The reading
+  setting `searchEngineVisibility` is wired: `hidden` emits site-wide noindex
+  (`lib/theme-styles.server.ts:73`). `/search` is noindex with a `/search` canonical.
 - Sitemap (`app/sitemap.ts`): home + category + **all generated category×region URLs** +
-  products + LIVE articles **with region variants**. **No `/listing/*` URLs.**
-- Internal links: breadcrumb + `RegionListings` cards; listing cards link **externally** to the
-  company website only (`ListingCard.tsx:42-43`) — listing detail pages are effectively orphaned.
+  products + LIVE articles **with region variants** + **visible `/listing/*` URLs** (same
+  visibility gate as the page).
+- Internal links: breadcrumb + `RegionListings` cards; listing cards link to `/listing/{slug}/`
+  (`ListingCard.tsx:25`).
 
-**Search:** public search does not exist (no route, no FTS). Admin lists use Prisma
-`contains`/`mode:"insensitive"` (leads, clients, users); several admin lists filter in-memory.
+**Search:** public `/search` searches live listings and public custom posts with Prisma
+`contains`/`mode:"insensitive"`. It is `noindex` and not in the sitemap. Admin lists use the same
+`contains` approach (leads, clients, users); several admin lists filter in-memory.
 `RegionFilterBar` is filter-only (sort/tier/rating), no text query.
 
-**Tests/scripts:** vitest (46 test files; DB integration gated behind `CANOPY_INTEGRATION=1`;
-Stripe test suite self-skips without test keys); Playwright configured but
-`@playwright/test` not installed. CI (`.github/workflows/ci.yml`) runs typecheck/lint/test/build
-each with `|| true` → **non-blocking**. Scripts: `migrate:legacy` (mysql2→pg, `--dry-run`,
-`--mask-pii`), `migrate:verify` (row-count parity), `verify:{all,stripe,paypal,square}`.
+**Tests/scripts:** vitest (DB integration gated behind `CANOPY_INTEGRATION=1`; Stripe test
+suite self-skips without test keys); Playwright installed with `test:e2e` /
+`test:e2e:install` scripts. CI (`.github/workflows/ci.yml`) runs typecheck, lint, test and build
+as **blocking** steps. Scripts: `migrate:legacy` (mysql2→pg, `--dry-run`, `--mask-pii`),
+`migrate:verify` (row-count parity), `verify:{all,stripe,paypal,square}`.
 
 ---
 
@@ -270,17 +273,18 @@ Recorded here so client-facing claims stay honest. Full detail in the referenced
    (see `geocategory-and-page-generation.md` §4 status table). Remaining are non-engineering
    gates: Phase 2 content depth for priority regions (editorial) and the Phase 3 monthly GSC
    monitoring checklist.
-2. **Visibility gate reach**: enforced on region pages only; `/listing/{slug}` renders any slug.
-3. **Broken route**: `api/checkout/upgrade/route.ts` imports non-existent `next-auth`.
-4. **Dead surfaces**: listing lead form has no handler; listing cards never link to `/listing/{slug}`;
-   legacy `/search` + `/feeds` 404 (not in `proxy.ts` matcher despite `cutover-runbook.md:24`).
-5. **Leads**: app never creates `Lead` rows; outbound webhooks record but never dispatch.
-6. **Unwired settings**: `searchEngineVisibility` → robots; `feedsPerPage`/`feedFormat`/`SEARCH_TOP`.
-7. **CI non-blocking** (`|| true`) and Playwright dependency missing.
-8. **Docs drift**: `README.md` stack (Auth.js/tRPC/FTS/Next 15), `ADMIN-CONFIG-GUIDE.md:151-154`
+2. **Visibility gate reach**: enforced on region pages, the listing detail page and the sitemap.
+   Other surfaces (search, feeds) filter on `status`/`tier` directly, not through the gate.
+3. **Unwired settings**: `feedsPerPage`/`feedFormat`/`SEARCH_TOP`.
+4. **Custom fields**: field values save for 13 built-in content types but only custom posts render
+   them publicly; built-in types store internal data only. `Product.customFields` (JSON) is a
+   second, older field system that is not part of `CustomFieldGroup`.
+5. **Form uploads**: files are stored as `Asset` rows with `kind: "file"`; they are served with
+   `private, no-store` and deleted with the submission (admin → Submissions → Delete).
+6. **Docs drift**: `README.md` stack (Auth.js/tRPC/FTS/Next 15), `ADMIN-CONFIG-GUIDE.md:151-154`
    Inngest function names, and `cutover-runbook.md:24` proxy claims don't match code.
 
 ---
 
-*Last verified against the repository: October 2026. Re-verify `file:line` references after
+*Last verified against the repository: December 2026. Re-verify `file:line` references after
 large refactors.*

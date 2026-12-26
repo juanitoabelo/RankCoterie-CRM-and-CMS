@@ -17,15 +17,21 @@ export async function GET(
       return new NextResponse("Not found", { status: 404 });
     }
 
-    const safeFilename = (asset.filename ?? "image").replace(/"/g, "");
+    const safeFilename = (asset.filename ?? "image").replace(/["\\\r\n]/g, "");
+
+    // Uploaded form files are private submissions: never cache them at the CDN
+    // or the browser, and always download instead of rendering inline.
+    const isPublicImage = asset.kind === "image";
 
     return new NextResponse(asset.bytes, {
       status: 200,
       headers: {
         "Content-Type": asset.mimeType,
         "Content-Length": String(asset.size),
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "Content-Disposition": `inline; filename="${safeFilename}"`,
+        "Cache-Control": isPublicImage
+          ? "public, max-age=31536000, immutable"
+          : "private, no-store, max-age=0",
+        "Content-Disposition": `${isPublicImage ? "inline" : "attachment"}; filename="${safeFilename}"`,
         "X-Content-Type-Options": "nosniff",
       },
     });

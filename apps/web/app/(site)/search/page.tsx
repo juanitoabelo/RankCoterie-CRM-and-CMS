@@ -9,6 +9,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Search",
   description: "Search local businesses, articles, and guides.",
+  // Search result pages are query-driven; keep them out of the index.
+  robots: { index: false, follow: true },
+  alternates: { canonical: "/search" },
 };
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
