@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/modules/shared";
 import { requireSection } from "@/modules/auth";
-import { PRESET_TEMPLATES } from "@/lib/listing-templates/presets";
+import { DIRECTORY_PRESET_TEMPLATES } from "@/lib/listing-templates/presets";
 import {
   DEFAULT_LISTING_TEMPLATE_BLOCKS,
   DEFAULT_CONTAINER_SETTINGS,
@@ -15,23 +15,49 @@ import type { ListingBlock, SidebarWidget, TemplateLayout, HeroVariant } from "@
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
-/** Seed the 5 built-in presets once (first visit to Listing Layouts). */
+/**
+ * Seed the built-in Directory presets and keep existing preset rows in sync
+ * with the code (first visit to Listing Layouts, plus each visit so preset
+ * changes reach the database). Preset rows that are no longer built in are
+ * removed; listings on them fall back to the default via onDelete: SetNull.
+ */
 export async function ensureListingTemplatePresets(): Promise<void> {
   await requireSection("listings");
-  for (const preset of PRESET_TEMPLATES) {
+  for (const preset of DIRECTORY_PRESET_TEMPLATES) {
+    const data = {
+      name: preset.name,
+      description: preset.description,
+      layout: preset.layout,
+      heroVariant: preset.heroVariant,
+      isPreset: true,
+      blocks: serializeListingTemplateTree(preset.blocks, preset.containerSettings) as unknown as Prisma.InputJsonValue,
+    };
     await prisma.listingTemplate.upsert({
       where: { slug: preset.slug },
-      update: {},
-      create: {
-        name: preset.name,
-        slug: preset.slug,
-        description: preset.description,
-        layout: preset.layout,
-        heroVariant: preset.heroVariant,
-        isPreset: true,
-        blocks: serializeListingTemplateTree(preset.blocks, preset.containerSettings) as unknown as Prisma.InputJsonValue,
-      },
+      update: data,
+      create: { ...data, slug: preset.slug },
     });
+  }
+  const presetSlugs = DIRECTORY_PRESET_TEMPLATES.map((preset) => preset.slug);
+  await prisma.listingTemplate.deleteMany({
+    where: { isPreset: true, slug: { notIn: presetSlugs } },
+  });
+  // Use Directory Standard as the site default when no default is chosen yet.
+  const defaultValue = await prisma.listingTemplate.findFirst({
+    where: { isDefault: true },
+    select: { id: true },
+  });
+  if (!defaultValue) {
+    const standard = await prisma.listingTemplate.findUnique({
+      where: { slug: "directory-standard" },
+      select: { id: true },
+    });
+    if (standard) {
+      await prisma.listingTemplate.update({
+        where: { id: standard.id },
+        data: { isDefault: true },
+      });
+    }
   }
 }
 

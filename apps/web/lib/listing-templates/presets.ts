@@ -33,6 +33,9 @@ import { DEFAULT_CONTAINER_SETTINGS } from "./tree-types";
  * custom template. Every content string supports data-binding tokens
  * ({{title}}, {{city}}…); heading/title props connect to listing fields via
  * the bindings editor.
+ *
+ * Directory presets and Company presets are kept in separate lists so each
+ * admin layout screen only shows the templates for its own page type.
  */
 
 export interface PresetTemplate {
@@ -47,7 +50,7 @@ export interface PresetTemplate {
 
 /* ── Local factories (stable ids so preset JSON is deterministic) ───────── */
 
-function hero(heroVariant: HeroVariant, prefix: string): ListingHeroBlock {
+function hero(heroVariant: HeroVariant, prefix: string, showSummary = false): ListingHeroBlock {
   return {
     id: `${prefix}-hero`,
     type: "listingHero",
@@ -59,7 +62,7 @@ function hero(heroVariant: HeroVariant, prefix: string): ListingHeroBlock {
       showBadges: true,
       showContact: true,
       showAddress: true,
-      showSummary: false,
+      showSummary,
     },
   };
 }
@@ -256,6 +259,121 @@ function layoutSection(
   } as ListingTemplateBlock;
 }
 
+/** Full-width related-companies band. */
+function relatedBand(prefix: string): ListingTemplateBlock {
+  return layoutSection(`${prefix}-related-band`, [related("Related Companies", prefix)], []);
+}
+
+/* ── Directory Listing presets (/listing/[slug]) ────────────────────────── */
+
+export const DIRECTORY_PRESET_TEMPLATES: PresetTemplate[] = [
+  {
+    name: "Directory Standard",
+    slug: "directory-standard",
+    description:
+      "Full directory listing page: hero with summary, about, details, pricing, gallery, video, map, reviews, FAQ, and a contact-led sidebar with hours, areas, languages, and claim.",
+    layout: "sidebar",
+    heroVariant: "default",
+    containerSettings: DEFAULT_CONTAINER_SETTINGS,
+    blocks: [
+      hero("default", "dir-standard", true),
+      layoutSection(
+        "dir-standard",
+        [
+          about("About {{title}}", "dir-standard"),
+          details("Details", "dir-standard"),
+          pricing("Pricing", "dir-standard"),
+          gallery(6, "dir-standard"),
+          video("dir-standard"),
+          map("dir-standard"),
+          reviews("Reviews", 5, "dir-standard"),
+          reviewForm("Write a Review", "dir-standard"),
+          faq("Frequently Asked Questions", "dir-standard"),
+        ],
+        [
+          contactForm("Contact This Business", "dir-standard"),
+          quickFacts("dir-standard"),
+          hours("dir-standard"),
+          areas("dir-standard"),
+          categories("dir-standard"),
+          languages("Languages & Payments", "dir-standard"),
+          social("dir-standard"),
+          claim("dir-standard"),
+        ],
+      ),
+      relatedBand("dir-standard"),
+      stickyCta("dir-standard"),
+    ],
+  },
+  {
+    name: "Service Quote",
+    slug: "service-quote",
+    description:
+      "Lead-focused layout for service businesses: bold hero with summary, services and credentials details, pricing, gallery, reviews, FAQ, and a quote-request sidebar.",
+    layout: "sidebar",
+    heroVariant: "bold",
+    containerSettings: DEFAULT_CONTAINER_SETTINGS,
+    blocks: [
+      hero("bold", "svc-quote", true),
+      layoutSection(
+        "svc-quote",
+        [
+          about("About {{title}}", "svc-quote"),
+          details("Services & Credentials", "svc-quote"),
+          pricing("Pricing", "svc-quote"),
+          gallery(6, "svc-quote"),
+          reviews("Customer Reviews", 5, "svc-quote"),
+          faq("Frequently Asked Questions", "svc-quote"),
+          reviewForm("Write a Review", "svc-quote"),
+        ],
+        [
+          contactForm("Request a Quote", "svc-quote"),
+          quickFacts("svc-quote"),
+          hours("svc-quote"),
+          areas("svc-quote"),
+          categories("svc-quote"),
+          social("svc-quote"),
+          claim("svc-quote"),
+        ],
+      ),
+      relatedBand("svc-quote"),
+      stickyCta("svc-quote"),
+    ],
+  },
+  {
+    name: "Compact Text-First",
+    slug: "compact-text-first",
+    description:
+      "Text-first layout for listings with little or no media: quiet hero with summary, about, details, reviews, FAQ, and a simple contact sidebar.",
+    layout: "sidebar",
+    heroVariant: "minimal",
+    containerSettings: DEFAULT_CONTAINER_SETTINGS,
+    blocks: [
+      hero("minimal", "compact", true),
+      layoutSection(
+        "compact",
+        [
+          about("About {{title}}", "compact"),
+          details("Details", "compact"),
+          reviews("Reviews", 3, "compact"),
+          reviewForm("Write a Review", "compact"),
+          faq("Frequently Asked Questions", "compact"),
+        ],
+        [
+          contactForm("Contact This Business", "compact"),
+          quickFacts("compact"),
+          hours("compact"),
+          areas("compact"),
+          categories("compact"),
+          claim("compact"),
+        ],
+      ),
+    ],
+  },
+];
+
+/* ── Company Listing presets (/LandingPage/[slug]) ──────────────────────── */
+
 /** Tinted full-width review band used by the Signature preset. */
 const signatureReviewBand = layoutSection(
   "signature-band",
@@ -266,185 +384,81 @@ const signatureReviewBand = layoutSection(
 (signatureReviewBand.props as { bgColor?: string; paddingTop?: number; paddingBottom?: number }).paddingTop = 56;
 (signatureReviewBand.props as { bgColor?: string; paddingTop?: number; paddingBottom?: number }).paddingBottom = 56;
 
-/** Related-companies band shown under the reviews band by the Signature preset. */
-const signatureRelatedBand = layoutSection("signature-related", [related("Related Companies", "signature-related")], []);
-
-export const PRESET_TEMPLATES: PresetTemplate[] = [
+/**
+ * Company landing pages get a Location card and a lead form below the template
+ * from the page itself, so company presets keep the sidebar to info blocks and
+ * do not add a second contact form.
+ */
+export const COMPANY_PRESET_TEMPLATES: PresetTemplate[] = [
   {
-    name: "Minimal",
-    slug: "minimal",
-    description: "Single-column, text-forward layout with a quiet hero and generous spacing.",
-    layout: "single",
-    heroVariant: "minimal",
-    containerSettings: DEFAULT_CONTAINER_SETTINGS,
-    blocks: [
-      hero("minimal", "minimal"),
-      layoutSection(
-        "minimal",
-        [
-          gallery(6, "minimal"),
-          about("About", "minimal"),
-          description("Full Description", "minimal"),
-          details("Details", "minimal"),
-          reviews("Reviews", 3, "minimal"),
-          reviewForm("Write a Review", "minimal"),
-        ],
-        [],
-      ),
-    ],
-  },
-  {
-    name: "Bold",
-    slug: "bold",
-    description: "High-contrast dark hero, strong headings, full media — gallery, video, and map front and center.",
-    layout: "sidebar",
-    heroVariant: "bold",
-    containerSettings: DEFAULT_CONTAINER_SETTINGS,
-    blocks: [
-      hero("bold", "bold"),
-      layoutSection(
-        "bold",
-        [
-          gallery(8, "bold"),
-          video("bold"),
-          map("bold"),
-          about("About {{title}}", "bold"),
-          description("What We Do", "bold"),
-          details("At a Glance", "bold"),
-          reviews("Customer Reviews", 5, "bold"),
-          reviewForm("Share Your Experience", "bold"),
-        ],
-        [
-          quickFacts("bold"),
-          contactForm("Get in Touch", "bold"),
-          social("bold"),
-          claim("bold"),
-        ],
-      ),
-    ],
-  },
-  {
-    name: "Corporate",
-    slug: "corporate",
-    description: "Business-first layout with a structured sidebar: contact, hours, coverage areas, and credentials.",
+    name: "Company Profile",
+    slug: "company-profile",
+    description:
+      "Full company landing page: corporate hero with summary, about, services, staff, pricing, gallery, video, map, FAQ, reviews, and a rich info sidebar.",
     layout: "sidebar",
     heroVariant: "corporate",
     containerSettings: DEFAULT_CONTAINER_SETTINGS,
     blocks: [
-      hero("corporate", "corporate"),
+      hero("corporate", "company-profile", true),
       layoutSection(
-        "corporate",
+        "company-profile",
         [
-          about("Company Overview", "corporate"),
-          description("About the Business", "corporate"),
-          details("Services & Credentials", "corporate"),
-          reviews("Client Feedback", 5, "corporate"),
-          reviewForm("Write a Review", "corporate"),
+          about("About {{company_name}}", "company-profile"),
+          description("What We Do", "company-profile"),
+          details("Services & Specialties", "company-profile"),
+          staff("Our Team", "company-profile"),
+          pricing("Pricing", "company-profile"),
+          gallery(8, "company-profile"),
+          video("company-profile"),
+          map("company-profile"),
+          faq("Frequently Asked Questions", "company-profile"),
+          reviews("Customer Reviews", 5, "company-profile"),
+          reviewForm("Leave a Review", "company-profile"),
         ],
         [
-          contactForm("Request a Consultation", "corporate"),
-          quickFacts("corporate"),
-          hours("corporate"),
-          areas("corporate"),
-          categories("corporate"),
-          social("corporate"),
-          claim("corporate"),
+          quickFacts("company-profile"),
+          hours("company-profile"),
+          areas("company-profile"),
+          categories("company-profile"),
+          languages("Languages & Payments", "company-profile"),
+          topics("company-profile"),
+          sections("company-profile"),
+          social("company-profile"),
+          claim("company-profile"),
         ],
       ),
+      relatedBand("company-profile"),
+      stickyCta("company-profile"),
     ],
   },
   {
-    name: "Warm",
-    slug: "warm",
-    description: "Friendly, approachable feel with gallery, generous about copy, and a welcoming contact card.",
-    layout: "sidebar",
-    heroVariant: "warm",
-    containerSettings: DEFAULT_CONTAINER_SETTINGS,
-    blocks: [
-      hero("warm", "warm"),
-      layoutSection(
-        "warm",
-        [
-          gallery(6, "warm"),
-          about("Meet {{title}}", "warm"),
-          description("Our Story", "warm"),
-          details("Good to Know", "warm"),
-          reviews("Kind Words", 5, "warm"),
-          reviewForm("Leave a Review", "warm"),
-        ],
-        [
-          contactForm("Say Hello", "warm"),
-          hours("warm"),
-          areas("warm"),
-          social("warm"),
-          claim("warm"),
-        ],
-      ),
-    ],
-  },
-  {
-    name: "Modern",
-    slug: "modern",
-    description: "Media-rich single flow: hero gallery, map, video, then details — with a compact utility sidebar.",
-    layout: "sidebar",
-    heroVariant: "modern",
-    containerSettings: DEFAULT_CONTAINER_SETTINGS,
-    blocks: [
-      hero("modern", "modern"),
-      layoutSection(
-        "modern",
-        [
-          gallery(8, "modern"),
-          video("modern"),
-          map("modern"),
-          about("Overview", "modern"),
-          description("Details", "modern"),
-          details("Business Info", "modern"),
-          reviews("Reviews", 6, "modern"),
-          reviewForm("Write a Review", "modern"),
-        ],
-        [
-          contactForm("Contact", "modern"),
-          quickFacts("modern"),
-          categories("modern"),
-          areas("modern"),
-          social("modern"),
-          claim("modern"),
-        ],
-      ),
-    ],
-  },
-  {
-    name: "Company Landing",
-    slug: "company-landing",
-    description: "SEO-friendly company landing page: hero, services/about, gallery/video/map, reviews, and sidebar with contact, areas, topics, sections, and claim CTA.",
+    name: "Company Snapshot",
+    slug: "company-snapshot",
+    description:
+      "Short company landing page: corporate hero with summary, about, services, team, details, reviews, and a compact info sidebar.",
     layout: "sidebar",
     heroVariant: "corporate",
     containerSettings: DEFAULT_CONTAINER_SETTINGS,
     blocks: [
-      hero("corporate", "corporate"),
+      hero("corporate", "company-snapshot", true),
       layoutSection(
-        "company",
+        "company-snapshot",
         [
-          about("About {{company_name}}", "corporate"),
-          description("Services & Details", "corporate"),
-          details("Company Details", "corporate"),
-          gallery(8, "corporate"),
-          video("corporate"),
-          map("corporate"),
-          reviews("Customer Reviews", 5, "corporate"),
-          reviewForm("Leave a Review", "corporate"),
+          about("About {{company_name}}", "company-snapshot"),
+          description("What We Do", "company-snapshot"),
+          staff("Our Team", "company-snapshot"),
+          details("Company Details", "company-snapshot"),
+          reviews("Customer Reviews", 5, "company-snapshot"),
         ],
         [
-          contactForm("Request a Quote", "corporate"),
-          quickFacts("corporate"),
-          hours("corporate"),
-          areas("corporate"),
-          categories("corporate"),
-          topics("corporate"),
-          sections("corporate"),
-          social("corporate"),
-          claim("corporate"),
+          quickFacts("company-snapshot"),
+          hours("company-snapshot"),
+          areas("company-snapshot"),
+          categories("company-snapshot"),
+          sections("company-snapshot"),
+          topics("company-snapshot"),
+          social("company-snapshot"),
+          claim("company-snapshot"),
         ],
       ),
     ],
@@ -453,12 +467,12 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     name: "Signature Company",
     slug: "signature-company",
     description:
-      "Elegant full company profile: cover hero with logo, badges and summary, then about, services, gallery, video, staff and map, with a contact-led sidebar and a tinted reviews band.",
+      "Elegant full company profile: cover hero with logo, badges and summary, then about, services, gallery, video, staff and map, with an info sidebar and a tinted reviews band.",
     layout: "sidebar",
     heroVariant: "corporate",
     containerSettings: DEFAULT_CONTAINER_SETTINGS,
     blocks: [
-      hero("corporate", "signature"),
+      hero("corporate", "signature", true),
       layoutSection(
         "signature",
         [
@@ -473,7 +487,6 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
           faq("Frequently Asked Questions", "signature"),
         ],
         [
-          contactForm("Request a Quote", "signature"),
           quickFacts("signature"),
           hours("signature"),
           areas("signature"),
@@ -486,17 +499,14 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
         ],
       ),
       signatureReviewBand,
-      signatureRelatedBand,
+      relatedBand("signature"),
       stickyCta("signature"),
     ],
   },
 ];
 
-/**
- * Company Landing presets — seeded only into Company Listing layouts. These
- * are separate from the directory Listing presets above so company pages keep
- * their own set of templates.
- */
-export const COMPANY_PRESET_TEMPLATES: PresetTemplate[] = PRESET_TEMPLATES.filter(
-  (preset) => preset.slug === "company-landing" || preset.slug === "signature-company",
-);
+/** All built-in presets (directory + company). Kept for callers that need the full list. */
+export const PRESET_TEMPLATES: PresetTemplate[] = [
+  ...DIRECTORY_PRESET_TEMPLATES,
+  ...COMPANY_PRESET_TEMPLATES,
+];

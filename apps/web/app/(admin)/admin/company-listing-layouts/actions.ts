@@ -15,31 +15,52 @@ import type { ListingRowLike, RegionRow } from "@/components/site/listing/listin
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
-/** Seed the built-in Company Landing presets (first visit to Company Listing Layouts). */
+/**
+ * Seed the built-in Company Landing presets and keep existing preset rows in
+ * sync with the code (first visit to Company Listing Layouts, plus each visit
+ * so preset changes reach the database).
+ */
 export async function ensureCompanyListingTemplatePresets(): Promise<void> {
   await requireSection("listings");
-  const companySlugs = COMPANY_PRESET_TEMPLATES.map((preset) => preset.slug);
   for (const preset of COMPANY_PRESET_TEMPLATES) {
+    const data = {
+      name: preset.name,
+      description: preset.description,
+      layout: preset.layout,
+      heroVariant: preset.heroVariant,
+      isPreset: true,
+      blocks: serializeListingTemplateTree(preset.blocks, preset.containerSettings) as unknown as Prisma.InputJsonValue,
+    };
     await prisma.companyListingTemplate.upsert({
       where: { slug: preset.slug },
-      update: {},
-      create: {
-        name: preset.name,
-        slug: preset.slug,
-        description: preset.description,
-        layout: preset.layout,
-        heroVariant: preset.heroVariant,
-        isPreset: true,
-        blocks: serializeListingTemplateTree(preset.blocks, preset.containerSettings) as unknown as Prisma.InputJsonValue,
-      },
+      update: data,
+      create: { ...data, slug: preset.slug },
     });
   }
   // Older versions seeded the directory Listing presets here too. Remove those
   // preset rows so company layouts list only company templates. Custom
   // (non-preset) company templates are not touched.
+  const companySlugs = COMPANY_PRESET_TEMPLATES.map((preset) => preset.slug);
   await prisma.companyListingTemplate.deleteMany({
     where: { isPreset: true, slug: { notIn: companySlugs } },
   });
+  // Use Company Profile as the site default when no default is chosen yet.
+  const defaultValue = await prisma.companyListingTemplate.findFirst({
+    where: { isDefault: true },
+    select: { id: true },
+  });
+  if (!defaultValue) {
+    const profile = await prisma.companyListingTemplate.findUnique({
+      where: { slug: "company-profile" },
+      select: { id: true },
+    });
+    if (profile) {
+      await prisma.companyListingTemplate.update({
+        where: { id: profile.id },
+        data: { isDefault: true },
+      });
+    }
+  }
 }
 
 export async function listCompanyListingTemplates() {
