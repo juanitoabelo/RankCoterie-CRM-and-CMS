@@ -60,6 +60,15 @@ export { SESSION_TTL_SECONDS } from "./session";
 const userCache = new Map<string, { user: AdminUser | null; expiresAt: number }>();
 const USER_CACHE_TTL_MS = 30_000; // 30 seconds - short TTL to respect permission changes
 
+// Tool-permission overrides are read on every admin page load. Cache for a
+// short window and invalidate explicitly from saveRolePermissions.
+const overridesCache = new Map<string, { value: ToolPermissionOverrides; expiresAt: number }>();
+const OVERRIDES_CACHE_TTL_MS = 30_000;
+
+export function invalidateToolPermissionOverridesCache(): void {
+  overridesCache.clear();
+}
+
 function getCachedUser(uid: string): AdminUser | null | undefined {
   const cached = userCache.get(uid);
   if (!cached) return undefined;
@@ -149,6 +158,10 @@ export async function requireUser(): Promise<AdminUser> {
  * Returns a flat map keyed by `${role}::${target}`.
  */
 export async function getToolPermissionOverrides(): Promise<ToolPermissionOverrides> {
+  const cacheKey = TENANT_ID;
+  const cached = overridesCache.get(cacheKey);
+  if (cached && Date.now() <= cached.expiresAt) return cached.value;
+
   const rows = await prisma.toolPermissionOverride.findMany({
     where: { tenantId: TENANT_ID },
     select: { role: true, target: true, visible: true },
@@ -157,6 +170,10 @@ export async function getToolPermissionOverrides(): Promise<ToolPermissionOverri
   for (const row of rows) {
     overrides[`${row.role}::${row.target}`] = row.visible;
   }
+  overridesCache.set(cacheKey, {
+    value: overrides,
+    expiresAt: Date.now() + OVERRIDES_CACHE_TTL_MS,
+  });
   return overrides;
 }
 

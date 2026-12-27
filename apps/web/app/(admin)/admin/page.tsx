@@ -19,7 +19,18 @@ export default async function AdminDashboardPage({
   if (isSubscriberOnly(user)) redirect("/admin/my-listing");
   const { forbidden } = await searchParams;
 
-  const stats = await getDashboardStats();
+  let stats;
+  try {
+    stats = await getDashboardStats();
+  } catch (error) {
+    console.error("Failed to fetch dashboard stats:", error);
+    stats = {
+      pendingListings: 0,
+      liveListings: 0,
+      activeExclusions: 0,
+      contentTemplates: 0,
+    };
+  }
 
   const cards = [
     { label: "Listings pending review", value: stats.pendingListings, href: "/admin/listings?status=PENDING_REVIEW", accent: "#FF8A00", detail: "Review queue" },

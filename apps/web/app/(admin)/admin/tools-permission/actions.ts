@@ -10,7 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 import { prisma, TENANT_ID } from "@/modules/shared";
-import { requireSection } from "@/modules/auth";
+import { requireSection, invalidateToolPermissionOverridesCache } from "@/modules/auth";
 import {
   ADMIN_TOOL_GROUPS,
   ALL_ADMIN_TOOLS,
@@ -132,6 +132,8 @@ export async function saveRolePermissions(
       await tx.toolPermissionOverride.createMany({ data });
     }
   });
+
+  invalidateToolPermissionOverridesCache();
 
   await logAudit({
     action: "TOOL_PERMISSION_UPDATE",

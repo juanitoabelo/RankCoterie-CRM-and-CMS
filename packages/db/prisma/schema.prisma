@@ -428,6 +428,10 @@ model Listing {
   @@index([tenantId, slug])
   @@index([tenantId, city, state])
   @@index([tenantId, claimedById])
+  // Dashboard status counts + admin listing lists ordered by createdAt.
+  @@index([tenantId, status, createdAt])
+  // Directory results: published catalog ordered by newest.
+  @@index([tenantId, isLandingPage, createdAt])
 }
 
 /// Custom single-listing page templates (block-composed layouts).
@@ -480,6 +484,8 @@ model ListingCategory {
   category   Category @relation(fields: [categoryId], references: [id])
 
   @@unique([listingId, categoryId])
+  // Directory pages filter listings by category.
+  @@index([categoryId, listingId])
 }
 
 model ListingRegion {
@@ -489,6 +495,8 @@ model ListingRegion {
   regionId  String // legacy "Nearby Areas" — recommend 3–5 per listing
 
   @@unique([listingId, regionId])
+  // Directory pages filter listings by region.
+  @@index([regionId, listingId])
 }
 
 /// Company listing ↔ Section membership (legacy company page "Section List").
@@ -1554,6 +1562,8 @@ model Page {
   @@unique([tenantId, slug])
   // Admin page list: default status+name ordering, tenant-scoped.
   @@index([tenantId, status, name])
+  // Homepage lookup on every storefront request.
+  @@index([tenantId, isHomepage, status])
 }
 
 model PageRevision {
@@ -1764,6 +1774,9 @@ model HeaderFooterAssignment {
 
   @@unique([tenantId, headerFooterId, pageId, pageType])
   @@index([tenantId, headerFooterId])
+  // Per-page and per-page-type resolution lookups.
+  @@index([tenantId, pageId])
+  @@index([tenantId, pageType])
 }
 
 // ---------------------------------------------------------------------------
@@ -1807,6 +1820,9 @@ model PageLayoutAssignment {
 
   @@unique([tenantId, pageLayoutId, pageId, pageType])
   @@index([tenantId, pageLayoutId])
+  // Per-page and per-page-type resolution lookups.
+  @@index([tenantId, pageId])
+  @@index([tenantId, pageType])
 }
 
 model BlogTemplate {

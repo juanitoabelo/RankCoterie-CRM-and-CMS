@@ -4,6 +4,7 @@
  * All database queries for dashboard and reporting operations.
  */
 import { prisma } from "@/lib/directory/prismaCatalog";
+import { safeDb } from "@/lib/db-resilient";
 import { TENANT_ID } from "@/lib/tenant";
 import type { DashboardStats, ReportData, WidgetWithRelations } from "./types";
 
@@ -11,16 +12,18 @@ import type { DashboardStats, ReportData, WidgetWithRelations } from "./types";
 // Dashboard Stats
 // ============================================================================
 
-/** Fetch dashboard summary stats */
+/** Fetch dashboard summary stats with resilience */
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [pendingListings, liveListings, activeExclusions, contentTemplates] = await Promise.all([
-    prisma.listing.count({ where: { tenantId: TENANT_ID, status: "PENDING_REVIEW" } }),
-    prisma.listing.count({ where: { tenantId: TENANT_ID, status: "LIVE" } }),
-    prisma.excludedCompany.count({ where: { tenantId: TENANT_ID, isActive: true } }),
-    prisma.contentTemplate.count({ where: { tenantId: TENANT_ID } }),
-  ]);
+  return safeDb(async () => {
+    const [pendingListings, liveListings, activeExclusions, contentTemplates] = await Promise.all([
+      prisma.listing.count({ where: { tenantId: TENANT_ID, status: "PENDING_REVIEW" } }),
+      prisma.listing.count({ where: { tenantId: TENANT_ID, status: "LIVE" } }),
+      prisma.excludedCompany.count({ where: { tenantId: TENANT_ID, isActive: true } }),
+      prisma.contentTemplate.count({ where: { tenantId: TENANT_ID } }),
+    ]);
 
-  return { pendingListings, liveListings, activeExclusions, contentTemplates };
+    return { pendingListings, liveListings, activeExclusions, contentTemplates };
+  }, { pendingListings: 0, liveListings: 0, activeExclusions: 0, contentTemplates: 0 });
 }
 
 // ============================================================================
