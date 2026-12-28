@@ -1,11 +1,11 @@
 /**
  * Rank Coterie — built-in header/footer starter presets seed (ADDITIVE, idempotent).
  *
- * Materialises the ten code-defined starter templates (5 headers + 5 futuristic
- * footers) as real, editable `HeaderFooter` rows so they appear in the builder's
- * template list. Existing rows with the same name are refreshed in place; the
- * first header and first footer are marked as the global default only when the
- * tenant has no default of that type yet.
+ * Materialises every code-defined starter template (8 headers + 8 footers) as
+ * real, editable `HeaderFooter` rows so they appear in the builder's template
+ * list. Existing rows with the same name are refreshed in place; the first
+ * header and first footer are marked as the global default only when the tenant
+ * has no default of that type yet.
  *
  * The preset definitions live in `apps/web/lib/header-footer/presets.ts` (single
  * source of truth, shared with the admin starter gallery). Node imports that

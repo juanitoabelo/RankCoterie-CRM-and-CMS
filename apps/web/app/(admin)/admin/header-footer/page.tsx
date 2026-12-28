@@ -35,8 +35,9 @@ export default async function HeaderFooterListPage() {
           Starter Templates
         </h2>
         <p className="mt-1 max-w-2xl text-xs text-zinc-500">
-          Five ready-made headers (some pin to the top) and five futuristic
-          footers. Pick one to clone it into an editable template.
+          Ready-made headers (some pin to the top) and footers — including the
+          built-in starter designs and the custom site templates. Pick one to
+          clone it into an editable template.
         </p>
         <StarterTemplates />
       </section>

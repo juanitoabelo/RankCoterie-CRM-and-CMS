@@ -10,20 +10,42 @@ import {
 } from "./presets";
 import type { HeaderFooterBlock } from "./types";
 
-/** Flatten every block, including those nested inside row columns. */
+/** Flatten every block, including those nested inside rows, columns and sections. */
 function flatten(blocks: HeaderFooterBlock[]): HeaderFooterBlock[] {
   const out: HeaderFooterBlock[] = [];
   for (const block of blocks) {
     out.push(block);
-    const cols = (block.props as { columns?: Array<{ blocks?: HeaderFooterBlock[] }> })
-      .columns;
-    if (Array.isArray(cols)) {
-      for (const col of cols) {
+    const props = block.props as {
+      columns?: Array<{ blocks?: HeaderFooterBlock[] }>;
+      rows?: Array<{ props?: { columns?: Array<{ blocks?: HeaderFooterBlock[] }> } }>;
+    };
+    if (Array.isArray(props.columns)) {
+      for (const col of props.columns) {
         if (Array.isArray(col.blocks)) out.push(...flatten(col.blocks));
+      }
+    }
+    if (Array.isArray(props.rows)) {
+      for (const row of props.rows) {
+        for (const col of row.props?.columns ?? []) {
+          if (Array.isArray(col.blocks)) out.push(...flatten(col.blocks));
+        }
       }
     }
   }
   return out;
+}
+
+/** Collect every column in a layout tree, including inside sections. */
+function allColumns(preset: HeaderFooterPreset): Array<{ span?: number; spanSm?: number }> {
+  return flatten(preset.blocks).flatMap((block) => {
+    const props = block.props as {
+      columns?: Array<{ span?: number; spanSm?: number }>;
+      rows?: Array<{ props?: { columns?: Array<{ span?: number; spanSm?: number }> } }>;
+    };
+    const direct = props.columns ?? [];
+    const nested = (props.rows ?? []).flatMap((row) => row.props?.columns ?? []);
+    return [...direct, ...nested];
+  });
 }
 
 function allBlocks(preset: HeaderFooterPreset): HeaderFooterBlock[] {
@@ -31,10 +53,10 @@ function allBlocks(preset: HeaderFooterPreset): HeaderFooterBlock[] {
 }
 
 describe("header/footer starter presets", () => {
-  it("ships exactly five headers and five footers", () => {
-    expect(HEADER_PRESETS).toHaveLength(5);
-    expect(FOOTER_PRESETS).toHaveLength(5);
-    expect(ALL_HEADER_FOOTER_PRESETS).toHaveLength(10);
+  it("ships eight headers and eight footers", () => {
+    expect(HEADER_PRESETS).toHaveLength(8);
+    expect(FOOTER_PRESETS).toHaveLength(8);
+    expect(ALL_HEADER_FOOTER_PRESETS).toHaveLength(16);
   });
 
   it("has unique preset ids and block ids", () => {
@@ -92,14 +114,15 @@ describe("header/footer starter presets", () => {
   it("resolves presets by id", () => {
     expect(getPresetById("preset-header-classic")?.type).toBe("HEADER");
     expect(getPresetById("preset-footer-neon-grid")?.type).toBe("FOOTER");
+    for (const preset of ALL_HEADER_FOOTER_PRESETS) {
+      expect(getPresetById(preset.id)?.name).toBe(preset.name);
+    }
     expect(getPresetById("does-not-exist")).toBeUndefined();
   });
 
   it("defines an explicit mobile span for every column (no accidental full-width stacking)", () => {
     for (const preset of ALL_HEADER_FOOTER_PRESETS) {
-      const columns = preset.blocks.flatMap(
-        (b) => (b.props as { columns?: Array<{ spanSm?: number }> }).columns ?? [],
-      );
+      const columns = allColumns(preset);
       expect(columns.length).toBeGreaterThan(0);
       for (const col of columns) {
         expect(typeof col.spanSm).toBe("number");
@@ -107,20 +130,39 @@ describe("header/footer starter presets", () => {
     }
   });
 
-  it("keeps header rows on a single line on mobile (logo + menu, actions hidden)", () => {
+  it("keeps non-stacked header rows on a single line on mobile (logo + menu, actions hidden)", () => {
     for (const preset of HEADER_PRESETS) {
-      const rows = preset.blocks.filter((b) => b.type === "row");
+      const rows = flatten(preset.blocks).filter((b) => b.type === "row");
       expect(rows.length).toBeGreaterThan(0);
-      for (const row of rows) {
-        expect((row.props as { stackOnMobile?: boolean }).stackOnMobile).toBe(false);
-      }
 
-      // Logo (spanSm 8) + menu (spanSm 4) must fill exactly one 12-col row.
-      const firstRowCols = (
-        rows[0].props as { columns: Array<{ spanSm: number; blocks: HeaderFooterBlock[] }> }
-      ).columns.slice(0, 2);
-      const mobileRow = firstRowCols.reduce((sum, c) => sum + c.spanSm, 0);
-      expect(mobileRow).toBe(12);
+      for (const row of rows) {
+        const props = row.props as {
+          stackOnMobile?: boolean;
+          columns?: Array<{
+            spanSm?: number;
+            hideOnMobile?: boolean;
+            blocks?: HeaderFooterBlock[];
+          }>;
+        };
+        if (props.stackOnMobile !== false) continue;
+
+        // Visible columns in a non-stacked row must fill exactly one 12-col row.
+        // A column counts as hidden when it is hidden on mobile itself or every
+        // block inside it is hidden on mobile (e.g. a desktop-only CTA button).
+        const mobileRow = (props.columns ?? [])
+          .filter((c) => {
+            if (c.hideOnMobile) return false;
+            const blocks = c.blocks ?? [];
+            return !(
+              blocks.length > 0 &&
+              blocks.every(
+                (b) => (b.props as { hideOnMobile?: boolean }).hideOnMobile === true,
+              )
+            );
+          })
+          .reduce((sum, c) => sum + (c.spanSm ?? 0), 0);
+        expect(mobileRow).toBe(12);
+      }
     }
   });
 });
