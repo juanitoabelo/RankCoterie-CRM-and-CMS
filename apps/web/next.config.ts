@@ -42,6 +42,8 @@ const nextConfig: NextConfig = {
   // Seed/media assets include SVGs; the optimizer rejects them by default.
   // The sandboxing CSP neutralizes any script inside served SVGs.
   images: {
+    // Serve smaller modern formats first (AVIF then WebP; JPEG/PNG fallback).
+    formats: ["image/avif", "image/webp"],
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [

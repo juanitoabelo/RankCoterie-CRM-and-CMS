@@ -15,6 +15,8 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Monospace is mostly admin/code UI — do not preload it on every page.
+  preload: false,
 });
 
 const inter = Inter({
@@ -53,14 +55,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <style dangerouslySetInnerHTML={{ __html: renderGlobalStyleGuide(guide) }} />
         <style dangerouslySetInnerHTML={{ __html: renderThemeSettingsCSS(themeSettings, customFonts) }} />
         {googleFontHref && <GoogleFonts href={googleFontHref} />}
-        <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="" />
-        <link rel="preconnect" href="https://www.google.com" crossOrigin="" />
-        <link rel="preconnect" href="https://connect.facebook.net" crossOrigin="" />
-        <link rel="preconnect" href="https://static.cloudflareinsights.com" crossOrigin="" />
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.google.com" />
-        <link rel="dns-prefetch" href="https://connect.facebook.net" />
-        <link rel="dns-prefetch" href="https://static.cloudflareinsights.com" />
         {noindex && <meta name="robots" content="noindex, nofollow" />}
       </head>
       <body className="min-h-full flex flex-col">{children}</body>

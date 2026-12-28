@@ -178,9 +178,9 @@ export function fontStackFor(family: string, mono = false): string {
   return `'${sanitizeFontFamily(family)}', ${fallback}`;
 }
 
-/** Path the font bytes are served from. */
+/** Path the font bytes are served from (trailing slash avoids a 308 redirect). */
 export function fontFileUrl(id: string): string {
-  return `/api/custom-fonts/${id}`;
+  return `/api/custom-fonts/${id}/`;
 }
 
 /**

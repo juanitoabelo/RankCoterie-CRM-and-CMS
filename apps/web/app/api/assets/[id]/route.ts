@@ -29,7 +29,7 @@ export async function GET(
         "Content-Type": asset.mimeType,
         "Content-Length": String(asset.size),
         "Cache-Control": isPublicImage
-          ? "public, max-age=31536000, immutable"
+          ? "public, max-age=31536000, s-maxage=31536000, immutable, stale-while-revalidate=604800"
           : "private, no-store, max-age=0",
         "Content-Disposition": `${isPublicImage ? "inline" : "attachment"}; filename="${safeFilename}"`,
         "X-Content-Type-Options": "nosniff",

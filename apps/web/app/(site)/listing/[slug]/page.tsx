@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { prisma } from "@/modules/shared";
 import { renderLocalizedContent } from "@/lib/localization/render";
 import { parseJson } from "@/lib/listing-templates/render-utils";
@@ -231,10 +232,13 @@ export default async function ListingDetailPage({
   const userAgent = requestHeaders.get("user-agent") ?? "";
   const isCrawler = /bot|crawler|spider|crawling|preview/i.test(userAgent);
   if (!isPrefetch && !isCrawler) {
-    await prisma.listing.update({
-      where: { id: listing.id },
-      data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
-    }).catch(() => {});
+    // Run after the response so the write never delays the page.
+    after(() =>
+      prisma.listing.update({
+        where: { id: listing.id },
+        data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
+      }).catch(() => {}),
+    );
   }
 
   // "Related Companies" block: other live listings in the same categories.

@@ -75,6 +75,8 @@ function useMenuContext() {
  */
 export type PreviewViewport = "desktop" | "tablet" | "mobile";
 const PreviewViewportContext = createContext<PreviewViewport | null>(null);
+/** Only the header logo should preload; footer logos load lazily. */
+const EagerLogoContext = createContext(true);
 const PREVIEW_WIDTHS: Record<PreviewViewport, number> = {
   desktop: 1440,
   tablet: 768,
@@ -85,6 +87,7 @@ const PREVIEW_WIDTHS: Record<PreviewViewport, number> = {
 
 function LogoRenderer({ block }: { block: Block }) {
   const p = block.props as Record<string, unknown>;
+  const eagerLogo = useContext(EagerLogoContext);
   
   const sizeToCss = (v: unknown, fallback?: string): string | undefined => {
     if (v === undefined || v === null) return fallback;
@@ -139,9 +142,9 @@ function LogoRenderer({ block }: { block: Block }) {
                 className={`hover:opacity-75 ${imgScoped.className}`.trim()}
                 width={(p.imageWidth as number) || 174}
                 height={(p.imageHeight as number) || 140}
-                loading="eager"
+                loading={eagerLogo ? "eager" : "lazy"}
                 decoding="async"
-                priority
+                priority={eagerLogo}
                 sizes="(max-width: 640px) 140px, 174px"
               />
             </>
@@ -2474,12 +2477,15 @@ export default function HeaderFooterRenderer({
   containerSettings = DEFAULT_CONTAINER_SETTINGS,
   menus = {},
   previewViewport,
+  eagerLogo = true,
 }: {
   blocks: HeaderFooterBlock[];
   containerSettings?: ContainerSettings;
   menus?: MenuData;
   /** When set (builder canvas), responsive switching follows this instead of the window. */
   previewViewport?: PreviewViewport;
+  /** Preload the logo image. Set false for footers so only the header logo preloads. */
+  eagerLogo?: boolean;
 }) {
   const containerMargin = spacingToCssParts(containerSettings.margin);
   const containerPad = spacingToCssParts(containerSettings.padding);
@@ -2552,6 +2558,7 @@ export default function HeaderFooterRenderer({
     : undefined;
 
   return (
+    <EagerLogoContext.Provider value={eagerLogo}>
     <MenuContext.Provider value={menus}>
       <PreviewViewportContext.Provider value={previewViewport ?? null}>
         <div
@@ -2568,6 +2575,7 @@ export default function HeaderFooterRenderer({
         </div>
       </PreviewViewportContext.Provider>
     </MenuContext.Provider>
+    </EagerLogoContext.Provider>
   );
 }
 

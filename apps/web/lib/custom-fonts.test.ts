@@ -139,7 +139,7 @@ describe("renderFontFace", () => {
   it("emits a src pointing at the font route with the right format", () => {
     const css = renderFontFace(font({ id: "f1" }));
     expect(css).toContain("font-family: 'Rank Coterie Display';");
-    expect(css).toContain("url('/api/custom-fonts/f1') format('woff2')");
+    expect(css).toContain("url('/api/custom-fonts/f1/') format('woff2')");
     expect(css).toContain("font-weight: 400;");
     expect(css).toContain("font-style: normal;");
     expect(css).toContain("font-display: swap;");
@@ -165,7 +165,7 @@ describe("renderFontFace", () => {
   });
 
   it("only ever references the id in the url", () => {
-    expect(renderFontFace(font({ id: "../../etc/passwd" }))).toContain("url('/api/custom-fonts/../../etc/passwd')");
+    expect(renderFontFace(font({ id: "../../etc/passwd" }))).toContain("url('/api/custom-fonts/../../etc/passwd/')");
   });
 });
 

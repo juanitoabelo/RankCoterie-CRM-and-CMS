@@ -38,7 +38,7 @@ export async function GET(
       "Content-Type": font.mimeType,
       "Content-Length": String(font.size),
       // Uploads always get a fresh id, so the URL changes and this can be immutable.
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable, stale-while-revalidate=604800",
       "Access-Control-Allow-Origin": "*",
     },
   });

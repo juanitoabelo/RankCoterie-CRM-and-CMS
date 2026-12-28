@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import { type Block, type RowBlock, type SectionBlock, type StyleBreakpoints, type IconListBlock, type VideoBlock, type ContentSliderBlock, type ContentSliderType } from "@/lib/page-builder/types";
 import {
   renderColumnSpanClass,
@@ -9,12 +10,6 @@ import {
 import { renderStyleGuide, styleScopeClass, scopeDynamicStyle } from "@/lib/page-builder/style";
 import { elementStylesNode, renderElementStyles, type ElementStyles } from "@/lib/page-builder/element-style";
 import { renderLocalizedContent, type RegionContext } from "@/lib/localization/render";
-import SliderCarousel from "./SliderCarousel";
-import ContentSliderFrontend from "./ContentSliderFrontend";
-import ContentGridFrontend from "./ContentGridFrontend";
-import ProductGridFrontend from "./ProductGridFrontend";
-import BlogPostGridFrontend from "./BlogPostGridFrontend";
-import ApplyListingForm from "@/components/apply/ApplyListingForm";
 import {
   getEntranceAnimationClass,
   getVisibilityClasses,
@@ -45,6 +40,57 @@ import {
 import { BlockAdvancedFrame, DisplayConditionGate } from "./advanced-ui";
 import { SHARED_RENDERERS } from "./shared-blocks/renderers";
 import { PRODUCT_TEMPLATE_BLOCK_RENDERERS } from "@/components/storefront/ProductTemplateBlocks";
+
+// Heavy interactive blocks load as separate chunks so pages that do not use
+// them (for example a text + image homepage) do not download their code.
+const SliderCarousel = dynamic(() => import("./SliderCarousel"));
+const ContentSliderFrontend = dynamic(() => import("./ContentSliderFrontend"));
+const ContentGridFrontend = dynamic(() => import("./ContentGridFrontend"));
+const ProductGridFrontend = dynamic(() => import("./ProductGridFrontend"));
+const BlogPostGridFrontend = dynamic(() => import("./BlogPostGridFrontend"));
+const ApplyListingForm = dynamic(() => import("@/components/apply/ApplyListingForm"));
+
+/**
+ * Marks the first image block on the page (the LCP candidate) so it loads
+ * eagerly with high fetch priority instead of waiting on lazy loading.
+ */
+const EagerImageContext = React.createContext<string | null>(null);
+
+type NestableBlock = Block & {
+  props?: Record<string, unknown> & {
+    rows?: Block[];
+    columns?: { blocks?: Block[] }[];
+    blocks?: Block[];
+  };
+  children?: Block[];
+};
+
+function findFirstImageId(blocks: Block[]): string | null {
+  for (const raw of blocks ?? []) {
+    const block = raw as NestableBlock;
+    if (block.type === "image") return block.id;
+    const p = block.props ?? {};
+    if (Array.isArray(p.rows)) {
+      const found = findFirstImageId(p.rows);
+      if (found) return found;
+    }
+    if (Array.isArray(p.columns)) {
+      for (const column of p.columns) {
+        if (column && Array.isArray(column.blocks)) {
+          const found = findFirstImageId(column.blocks);
+          if (found) return found;
+        }
+      }
+    }
+    for (const nested of [p.blocks, block.children]) {
+      if (Array.isArray(nested)) {
+        const found = findFirstImageId(nested as Block[]);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
 
 /** Wrap a block's markup so per-breakpoint style-guide CSS applies to it. */
 function styleScope(block: Block, inner: React.ReactNode): React.ReactNode {
@@ -144,6 +190,7 @@ function TextBlock({ block, ctx }: { block: Block & { type: "text" }; ctx: Regio
 
 function ImageBlock({ block }: { block: Block & { type: "image" } }) {
   const p = block.props;
+  const isEager = React.useContext(EagerImageContext) === block.id;
   
   const sizeToCss = (v: unknown, fallback?: string): string | undefined => {
     if (v === undefined || v === null) return fallback;
@@ -198,7 +245,9 @@ function ImageBlock({ block }: { block: Block & { type: "image" } }) {
                 <img
                   src={p.src}
                   alt={p.alt}
-                  loading="lazy"
+                  loading={isEager ? "eager" : "lazy"}
+                  fetchPriority={isEager ? "high" : undefined}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className={`hover:opacity-75 ${imgScoped.className}`.trim()}
                   data-lp-el="image"
@@ -1462,9 +1511,12 @@ export default function BlockRenderer({
   blocks: Block[];
   ctx?: RegionContext;
 }) {
+  const eagerImageId = findFirstImageId(blocks);
   return (
-    <div>
-      <RenderBlocks blocks={blocks} ctx={ctx} />
-    </div>
+    <EagerImageContext.Provider value={eagerImageId}>
+      <div>
+        <RenderBlocks blocks={blocks} ctx={ctx} />
+      </div>
+    </EagerImageContext.Provider>
   );
 }

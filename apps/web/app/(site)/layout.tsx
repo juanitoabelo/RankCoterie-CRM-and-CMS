@@ -348,6 +348,7 @@ async function SiteFooter() {
             header: data.headerMenu?.items ?? [],
             footer: footerMenu?.items ?? [],
           }}
+          eagerLogo={false}
         />
       ) : (
         <>
@@ -396,6 +397,16 @@ async function SiteTracking() {
 
   return (
     <>
+      {/* Preconnect only to third-party origins that are actually configured. */}
+      {(ga4 || gtm) && (
+        <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="" />
+      )}
+      {fbPixel && (
+        <link rel="preconnect" href="https://connect.facebook.net" crossOrigin="" />
+      )}
+      {recaptchaSiteKey && (
+        <link rel="preconnect" href="https://www.google.com" crossOrigin="" />
+      )}
       {/* GSC verification: set the tag in Admin → My Company → analytics. */}
       {gscVerificationTag && (
         <meta name="google-site-verification" content={gscVerificationTag} />
@@ -404,12 +415,12 @@ async function SiteTracking() {
         <>
           <Script
             id="ga4-loader"
-            strategy="afterInteractive"
+            strategy="lazyOnload"
             src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4)}`}
           />
           <Script
             id="ga4-init"
-            strategy="afterInteractive"
+            strategy="lazyOnload"
             dangerouslySetInnerHTML={{
               __html: `
                 window.dataLayer = window.dataLayer || [];
@@ -424,7 +435,7 @@ async function SiteTracking() {
       {gtm && (
         <Script
           id="gtm-init"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
               (function(w,d,s,l,i){w[l]=w[l]||function(){
@@ -440,7 +451,7 @@ async function SiteTracking() {
       {fbPixel && (
         <Script
           id="fb-pixel-init"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
               !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
