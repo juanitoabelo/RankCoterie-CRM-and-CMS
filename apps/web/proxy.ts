@@ -23,6 +23,56 @@ const LEGACY_EXT = /\.(html?|php)$/i;
 const ADMIN_PREFIX = "/admin";
 const ADMIN_ROUTE = /^\/admin(?:\/|$)/;
 
+// Public storefront pages are the same for every visitor, so the CDN may cache
+// the HTML. Vercel reads `CDN-Cache-Control` (it wins over the `private`
+// Cache-Control that dynamic pages send) and Cloudflare reads
+// `Cloudflare-CDN-Cache-Control`. Browsers always revalidate. Logged-in users
+// and transactional pages stay private.
+const STOREFRONT_CDN_CACHE = "public, s-maxage=60, stale-while-revalidate=300";
+const STOREFRONT_CDN_HEADERS = ["CDN-Cache-Control", "Cloudflare-CDN-Cache-Control"] as const;
+const UNCACHEABLE_PATHS = [
+  /^\/apply(?:\/|$)/,
+  /^\/cart(?:\/|$)/,
+  /^\/checkout(?:\/|$)/,
+  /^\/claim(?:\/|$)/,
+  /^\/company(?:\/login)?(?:\/|$)/,
+  /^\/listing\/login(?:\/|$)/,
+  /^\/orders(?:\/|$)/,
+  /^\/pay(?:\/|$)/,
+  /^\/search(?:\/|$)/,
+  /^\/upgrade(?:\/|$)/,
+  /^\/wishlist(?:\/|$)/,
+];
+
+function storefrontCacheHeaders(pathname: string, req: NextRequest): Record<string, string> | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  if (ADMIN_ROUTE.test(pathname)) return null;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return null;
+  if (UNCACHEABLE_PATHS.some((pattern) => pattern.test(pathname))) return null;
+
+  // Never share HTML for a signed-in admin or company user, or for previews.
+  const hasSession = req.cookies
+    .getAll()
+    .some(
+      (cookie) =>
+        cookie.name === SESSION_COOKIE ||
+        cookie.name.startsWith("canopy_") ||
+        cookie.name === "__prerender_bypass" ||
+        cookie.name === "__next_preview_data",
+    );
+  if (hasSession) {
+    return { "Cache-Control": "private, no-store" };
+  }
+
+  const headers: Record<string, string> = {
+    "Cache-Control": "public, max-age=0, must-revalidate",
+  };
+  for (const name of STOREFRONT_CDN_HEADERS) {
+    headers[name] = STOREFRONT_CDN_CACHE;
+  }
+  return headers;
+}
+
 function legacyGRedirect(pathname: string, req: NextRequest): NextResponse | null {
   if (!pathname.startsWith(G_PREFIX)) return null;
 
@@ -119,7 +169,14 @@ export async function proxy(req: NextRequest) {
   // layout for page layouts and the admin layout for permission checks).
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", pathname);
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const cacheHeaders = storefrontCacheHeaders(pathname, req);
+  if (cacheHeaders) {
+    for (const [name, value] of Object.entries(cacheHeaders)) {
+      response.headers.set(name, value);
+    }
+  }
+  return response;
 }
 
 export const config = {
