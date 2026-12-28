@@ -17,6 +17,7 @@ import {
   defaultFullwidthBlocks,
   defaultSidebarBlocks,
 } from "@/lib/content-page-template/types";
+import { CONTENT_PAGE_TEMPLATE_PRESETS } from "@/lib/content-page-template/presets";
 
 export type CpTemplateLayoutTag = "FULLWIDTH" | "SIDEBAR";
 
