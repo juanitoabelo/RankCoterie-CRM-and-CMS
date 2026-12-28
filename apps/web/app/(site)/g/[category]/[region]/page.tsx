@@ -30,18 +30,13 @@ import { resolveRegionFaqs, resolveRegionTemplateView } from "@/lib/directory/re
 import { hasBlockOfType } from "@/lib/page-builder/tree";
 import GeoCategoryTemplateRenderer from "@/components/admin/geo-category-template-builder/GeoCategoryTemplateRenderer";
 import RegionListings from "@/components/RegionListings";
+import RegionListingsFiltered from "@/components/RegionListingsFiltered";
 import RegionFilterBar from "@/components/RegionFilterBar";
 
 export const revalidate = 3600;
 
 interface Props {
   params: Promise<{ category: string; region: string }>;
-  searchParams: Promise<{ 
-    sort?: string; 
-    tier?: string; 
-    rating?: string;
-    page?: string;
-  }>;
 }
 
 export async function generateStaticParams() {
@@ -51,9 +46,8 @@ export async function generateStaticParams() {
   return categories.flatMap((c) => regions.map((r) => ({ category: c.slug, region: r.slug })));
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, region } = await params;
-  const { sort, tier } = await searchParams;
   const repo = await getCatalogRepo();
   const [cat, reg] = await Promise.all([
     repo.getCategoryBySlug(category),
@@ -61,16 +55,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   ]);
   if (!cat || !reg) return {};
   const indexable = await resolveRegionIndexable(repo, cat.id, reg);
-  const metadata = regionGeoMetadata(cat, reg, { indexable });
-  const sortLabel = sort ? ` - Sorted by ${sort}` : "";
-  const tierLabel = tier ? ` - ${tier}` : "";
-  const baseTitle = typeof metadata.title === "string" ? metadata.title : cat.title;
-  return { ...metadata, title: `${baseTitle}${sortLabel}${tierLabel}` };
+  return regionGeoMetadata(cat, reg, { indexable });
 }
 
-export default async function RegionPage({ params, searchParams }: Props) {
+export default async function RegionPage({ params }: Props) {
   const { category, region } = await params;
-  const { sort = "featured", tier, rating, page = "1" } = await searchParams;
   const repo = await getCatalogRepo();
   const [cat, reg] = await Promise.all([
     repo.getCategoryBySlug(category),
@@ -271,22 +260,25 @@ export default async function RegionPage({ params, searchParams }: Props) {
                 <RegionFilterBar
                   categorySlug={cat.slug}
                   regionSlug={reg.slug}
-                  currentSort={sort}
-                  currentTier={tier ?? ""}
-                  currentRating={rating ?? ""}
+                  currentSort="featured"
+                  currentTier=""
+                  currentRating=""
                 />
               )}
 
-              <RegionListings
+              <RegionListingsFiltered
                 categorySlug={cat.slug}
                 regionSlug={reg.slug}
-                categoryId={cat.id}
-                regionId={reg.id}
                 regionCtx={listingCtx}
-                page={parseInt(page, 10)}
-                sort={sort}
-                tierFilter={tier}
-                ratingFilter={rating}
+                fallback={
+                  <RegionListings
+                    categorySlug={cat.slug}
+                    regionSlug={reg.slug}
+                    categoryId={cat.id}
+                    regionId={reg.id}
+                    regionCtx={listingCtx}
+                  />
+                }
               />
             </>
           }
@@ -388,21 +380,24 @@ export default async function RegionPage({ params, searchParams }: Props) {
       <RegionFilterBar
         categorySlug={cat.slug}
         regionSlug={reg.slug}
-        currentSort={sort}
-        currentTier={tier ?? ""}
-        currentRating={rating ?? ""}
+        currentSort="featured"
+        currentTier=""
+        currentRating=""
       />
 
-      <RegionListings
+      <RegionListingsFiltered
         categorySlug={cat.slug}
         regionSlug={reg.slug}
-        categoryId={cat.id}
-        regionId={reg.id}
         regionCtx={listingCtx}
-        page={parseInt(page, 10)}
-        sort={sort}
-        tierFilter={tier}
-        ratingFilter={rating}
+        fallback={
+          <RegionListings
+            categorySlug={cat.slug}
+            regionSlug={reg.slug}
+            categoryId={cat.id}
+            regionId={reg.id}
+            regionCtx={listingCtx}
+          />
+        }
       />
     </div>
   );

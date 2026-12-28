@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { resolveBlogTemplate, parseBlogTemplateData } from "@/modules/blog-template";
 import BlogTemplateRenderer from "@/components/admin/blog-template-builder/BlogTemplateRenderer";
 
-export const revalidate = 0;
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

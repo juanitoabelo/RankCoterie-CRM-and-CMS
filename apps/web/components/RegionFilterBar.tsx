@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 const SORT_OPTIONS = [
   { value: "featured", label: "Featured First" },
@@ -23,6 +24,11 @@ const RATING_OPTIONS = [
   { value: "3", label: "3+ Stars" },
 ] as const;
 
+/**
+ * Filter bar for static region pages. It reads the query string only after
+ * mount (window.location.search) so the page stays static and the server
+ * markup matches the first client render.
+ */
 export default function RegionFilterBar({
   categorySlug,
   regionSlug,
@@ -37,15 +43,35 @@ export default function RegionFilterBar({
   currentRating: string;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [sort, setSort] = useState(currentSort);
+  const [tier, setTier] = useState(currentTier);
+  const [rating, setRating] = useState(currentRating);
+
+  useEffect(() => {
+    const read = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSort(params.get("sort") ?? "featured");
+      setTier(params.get("tier") ?? "");
+      setRating(params.get("rating") ?? "");
+    };
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
 
   const updateParams = (updates: Record<string, string | undefined>) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     Object.entries(updates).forEach(([key, value]) => {
       if (value) params.set(key, value);
       else params.delete(key);
     });
     params.delete("page"); // Reset to page 1
+    const nextSort = params.get("sort") ?? "featured";
+    const nextTier = params.get("tier") ?? "";
+    const nextRating = params.get("rating") ?? "";
+    setSort(nextSort);
+    setTier(nextTier);
+    setRating(nextRating);
     router.push(`/g/${categorySlug}/${regionSlug}/?${params.toString()}`);
   };
 
@@ -54,7 +80,7 @@ export default function RegionFilterBar({
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-sm font-medium text-zinc-700">Sort:</label>
         <select
-          value={currentSort}
+          value={sort}
           onChange={(e) => updateParams({ sort: e.target.value })}
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >
@@ -69,7 +95,7 @@ export default function RegionFilterBar({
       <div className="flex items-center gap-2">
         <label className="text-sm font-medium text-zinc-700">Tier:</label>
         <select
-          value={currentTier}
+          value={tier}
           onChange={(e) => updateParams({ tier: e.target.value || undefined })}
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >
@@ -84,7 +110,7 @@ export default function RegionFilterBar({
       <div className="flex items-center gap-2">
         <label className="text-sm font-medium text-zinc-700">Rating:</label>
         <select
-          value={currentRating}
+          value={rating}
           onChange={(e) => updateParams({ rating: e.target.value || undefined })}
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >

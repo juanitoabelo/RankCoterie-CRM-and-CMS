@@ -13,7 +13,7 @@ import { parseListingTemplateData } from "@/lib/listing-templates/tree-types";
 import type { ListingBlock, SidebarWidget } from "@/lib/listing-templates/types";
 import { sanitizeHtml } from "@/lib/style-guide";
 
-export const revalidate = 0;
+export const revalidate = 300;
 
 /** Legacy company pages stored file paths ("/img/…") or asset ids — accept both. */
 function imgSrc(v: string | null): string {

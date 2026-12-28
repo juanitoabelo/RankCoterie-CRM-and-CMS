@@ -1,6 +1,4 @@
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
-import { after } from "next/server";
 import { prisma } from "@/modules/shared";
 import { renderLocalizedContent } from "@/lib/localization/render";
 import { parseJson } from "@/lib/listing-templates/render-utils";
@@ -11,7 +9,8 @@ import {
   type RegionRow,
 } from "@/components/site/listing/listing-view-model";
 import DefaultListingTemplate from "@/components/site/listing/DefaultListingTemplate";
-import ConversionTracker from "@/components/analytics/ConversionTracker";
+import ListingLeadBanner from "@/components/site/ListingLeadBanner";
+import ListingViewTracker from "@/components/site/ListingViewTracker";
 import ListingTemplateRenderer from "@/components/site/listing/ListingTemplateRenderer";
 import ListingTemplateTreeRenderer from "@/components/site/listing/ListingTemplateTreeRenderer";
 import { parseListingTemplateData } from "@/lib/listing-templates/tree-types";
@@ -19,7 +18,8 @@ import { isListingVisible } from "@/lib/directory/visibility";
 import type { ListingBlock, SidebarWidget } from "@/lib/listing-templates/types";
 import type { Metadata } from "next";
 
-export const revalidate = 0;
+// Regenerated in the background at most every 5 minutes and served from the CDN.
+export const revalidate = 300;
 
 type JsonLdListing = {
   title: string;
@@ -168,13 +168,10 @@ export async function generateMetadata({
 
 export default async function ListingDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lead?: string; leadError?: string }>;
 }) {
   const { slug } = await params;
-  const { lead, leadError } = await searchParams;
   const siteUrl = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
   const listing = await prisma.listing.findUnique({
@@ -225,21 +222,8 @@ export default async function ListingDetailPage({
     select: { id: true, state: true, stateFull: true, city: true },
   });
 
-  // Increment the view count for real page visits only. Link prefetches and
-  // crawlers must not inflate it.
-  const requestHeaders = await headers();
-  const isPrefetch = requestHeaders.get("next-router-prefetch") === "1";
-  const userAgent = requestHeaders.get("user-agent") ?? "";
-  const isCrawler = /bot|crawler|spider|crawling|preview/i.test(userAgent);
-  if (!isPrefetch && !isCrawler) {
-    // Run after the response so the write never delays the page.
-    after(() =>
-      prisma.listing.update({
-        where: { id: listing.id },
-        data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
-      }).catch(() => {}),
-    );
-  }
+  // View counts are recorded by ListingViewTracker (a small client beacon) so
+  // this page never reads request headers and can be statically regenerated.
 
   // "Related Companies" block: other live listings in the same categories.
   const relatedRows = await prisma.listing.findMany({
@@ -292,19 +276,8 @@ export default async function ListingDetailPage({
 
   return (
     <div className="contents" data-analytics-content-id={listing.id} data-analytics-content-type="listing">
-      {lead === "sent" && (
-        <>
-          <ConversionTracker eventType="lead_submit" contentId={listing.id} metadata={{ source: "listing" }} />
-          <div className="mx-auto mt-6 max-w-5xl rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            Thanks — your message was sent. This business will get back to you shortly.
-          </div>
-        </>
-      )}
-      {lead === "error" && (
-        <div className="mx-auto mt-6 max-w-5xl rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {leadError || "Could not send your message. Please try again."}
-        </div>
-      )}
+      <ListingLeadBanner listingId={listing.id} />
+      <ListingViewTracker listingId={listing.id} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

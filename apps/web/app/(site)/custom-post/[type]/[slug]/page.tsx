@@ -9,7 +9,7 @@ import { sanitizeHtml } from "@/lib/style-guide";
 import { asCustomPostValues, getPublicCustomFields } from "@/lib/custom-posts/public-fields";
 import CustomPostComments from "@/app/(site)/components/CustomPostComments";
 
-export const revalidate = 0;
+export const revalidate = 300;
 
 type Props = { params: Promise<{ type: string; slug: string }> };
 

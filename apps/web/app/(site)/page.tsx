@@ -7,7 +7,8 @@ import type { Block } from "@/lib/page-builder/types";
 import type { Metadata } from "next";
 import { cache } from "react";
 
-export const revalidate = 0;
+// Regenerated in the background at most every 5 minutes and served from the CDN.
+export const revalidate = 300;
 
 const getHomepagePage = cache(() =>
   prisma.page.findFirst({

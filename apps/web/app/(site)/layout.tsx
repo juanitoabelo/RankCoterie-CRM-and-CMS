@@ -1,19 +1,21 @@
 import Link from "next/link";
 import Script from "next/script";
-import { headers } from "next/headers";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { prisma, TENANT_ID } from "@/modules/shared";
 import { safeDb } from "@/lib/db-resilient";
-import { loadSharedSiteLayoutCache, loadSiteLayoutCache } from "@/lib/site-layout-cache";
+import { loadSharedSiteLayoutCache } from "@/lib/site-layout-cache";
 import type { StyleGuide } from "@/lib/style-guide";
 import { DEFAULT_THEME_SETTINGS, type ThemeSettings } from "@/lib/theme-settings";
 import { DEFAULT_HEADER_BLOCKS, DEFAULT_FOOTER_BLOCKS, type HeaderFooterBlock, type ContainerSettings, DEFAULT_CONTAINER_SETTINGS } from "@/lib/header-footer/types";
 import { resolveHeaderFooter, parseHeaderFooterData } from "@/modules/header-footer";
 import HeaderFooterRenderer from "@/components/admin/header-footer-builder/HeaderFooterRenderer";
-import { resolvePageLayout, parsePageLayoutData } from "@/modules/page-layout";
+import { parsePageLayoutData } from "@/modules/page-layout";
 import type { PageLayoutBlock } from "@/lib/page-layout/types";
-import PageLayoutRenderer from "@/components/admin/page-layout-builder/PageLayoutRenderer";
+import PageLayoutGate, {
+  type ClientPageLayout,
+  type ClientPageLayoutAssignment,
+} from "@/components/site/PageLayoutGate";
 import CartIcon from "@/components/storefront/CartIcon";
 import WishlistSync from "@/components/storefront/WishlistSync";
 import RecaptchaProvider from "@/components/site/RecaptchaProvider";
@@ -54,17 +56,9 @@ interface SharedLayoutCache {
   headerContainerSettings: ContainerSettings;
   footerBlocks: HeaderFooterBlock[];
   footerContainerSettings: ContainerSettings;
+  pageLayouts: ClientPageLayout[];
+  pageLayoutAssignments: ClientPageLayoutAssignment[];
 }
-
-interface PageLayoutCache {
-  pageLayoutBlocks: PageLayoutBlock[];
-  pageLayoutContainerSettings: ContainerSettings;
-}
-
-const EMPTY_PAGE_LAYOUT: PageLayoutCache = {
-  pageLayoutBlocks: [],
-  pageLayoutContainerSettings: DEFAULT_CONTAINER_SETTINGS,
-};
 
 function safeScriptValue(value: string) {
   return JSON.stringify(value).replace(/</g, "\\u003c");
@@ -91,6 +85,8 @@ async function getSharedLayoutData(): Promise<SharedLayoutCache> {
       footerMenu,
       resolvedHeader,
       resolvedFooter,
+      pageLayoutRows,
+      pageLayoutAssignments,
     ] =
       await Promise.all([
         companyByTenant,
@@ -125,6 +121,25 @@ async function getSharedLayoutData(): Promise<SharedLayoutCache> {
         ),
         resolveHeaderFooter("HEADER").catch(() => null),
         resolveHeaderFooter("FOOTER").catch(() => null),
+        // Page Layout Builder templates. Resolved per pathname on the client
+        // (PageLayoutGate) so no request header is read during rendering — that
+        // keeps static and ISR pages possible for the whole storefront.
+        safeDb(
+          () =>
+            prisma.pageLayout.findMany({
+              where: { tenantId: TENANT_ID },
+              select: { id: true, isDefault: true, data: true },
+            }),
+          [] as Array<{ id: string; isDefault: boolean; data: string | null }>,
+        ),
+        safeDb(
+          () =>
+            prisma.pageLayoutAssignment.findMany({
+              where: { tenantId: TENANT_ID },
+              select: { pageLayoutId: true, pageId: true, priority: true },
+            }),
+          [] as Array<{ pageLayoutId: string; pageId: string | null; priority: number }>,
+        ),
       ]);
 
     const companyById = tenant?.companyId
@@ -167,25 +182,26 @@ async function getSharedLayoutData(): Promise<SharedLayoutCache> {
       headerContainerSettings,
       footerBlocks,
       footerContainerSettings,
+      pageLayouts: pageLayoutRows.flatMap((row) => {
+        const parsed = parsePageLayoutData(row.data);
+        if (parsed.blocks.length === 0) return [];
+        return [
+          {
+            id: row.id,
+            isDefault: row.isDefault,
+            blocks: parsed.blocks as PageLayoutBlock[],
+            containerSettings: parsed.containerSettings,
+          },
+        ];
+      }),
+      pageLayoutAssignments: pageLayoutAssignments
+        .filter((row) => row.pageId !== null)
+        .map((row) => ({
+          pageLayoutId: row.pageLayoutId,
+          pageId: row.pageId,
+          priority: row.priority,
+        })),
     };
-  });
-}
-
-async function getPageLayoutData(pathname: string): Promise<PageLayoutCache> {
-  return loadSiteLayoutCache(pathname, async () => {
-    try {
-      const resolved = await resolvePageLayout({ pathname });
-      if (resolved) {
-        const parsed = parsePageLayoutData(resolved.data);
-        return {
-          pageLayoutBlocks: parsed.blocks,
-          pageLayoutContainerSettings: parsed.containerSettings,
-        };
-      }
-    } catch {
-      // Page layout models may not exist yet — fall back to the route's page.
-    }
-    return EMPTY_PAGE_LAYOUT;
   });
 }
 
@@ -484,21 +500,12 @@ async function SiteTracking() {
 }
 
 async function SitePageLayout({ children }: { children: React.ReactNode }) {
-  const hdrs = await headers();
-  const pathname =
-    hdrs.get("x-pathname") ??
-    hdrs.get("x-nextjs-pathname") ??
-    hdrs.get("next-url") ??
-    "/";
-  const data = await getPageLayoutData(pathname);
-
-  return data.pageLayoutBlocks.length > 0 ? (
-    <PageLayoutRenderer
-      blocks={data.pageLayoutBlocks}
-      containerSettings={data.pageLayoutContainerSettings}
-    />
-  ) : (
-    children
+  const data = await getSharedLayoutData();
+  if (data.pageLayouts.length === 0) return <>{children}</>;
+  return (
+    <PageLayoutGate layouts={data.pageLayouts} assignments={data.pageLayoutAssignments}>
+      {children}
+    </PageLayoutGate>
   );
 }
 

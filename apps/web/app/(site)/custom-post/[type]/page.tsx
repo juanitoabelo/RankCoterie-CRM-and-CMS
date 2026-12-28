@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CustomPostTypeArchiveContent, getCustomPostTypeArchive } from "../../components/CustomPostTypeArchive";
 
-export const revalidate = 0;
+export const revalidate = 300;
 
 type Props = { params: Promise<{ type: string }> };
 
