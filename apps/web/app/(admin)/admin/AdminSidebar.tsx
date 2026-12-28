@@ -118,7 +118,7 @@ export default function AdminSidebar({
       ) : null}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-r border-[#E2E8F0] bg-white transition-transform duration-200 md:w-60 md:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-r border-[#E2E8F0] bg-white transition-transform duration-200 md:w-60 md:translate-x-0 admin-sidebar-scroll ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <Link href="/admin" onClick={() => setMobileOpen(false)} aria-label="Rank Coterie admin home" className="flex h-20 shrink-0 items-center border-b border-[#122541] bg-[#0A192F] px-4">
           <img
