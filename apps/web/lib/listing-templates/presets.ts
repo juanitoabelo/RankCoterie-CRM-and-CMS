@@ -370,6 +370,150 @@ export const DIRECTORY_PRESET_TEMPLATES: PresetTemplate[] = [
       ),
     ],
   },
+
+  {
+    name: "Abelo Creative Listing",
+    slug: "abelo-creative-listing",
+    description: "Custom Layout for Abelo Creative page Display",
+    layout: "sidebar",
+    heroVariant: "default",
+    containerSettings: {
+      wrap: "nowrap",
+      cssId: "",
+      width: "full",
+      bgSize: "cover",
+      gapCol: 0,
+      gapRow: 0,
+      margin: { top: 0, left: 0, right: 0, bottom: 0 },
+      zindex: 0,
+      padding: { top: 0, left: 0, right: 0, bottom: 0 },
+      bgRepeat: "no-repeat",
+      maxWidth: 1200,
+      direction: "column",
+      minHeight: 0,
+      alignItems: "stretch",
+      bgPosition: "center center",
+      cssClasses: "",
+      borderStyle: "none",
+      borderWidth: 0,
+      borderRadius: 0,
+      justifyContent: "flex-start",
+      overlayOpacity: 0,
+    },
+    blocks: [
+      {
+        id: "default-listing-hero",
+        type: "listingHero",
+        props: { variant: "default", showCover: true, showAvatar: true, showBadges: true, showAddress: true, showContact: true, showSummary: false, showBreadcrumb: true },
+      },
+      {
+        id: "default-listing-section",
+        type: "section",
+        props: {
+          rows: [
+            {
+              id: "default-listing-row",
+              type: "row",
+              props: {
+                gap: 24,
+                align: "stretch",
+                width: "full",
+                columns: [
+                  {
+                    id: "default-listing-col-main",
+                    span: 8,
+                    blocks: [
+                      {
+                        id: "default-listing-about",
+                        type: "listingAbout",
+                        props: { heading: "About Abelo Creative Listing" },
+                      },
+                      {
+                        id: "default-listing-description",
+                        type: "listingDescription",
+                        props: { heading: "Description" },
+                      },
+                      {
+                        id: "default-listing-details",
+                        type: "listingDetails",
+                        props: {
+                          items: ["categories", "areas", "specialties", "amenities", "certifications", "insurance", "hours"],
+                          heading: "Details",
+                        },
+                      },
+                      {
+                        id: "default-listing-gallery",
+                        type: "listingGallery",
+                        props: { limit: 4, hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-listing-reviews",
+                        type: "listingReviews",
+                        props: { limit: 3, heading: "Reviews", showCount: true, hideIfEmpty: true, showResponse: true },
+                      },
+                      {
+                        id: "default-listing-review-form",
+                        type: "listingReviewForm",
+                        props: { heading: "Write a Review" },
+                      },
+                    ],
+                  },
+                  {
+                    id: "default-listing-col-side",
+                    span: 4,
+                    blocks: [
+                      {
+                        id: "default-listing-contact",
+                        type: "listingContactForm",
+                        props: { title: "Contact This Business" },
+                      },
+                      {
+                        id: "default-listing-facts",
+                        type: "listingQuickFacts",
+                        props: {},
+                      },
+                      {
+                        id: "default-listing-hours",
+                        type: "listingHours",
+                        props: { title: "Hours" },
+                      },
+                      {
+                        id: "default-listing-areas",
+                        type: "listingAreas",
+                        props: { title: "Areas Served" },
+                      },
+                      {
+                        id: "default-listing-categories",
+                        type: "listingCategories",
+                        props: { title: "Categories" },
+                      },
+                      {
+                        id: "default-listing-social",
+                        type: "listingSocial",
+                        props: { title: "Connect" },
+                      },
+                      {
+                        id: "default-listing-claim",
+                        type: "listingClaim",
+                        props: {},
+                      },
+                    ],
+                  },
+                ],
+                paddingY: 40,
+                fullWidth: true,
+                stackOnMobile: true,
+              },
+            },
+          ],
+          width: "full",
+          bgImage: "",
+          paddingTop: 40,
+          paddingBottom: 40,
+        },
+      },
+    ] as unknown as ListingTemplateBlock[],
+  },
 ];
 
 /* ── Company Listing presets (/LandingPage/[slug]) ──────────────────────── */
@@ -502,6 +646,602 @@ export const COMPANY_PRESET_TEMPLATES: PresetTemplate[] = [
       relatedBand("signature"),
       stickyCta("signature"),
     ],
+  },
+
+  {
+    name: "Abelo Creative Marketing",
+    slug: "abelo-creative-marketing",
+    description: "Marketing landing Page for Abelo Creative",
+    layout: "sidebar",
+    heroVariant: "default",
+    containerSettings: {
+      wrap: "nowrap",
+      cssId: "",
+      width: "full",
+      bgSize: "cover",
+      gapCol: 0,
+      gapRow: 0,
+      margin: { top: 0, left: 0, right: 0, bottom: 0 },
+      zindex: 0,
+      padding: { top: 0, left: 0, right: 0, bottom: 0 },
+      bgRepeat: "no-repeat",
+      maxWidth: 1200,
+      direction: "column",
+      minHeight: 0,
+      alignItems: "stretch",
+      bgPosition: "center center",
+      cssClasses: "",
+      borderStyle: "none",
+      borderWidth: 0,
+      borderRadius: 0,
+      justifyContent: "flex-start",
+      overlayOpacity: 0,
+    },
+    blocks: [
+      {
+        id: "default-listing-hero",
+        type: "listingHero",
+        props: { variant: "default", showCover: true, showAvatar: true, showBadges: true, showAddress: true, showContact: true, showSummary: false, showBreadcrumb: true },
+      },
+      {
+        id: "default-listing-section",
+        type: "section",
+        props: {
+          rows: [
+            {
+              id: "default-listing-row",
+              type: "row",
+              props: {
+                gap: 24,
+                align: "stretch",
+                width: "full",
+                columns: [
+                  {
+                    id: "default-listing-col-main",
+                    span: 8,
+                    blocks: [
+                      {
+                        id: "default-listing-about",
+                        type: "listingAbout",
+                        props: { heading: "About" },
+                      },
+                      {
+                        id: "default-listing-description",
+                        type: "listingDescription",
+                        props: { heading: "Description" },
+                      },
+                      {
+                        id: "default-listing-details",
+                        type: "listingDetails",
+                        props: {
+                          items: ["categories", "areas", "specialties", "amenities", "certifications", "insurance", "hours"],
+                          heading: "Details",
+                        },
+                      },
+                      {
+                        id: "default-listing-gallery",
+                        type: "listingGallery",
+                        props: { limit: 4, hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-listing-reviews",
+                        type: "listingReviews",
+                        props: { limit: 3, heading: "Reviews", showCount: true, hideIfEmpty: true, showResponse: true },
+                      },
+                      {
+                        id: "default-listing-review-form",
+                        type: "listingReviewForm",
+                        props: { heading: "Write a Review" },
+                      },
+                    ],
+                  },
+                  {
+                    id: "default-listing-col-side",
+                    span: 4,
+                    blocks: [
+                      {
+                        id: "default-listing-contact",
+                        type: "listingContactForm",
+                        props: { title: "Contact This Business", textColor: "#af1212", fontFamily: "'Courier New', Courier, monospace" },
+                      },
+                      {
+                        id: "default-listing-facts",
+                        type: "listingQuickFacts",
+                        props: {},
+                      },
+                      {
+                        id: "default-listing-hours",
+                        type: "listingHours",
+                        props: { title: "Hours" },
+                      },
+                      {
+                        id: "default-listing-areas",
+                        type: "listingAreas",
+                        props: { title: "Areas Served" },
+                      },
+                      {
+                        id: "default-listing-categories",
+                        type: "listingCategories",
+                        props: { title: "Categories" },
+                      },
+                      {
+                        id: "default-listing-social",
+                        type: "listingSocial",
+                        props: { title: "Connect" },
+                      },
+                      {
+                        id: "default-listing-claim",
+                        type: "listingClaim",
+                        props: { bgType: "classic" },
+                      },
+                    ],
+                  },
+                ],
+                paddingY: 40,
+                fullWidth: true,
+                stackOnMobile: true,
+              },
+            },
+          ],
+          width: "full",
+          bgImage: "",
+          paddingTop: 40,
+          paddingBottom: 40,
+        },
+      },
+    ] as unknown as ListingTemplateBlock[],
+  },
+
+  {
+    name: "Abelo Creative",
+    slug: "abelo-creative",
+    description: "",
+    layout: "sidebar",
+    heroVariant: "default",
+    containerSettings: {
+      wrap: "nowrap",
+      cssId: "",
+      width: "full",
+      bgSize: "cover",
+      gapCol: 0,
+      gapRow: 0,
+      margin: { top: 0, left: 0, right: 0, bottom: 0 },
+      zindex: 0,
+      padding: { top: 0, left: 0, right: 0, bottom: 0 },
+      bgRepeat: "no-repeat",
+      maxWidth: 1200,
+      direction: "column",
+      minHeight: 0,
+      alignItems: "stretch",
+      bgPosition: "center center",
+      cssClasses: "",
+      borderStyle: "none",
+      borderWidth: 0,
+      borderRadius: 0,
+      justifyContent: "flex-start",
+      overlayOpacity: 0,
+    },
+    blocks: [
+      {
+        id: "default-listing-hero",
+        type: "listingHero",
+        props: { variant: "default", showCover: true, showAvatar: true, showBadges: true, showAddress: true, showContact: true, showSummary: false, showBreadcrumb: true },
+      },
+      {
+        id: "default-listing-section",
+        type: "section",
+        props: {
+          rows: [
+            {
+              id: "default-listing-row",
+              type: "row",
+              props: {
+                gap: 24,
+                align: "stretch",
+                width: "full",
+                columns: [
+                  {
+                    id: "default-listing-col-main",
+                    span: 8,
+                    blocks: [
+                      {
+                        id: "default-listing-about",
+                        type: "listingAbout",
+                        props: { heading: "About" },
+                      },
+                      {
+                        id: "default-listing-description",
+                        type: "listingDescription",
+                        props: { heading: "Description" },
+                      },
+                      {
+                        id: "default-listing-details",
+                        type: "listingDetails",
+                        props: {
+                          items: ["categories", "areas", "specialties", "amenities", "certifications", "insurance", "hours"],
+                          heading: "Details",
+                        },
+                      },
+                      {
+                        id: "default-listing-gallery",
+                        type: "listingGallery",
+                        props: { limit: 4, hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-listing-reviews",
+                        type: "listingReviews",
+                        props: { limit: 3, heading: "Reviews", showCount: true, hideIfEmpty: true, showResponse: true },
+                      },
+                      {
+                        id: "default-listing-review-form",
+                        type: "listingReviewForm",
+                        props: { heading: "Write a Review" },
+                      },
+                    ],
+                  },
+                  {
+                    id: "default-listing-col-side",
+                    span: 4,
+                    blocks: [
+                      {
+                        id: "default-listing-contact",
+                        type: "listingContactForm",
+                        props: { title: "Contact This Business" },
+                      },
+                      {
+                        id: "default-listing-facts",
+                        type: "listingQuickFacts",
+                        props: {},
+                      },
+                      {
+                        id: "default-listing-hours",
+                        type: "listingHours",
+                        props: { title: "Hours" },
+                      },
+                      {
+                        id: "default-listing-areas",
+                        type: "listingAreas",
+                        props: { title: "Areas Served" },
+                      },
+                      {
+                        id: "default-listing-categories",
+                        type: "listingCategories",
+                        props: { title: "Categories" },
+                      },
+                      {
+                        id: "default-listing-social",
+                        type: "listingSocial",
+                        props: { title: "Connect" },
+                      },
+                      {
+                        id: "default-listing-claim",
+                        type: "listingClaim",
+                        props: {},
+                      },
+                    ],
+                  },
+                ],
+                paddingY: 40,
+                fullWidth: true,
+                stackOnMobile: true,
+              },
+            },
+          ],
+          width: "full",
+          bgImage: "",
+          paddingTop: 40,
+          paddingBottom: 40,
+        },
+      },
+    ] as unknown as ListingTemplateBlock[],
+  },
+
+  {
+    name: "Company Listing Custo Template",
+    slug: "company-listing-custo-template",
+    description: "Custom Single Page template for Company Listing",
+    layout: "sidebar",
+    heroVariant: "default",
+    containerSettings: {
+      wrap: "nowrap",
+      cssId: "",
+      width: "full",
+      bgSize: "cover",
+      gapCol: 0,
+      gapRow: 0,
+      margin: { top: 0, left: 0, right: 0, bottom: 0 },
+      zindex: 0,
+      padding: { top: 0, left: 0, right: 0, bottom: 0 },
+      bgRepeat: "no-repeat",
+      maxWidth: 1200,
+      direction: "column",
+      minHeight: 0,
+      alignItems: "stretch",
+      bgPosition: "center center",
+      cssClasses: "",
+      borderStyle: "none",
+      borderWidth: 0,
+      borderRadius: 0,
+      justifyContent: "flex-start",
+      overlayOpacity: 0,
+    },
+    blocks: [
+      {
+        id: "default-listing-hero",
+        type: "listingHero",
+        props: { variant: "default", showCover: true, showAvatar: true, showBadges: true, showAddress: true, showContact: true, showSummary: false, showBreadcrumb: true },
+      },
+      {
+        id: "default-listing-section",
+        type: "section",
+        props: {
+          rows: [
+            {
+              id: "default-listing-row",
+              type: "row",
+              props: {
+                gap: 24,
+                align: "stretch",
+                width: "full",
+                columns: [
+                  {
+                    id: "default-listing-col-main",
+                    span: 8,
+                    blocks: [
+                      {
+                        id: "default-listing-about",
+                        type: "listingAbout",
+                        props: { heading: "About" },
+                      },
+                      {
+                        id: "default-listing-description",
+                        type: "listingDescription",
+                        props: { heading: "Description" },
+                      },
+                      {
+                        id: "default-listing-details",
+                        type: "listingDetails",
+                        props: {
+                          items: ["categories", "areas", "specialties", "amenities", "certifications", "insurance", "hours"],
+                          heading: "Details",
+                        },
+                      },
+                      {
+                        id: "default-listing-gallery",
+                        type: "listingGallery",
+                        props: { limit: 4, hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-listing-reviews",
+                        type: "listingReviews",
+                        props: { limit: 3, heading: "Reviews", showCount: true, hideIfEmpty: true, showResponse: true },
+                      },
+                      {
+                        id: "default-listing-review-form",
+                        type: "listingReviewForm",
+                        props: { heading: "Write a Review" },
+                      },
+                    ],
+                  },
+                  {
+                    id: "default-listing-col-side",
+                    span: 4,
+                    blocks: [
+                      {
+                        id: "default-listing-contact",
+                        type: "listingContactForm",
+                        props: { title: "Contact This Business" },
+                      },
+                      {
+                        id: "default-listing-facts",
+                        type: "listingQuickFacts",
+                        props: {},
+                      },
+                      {
+                        id: "default-listing-hours",
+                        type: "listingHours",
+                        props: { title: "Hours" },
+                      },
+                      {
+                        id: "default-listing-areas",
+                        type: "listingAreas",
+                        props: { title: "Areas Served" },
+                      },
+                      {
+                        id: "default-listing-categories",
+                        type: "listingCategories",
+                        props: { title: "Categories" },
+                      },
+                      {
+                        id: "default-listing-social",
+                        type: "listingSocial",
+                        props: { title: "Connect" },
+                      },
+                      {
+                        id: "default-listing-claim",
+                        type: "listingClaim",
+                        props: {},
+                      },
+                    ],
+                  },
+                ],
+                paddingY: 40,
+                fullWidth: true,
+                stackOnMobile: true,
+              },
+            },
+          ],
+          width: "full",
+          bgImage: "",
+          paddingTop: 40,
+          paddingBottom: 40,
+        },
+      },
+    ] as unknown as ListingTemplateBlock[],
+  },
+
+  {
+    name: "Company Listing Custom Template",
+    slug: "company-listing-custom-template",
+    description: "Company Listing Custom Template",
+    layout: "sidebar",
+    heroVariant: "default",
+    containerSettings: {
+      wrap: "nowrap",
+      cssId: "",
+      width: "full",
+      bgSize: "cover",
+      gapCol: 0,
+      gapRow: 0,
+      margin: { top: 0, left: 0, right: 0, bottom: 0 },
+      zindex: 0,
+      padding: { top: 0, left: 0, right: 0, bottom: 0 },
+      bgRepeat: "no-repeat",
+      maxWidth: 1200,
+      direction: "column",
+      minHeight: 0,
+      alignItems: "stretch",
+      bgPosition: "center center",
+      cssClasses: "",
+      borderStyle: "none",
+      borderWidth: 0,
+      borderRadius: 0,
+      justifyContent: "flex-start",
+      overlayOpacity: 0,
+    },
+    blocks: [
+      {
+        id: "default-company-hero",
+        type: "listingHero",
+        props: { variant: "corporate", showCover: true, showAvatar: true, showBadges: true, showAddress: true, showContact: true, showSummary: false, showBreadcrumb: true },
+      },
+      {
+        id: "default-company-section",
+        type: "section",
+        props: {
+          rows: [
+            {
+              id: "default-company-row",
+              type: "row",
+              props: {
+                gap: 24,
+                align: "stretch",
+                width: "full",
+                columns: [
+                  {
+                    id: "default-company-col-main",
+                    span: 8,
+                    blocks: [
+                      {
+                        id: "default-company-about",
+                        type: "listingAbout",
+                        props: { heading: "About {{company_name}}" },
+                      },
+                      {
+                        id: "default-company-description",
+                        type: "listingDescription",
+                        props: { heading: "Services & Details" },
+                      },
+                      {
+                        id: "default-company-details",
+                        type: "listingDetails",
+                        props: {
+                          items: ["categories", "areas", "specialties", "amenities", "certifications", "insurance", "hours"],
+                          heading: "Company Details",
+                        },
+                      },
+                      {
+                        id: "default-company-gallery",
+                        type: "listingGallery",
+                        props: { limit: 9, hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-company-video",
+                        type: "listingVideo",
+                        props: { hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-company-map",
+                        type: "listingMap",
+                        props: { hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-company-reviews",
+                        type: "listingReviews",
+                        props: { limit: 5, heading: "Customer Reviews", showCount: true, hideIfEmpty: true, showResponse: true },
+                      },
+                      {
+                        id: "default-company-review-form",
+                        type: "listingReviewForm",
+                        props: { heading: "Leave a Review" },
+                      },
+                    ],
+                  },
+                  {
+                    id: "default-company-col-side",
+                    span: 4,
+                    blocks: [
+                      {
+                        id: "default-company-contact",
+                        type: "listingContactForm",
+                        props: { title: "Request a Quote" },
+                      },
+                      {
+                        id: "default-company-facts",
+                        type: "listingQuickFacts",
+                        props: {},
+                      },
+                      {
+                        id: "default-company-hours",
+                        type: "listingHours",
+                        props: { title: "Hours" },
+                      },
+                      {
+                        id: "default-company-areas",
+                        type: "listingAreas",
+                        props: { title: "Areas Served" },
+                      },
+                      {
+                        id: "default-company-categories",
+                        type: "listingCategories",
+                        props: { title: "Categories" },
+                      },
+                      {
+                        id: "default-company-sections",
+                        type: "listingSections",
+                        props: { title: "Sections", hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-company-topics",
+                        type: "listingTopics",
+                        props: { title: "Topics", hideIfEmpty: true },
+                      },
+                      {
+                        id: "default-company-social",
+                        type: "listingSocial",
+                        props: { title: "Connect" },
+                      },
+                      {
+                        id: "default-company-claim",
+                        type: "listingClaim",
+                        props: {},
+                      },
+                    ],
+                  },
+                ],
+                paddingY: 40,
+                fullWidth: true,
+                stackOnMobile: true,
+              },
+            },
+          ],
+          width: "full",
+          bgImage: "",
+          paddingTop: 40,
+          paddingBottom: 40,
+        },
+      },
+    ] as unknown as ListingTemplateBlock[],
   },
 ];
 

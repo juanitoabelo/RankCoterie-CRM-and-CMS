@@ -5,6 +5,7 @@ import { prisma } from "@/modules/shared";
 import { TENANT_ID } from "@/modules/shared";
 import type { ContainerSettings } from "@/lib/geo-category-template/types";
 import { DEFAULT_CONTAINER_SETTINGS } from "@/lib/geo-category-template/types";
+import { GEO_CATEGORY_TEMPLATE_PRESETS } from "@/lib/geo-category-template/presets";
 import {
   DEFAULT_GEO_FULLWIDTH_BLOCKS,
   DEFAULT_GEO_LEGACY_FLOW_BLOCKS,
@@ -74,6 +75,40 @@ export function serializeGeoCategoryTemplateData(
   return JSON.stringify({ blocks, containerSettings });
 }
 
+/**
+ * Seed the built-in geo category template presets from the current template list.
+ * Missing rows are inserted; existing rows (including admin edits) are kept.
+ */
+export async function ensureGeoCategoryTemplatePresets(): Promise<void> {
+  try {
+    for (const preset of GEO_CATEGORY_TEMPLATE_PRESETS) {
+      const existing = await prisma.geoCategoryTemplate.findFirst({
+        where: { tenantId: TENANT_ID, name: preset.name, type: "single", layout: preset.layout },
+        select: { id: true },
+      });
+      if (existing) continue;
+
+      const existingDefault = await prisma.geoCategoryTemplate.findFirst({
+        where: { tenantId: TENANT_ID, type: "single", isDefault: true, layout: preset.layout },
+        select: { id: true },
+      });
+
+      await prisma.geoCategoryTemplate.create({
+        data: {
+          tenantId: TENANT_ID,
+          name: preset.name,
+          type: "single",
+          layout: preset.layout,
+          data: JSON.stringify(preset.data),
+          isDefault: preset.isDefault && !existingDefault,
+        },
+      });
+    }
+  } catch {
+    // Table missing (migration pending) — the admin list simply shows nothing.
+  }
+}
+
 /** List all geo category templates for the current tenant, optionally filtered by layout. */
 export async function listGeoCategoryTemplates(
   layout?: GeoTemplateLayoutTag,
@@ -107,6 +142,7 @@ export async function createGeoCategoryTemplate(
 }
 
 export async function ensureDefaultGeoCategoryTemplates(): Promise<void> {
+  await ensureGeoCategoryTemplatePresets();
   const defaults = [
     {
       name: "Fullwidth — Default",

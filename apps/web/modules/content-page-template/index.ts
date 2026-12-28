@@ -5,6 +5,7 @@ export {
   getContentPageTemplate,
   createContentPageTemplate,
   ensureDefaultContentPageTemplates,
+  ensureContentPageTemplatePresets,
   updateContentPageTemplateData,
   updateContentPageTemplateMeta,
   setDefaultContentPageTemplate,

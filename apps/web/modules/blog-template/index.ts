@@ -2,6 +2,7 @@ export {
   parseBlogTemplateData,
   serializeBlogTemplateData,
   listBlogTemplates,
+  ensureBlogTemplatePresets,
   getBlogTemplate,
   createBlogTemplate,
   updateBlogTemplateData,

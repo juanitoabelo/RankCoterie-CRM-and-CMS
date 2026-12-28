@@ -6,6 +6,7 @@ import { TENANT_ID } from "@/modules/shared";
 import type { Prisma } from "@prisma/client";
 import type { ContainerSettings } from "@/lib/blog-template/types";
 import { DEFAULT_CONTAINER_SETTINGS } from "@/lib/blog-template/types";
+import { BLOG_TEMPLATE_PRESETS } from "@/lib/blog-template/presets";
 
 export interface BlogTemplateData {
   blocks: import("@/lib/blog-template/types").BlogTemplateBlock[];
@@ -63,6 +64,49 @@ export function serializeBlogTemplateData(
   containerSettings: ContainerSettings,
 ): string {
   return JSON.stringify({ blocks, containerSettings });
+}
+
+/**
+ * Seed the built-in blog template presets from the current template list.
+ * Missing rows are inserted; existing rows (including admin edits) are kept.
+ */
+export async function ensureBlogTemplatePresets(): Promise<void> {
+  try {
+    for (const preset of BLOG_TEMPLATE_PRESETS) {
+      const existing = await prisma.blogTemplate.findFirst({
+        where: {
+          tenantId: TENANT_ID,
+          name: preset.name,
+          type: preset.type,
+          customPostTypeId: null,
+        },
+        select: { id: true },
+      });
+      if (existing) continue;
+
+      const existingDefault = await prisma.blogTemplate.findFirst({
+        where: {
+          tenantId: TENANT_ID,
+          type: preset.type,
+          customPostTypeId: null,
+          isDefault: true,
+        },
+        select: { id: true },
+      });
+
+      await prisma.blogTemplate.create({
+        data: {
+          tenantId: TENANT_ID,
+          name: preset.name,
+          type: preset.type,
+          data: JSON.stringify(preset.data),
+          isDefault: preset.isDefault && !existingDefault,
+        },
+      });
+    }
+  } catch {
+    // Table missing (migration pending) — the admin list simply shows nothing.
+  }
 }
 
 /** List all blog template templates for the current tenant, optionally filtered by type. */

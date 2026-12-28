@@ -52,6 +52,43 @@ export interface ContentPageTemplateAssignmentRow {
   createdAt: Date;
 }
 
+/**
+ * Seed the built-in content page template presets from the current template list.
+ * Missing rows are inserted; existing rows (including admin edits) are kept.
+ */
+export async function ensureContentPageTemplatePresets(kind?: "topic" | "subtopic"): Promise<void> {
+  const kinds = kind ? [kind] : ["topic", "subtopic"];
+  try {
+    for (const k of kinds) {
+      for (const preset of CONTENT_PAGE_TEMPLATE_PRESETS.filter((p) => p.kind === k)) {
+        const existing = await prisma.contentPageTemplate.findFirst({
+          where: { tenantId: TENANT_ID, name: preset.name, kind: preset.kind },
+          select: { id: true },
+        });
+        if (existing) continue;
+
+        const existingDefault = await prisma.contentPageTemplate.findFirst({
+          where: { tenantId: TENANT_ID, kind: preset.kind, isDefault: true, layout: preset.layout },
+          select: { id: true },
+        });
+
+        await prisma.contentPageTemplate.create({
+          data: {
+            tenantId: TENANT_ID,
+            name: preset.name,
+            kind: preset.kind,
+            layout: preset.layout,
+            data: JSON.stringify(preset.data),
+            isDefault: preset.isDefault && !existingDefault,
+          },
+        });
+      }
+    }
+  } catch {
+    // Table missing (migration pending) — the admin list simply shows nothing.
+  }
+}
+
 /** Parse template data JSON into blocks and container settings. */
 export function parseContentPageTemplateData(data: string | null): ContentPageTemplateData {
   if (!data) {
@@ -122,6 +159,7 @@ export async function createContentPageTemplate(
  * none exist yet. Idempotent — only runs on an empty set for that kind.
  */
 export async function ensureDefaultContentPageTemplates(kind: ContentPageKind): Promise<void> {
+  await ensureContentPageTemplatePresets(kind);
   try {
     const count = await prisma.contentPageTemplate.count({ where: { tenantId: TENANT_ID, kind } });
     if (count > 0) return;

@@ -7,6 +7,7 @@ export {
   parseProductTemplateData,
   serializeProductTemplateData,
 } from "@/lib/product-template/serialization";
+import { PRODUCT_TEMPLATE_PRESETS } from "@/lib/product-template/presets";
 
 export interface ProductTemplateRow {
   id: string;
@@ -32,6 +33,39 @@ export interface ProductTemplateAssignmentRow {
   pageId: string | null;
   pageType: string | null;
   createdAt: Date;
+}
+
+/**
+ * Seed the built-in product template presets from the current template list.
+ * Missing rows are inserted; existing rows (including admin edits) are kept.
+ */
+export async function ensureProductTemplatePresets(): Promise<void> {
+  try {
+    for (const preset of PRODUCT_TEMPLATE_PRESETS) {
+      const existing = await prisma.productTemplate.findFirst({
+        where: { tenantId: TENANT_ID, name: preset.name, type: preset.type },
+        select: { id: true },
+      });
+      if (existing) continue;
+
+      const existingDefault = await prisma.productTemplate.findFirst({
+        where: { tenantId: TENANT_ID, type: preset.type, isDefault: true },
+        select: { id: true },
+      });
+
+      await prisma.productTemplate.create({
+        data: {
+          tenantId: TENANT_ID,
+          name: preset.name,
+          type: preset.type,
+          data: JSON.stringify(preset.data),
+          isDefault: preset.isDefault && !existingDefault,
+        },
+      });
+    }
+  } catch {
+    // Table missing (migration pending) — the admin list simply shows nothing.
+  }
 }
 
 /** List all product template templates for the current tenant, optionally filtered by type. */

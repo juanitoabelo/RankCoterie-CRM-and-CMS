@@ -5,6 +5,7 @@ import { logAudit } from "@/lib/audit";
 import { requireSection } from "@/modules/auth";
 import {
   listBlogTemplates as listQuery,
+  ensureBlogTemplatePresets,
   getBlogTemplate as getQuery,
   createBlogTemplate as createQuery,
   updateBlogTemplateData as updateDataQuery,
@@ -26,6 +27,7 @@ export type RestoreResult = ActionResult & { data?: string };
 
 export async function listBlogTemplates(type?: "listing" | "single") {
   await requireSection("blogTemplate");
+  await ensureBlogTemplatePresets();
   return listQuery(type);
 }
 

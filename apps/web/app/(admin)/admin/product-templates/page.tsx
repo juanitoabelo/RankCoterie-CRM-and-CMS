@@ -4,13 +4,14 @@
  * Server component — lists product templates with a client delete button.
  */
 import Link from "next/link";
-import { listProductTemplates } from "@/modules/product-template/queries";
+import { ensureProductTemplatePresets, listProductTemplates } from "@/modules/product-template/queries";
 import DeleteTemplateButton from "./DeleteTemplateButton";
 import SetDefaultTemplateButton from "./SetDefaultTemplateButton";
 
 export const revalidate = 0;
 
 export default async function ProductTemplatesAdminPage() {
+  await ensureProductTemplatePresets();
   const templates = await listProductTemplates("single");
 
   return (

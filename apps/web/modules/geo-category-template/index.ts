@@ -5,6 +5,7 @@ export {
   getGeoCategoryTemplate,
   createGeoCategoryTemplate,
   ensureDefaultGeoCategoryTemplates,
+  ensureGeoCategoryTemplatePresets,
   updateGeoCategoryTemplateData,
   updateGeoCategoryTemplateMeta,
   setDefaultGeoCategoryTemplate,
