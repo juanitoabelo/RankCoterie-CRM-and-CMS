@@ -114,7 +114,10 @@ export async function createSubTopic(formData: FormData): Promise<ActionResult> 
   const title = String(formData.get("title") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "").trim() || null;
-  const author = String(formData.get("author") ?? "").trim() || null;
+  const author =
+    String(formData.get("author") ?? "").trim() ||
+    `${actor.firstName ?? ""} ${actor.lastName ?? ""}`.trim() ||
+    null;
   const slug = String(formData.get("slug") ?? "").trim()
     || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

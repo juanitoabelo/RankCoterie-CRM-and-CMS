@@ -12,10 +12,18 @@ interface TopicOption {
   title: string;
 }
 
+export interface AuthorOption {
+  label: string;
+}
+
 export default function NewSubTopicForm({
   topicOptions,
+  authorOptions,
+  defaultAuthor,
 }: {
   topicOptions: TopicOption[];
+  authorOptions: AuthorOption[];
+  defaultAuthor: string;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -71,6 +79,22 @@ export default function NewSubTopicForm({
           onChange={setContent}
           placeholder="Write your subtopic content..."
         />
+      </div>
+
+      <div className="rounded-xl border border-zinc-200 bg-white p-5">
+        <label className="block text-sm font-medium text-zinc-800">Author</label>
+        <select
+          name="author"
+          defaultValue={defaultAuthor}
+          className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+        >
+          {defaultAuthor && !authorOptions.some((a) => a.label === defaultAuthor) && (
+            <option value={defaultAuthor}>{defaultAuthor}</option>
+          )}
+          {authorOptions.map((a) => (
+            <option key={a.label} value={a.label}>{a.label}</option>
+          ))}
+        </select>
       </div>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5">

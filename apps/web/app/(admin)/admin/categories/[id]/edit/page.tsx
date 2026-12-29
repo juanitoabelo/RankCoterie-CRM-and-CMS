@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { getCategory, getCategoryOptions } from "../../actions";
 import { prisma } from "@/modules/shared";
 import { TENANT_ID } from "@/modules/shared";
+import { getCurrentUser } from "@/modules/auth";
 import { listContentPageTemplatesAction } from "@/modules/content-page-template/actions";
 import { getContentPageTemplateAssignment } from "@/modules/content-page-template";
 import TopicEditForm from "./TopicEditForm";
@@ -48,10 +49,23 @@ export default async function TopicEditPage({
     }),
   ]);
 
-  const [contentPageTemplates, assignment] = await Promise.all([
+  const [contentPageTemplates, assignment, users, currentUser] = await Promise.all([
     listContentPageTemplatesAction("topic"),
     getContentPageTemplateAssignment(id),
+    prisma.user.findMany({
+      where: { active: true },
+      select: { firstName: true, lastName: true, email: true },
+      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+      take: 500,
+    }),
+    getCurrentUser(),
   ]);
+  const authorOptions = users.map((u) => ({
+    label: `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email,
+  }));
+  const defaultAuthor = currentUser
+    ? `${currentUser.firstName ?? ""} ${currentUser.lastName ?? ""}`.trim() || currentUser.email
+    : "";
 
   return (
     <TopicEditForm
@@ -60,6 +74,8 @@ export default async function TopicEditPage({
       geoCategoryOptions={geoCategoryOptions}
       contentPageTemplates={contentPageTemplates}
       assignedContentPageTemplateId={assignment?.contentPageTemplateId ?? null}
+      authorOptions={authorOptions}
+      defaultAuthor={defaultAuthor}
     />
   );
 }

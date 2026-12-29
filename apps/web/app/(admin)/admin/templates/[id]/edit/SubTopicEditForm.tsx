@@ -43,18 +43,26 @@ interface SectionOption {
 
 const SECTION_LABELS = ["Section One", "Section Two", "Section Three", "Section Four", "Section Five"];
 
+export interface AuthorOption {
+  label: string;
+}
+
 export default function SubTopicEditForm({
   subtopic,
   topicOptions,
   sectionOptions,
   contentPageTemplates,
   assignedContentPageTemplateId,
+  authorOptions,
+  defaultAuthor,
 }: {
   subtopic: SubTopic;
   topicOptions: TopicOption[];
   sectionOptions: SectionOption[];
   contentPageTemplates: { id: string; name: string; layout: string; isDefault: boolean }[];
   assignedContentPageTemplateId: string | null;
+  authorOptions: AuthorOption[];
+  defaultAuthor: string;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<ActionResult | null>(null);
@@ -286,13 +294,20 @@ export default function SubTopicEditForm({
           {/* Author */}
           <div>
             <label className="block text-sm font-medium text-zinc-800">Author</label>
-            <input
+            <select
               name="author"
-              value={author}
+              value={author || defaultAuthor}
               onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Author name"
               className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            />
+            >
+              {(author || defaultAuthor) &&
+                !authorOptions.some((a) => a.label === (author || defaultAuthor)) && (
+                  <option value={author || defaultAuthor}>{author || defaultAuthor}</option>
+                )}
+              {authorOptions.map((a) => (
+                <option key={a.label} value={a.label}>{a.label}</option>
+              ))}
+            </select>
           </div>
         </div>
 
