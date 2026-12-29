@@ -8,22 +8,12 @@ import { sanitizeHtml } from "@/lib/style-guide";
 import { resolveContentPageTemplate, parseContentPageTemplateData } from "@/modules/content-page-template";
 import ContentPageTemplateRenderer from "@/components/admin/content-page-template-builder/ContentPageTemplateRenderer";
 import type { ContentPageRenderData } from "@/lib/content-page-template/bindings";
+import { visibleSectionIds } from "@/lib/content-page-template/section-visibility";
 
 export const revalidate = 3600;
 
 interface Props {
   params: Promise<{ slug: string }>;
-}
-
-function parseDisplaySections(value: unknown): boolean[] {
-  const raw = typeof value === "string" ? (() => {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return null;
-    }
-  })() : value;
-  return Array.isArray(raw) ? raw.map(Boolean) : [];
 }
 
 async function getSubTopic(slug: string) {
@@ -91,11 +81,11 @@ export default async function SubTopicPage({ params }: Props) {
   const body = renderLocalizedContent(subtopic.body, ctx);
   const image = subtopic.featuredImage;
 
-  const display = parseDisplaySections(subtopic.displaySections);
-  const anyToggle = display.some(Boolean);
-  const sections = subtopic.sectionLinks
-    .filter((link) => link.section.status === "LIVE")
-    .filter((_, i) => (anyToggle ? display[i] === true : true));
+  const liveLinks = subtopic.sectionLinks.filter((link) => link.section.status === "LIVE");
+  const visibleIds = new Set(
+    visibleSectionIds(subtopic.displaySections, liveLinks.map((link) => link.section.id)),
+  );
+  const sections = liveLinks.filter((link) => visibleIds.has(link.section.id));
 
   const template = await resolveContentPageTemplate("subtopic", subtopic.id);
   const { blocks: templateBlocks, containerSettings } = parseContentPageTemplateData(template?.data ?? null);

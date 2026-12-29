@@ -6,6 +6,7 @@ import {
   updateSubTopic,
   deleteSubTopic,
   updateSubTopicSections,
+  updateSubTopicHiddenSections,
   type ActionResult,
 } from "../../actions";
 import RichTextarea from "@/components/admin/RichTextarea";
@@ -13,6 +14,10 @@ import ImageUploader from "@/components/admin/ImageUploader";
 import WordCounter from "@/components/admin/WordCounter";
 import ContentPageTemplateAssignmentCard from "@/components/admin/content-page-template-builder/ContentPageTemplateAssignmentCard";
 import CustomFieldsEditor from "@/components/admin/custom-fields/CustomFieldsEditor";
+import {
+  hiddenSectionIds,
+  serializeHiddenSectionIds,
+} from "@/lib/content-page-template/section-visibility";
 
 interface SubTopic {
   id: string;
@@ -40,8 +45,6 @@ interface SectionOption {
   id: string;
   title: string;
 }
-
-const SECTION_LABELS = ["Section One", "Section Two", "Section Three", "Section Four", "Section Five"];
 
 export interface AuthorOption {
   label: string;
@@ -76,21 +79,10 @@ export default function SubTopicEditForm({
   const [author, setAuthor] = useState(subtopic.author ?? "");
   const [status, setStatus] = useState(subtopic.status ?? "DRAFT");
 
-  // Parse displaySections from JSON
-  const initialDisplay: boolean[] = (() => {
-    try {
-      const raw = subtopic.displaySections;
-      if (!raw) return [false, false, false, false, false];
-      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-      return Array.isArray(parsed) ? parsed : [false, false, false, false, false];
-    } catch {
-      return [false, false, false, false, false];
-    }
-  })();
-  const [displaySections, setDisplaySections] = useState<boolean[]>(initialDisplay);
-
-  const [linkedSectionIds, setLinkedSectionIds] = useState<string[]>(
-    subtopic.sectionLinks.map((sl) => sl.section.id)
+  const initialLinkedIds = subtopic.sectionLinks.map((sl) => sl.section.id);
+  const [linkedSectionIds, setLinkedSectionIds] = useState<string[]>(initialLinkedIds);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(
+    () => new Set(hiddenSectionIds(subtopic.displaySections, initialLinkedIds)),
   );
   const [newSectionId, setNewSectionId] = useState("");
 
@@ -106,7 +98,7 @@ export default function SubTopicEditForm({
     formData.set("categoryId", categoryId);
     formData.set("author", author);
     formData.set("featuredImageAssetId", featuredImage);
-    formData.set("displaySections", JSON.stringify(displaySections));
+    formData.set("displaySections", serializeHiddenSectionIds(hiddenIds));
     formData.set("status", status);
     setMessage(null);
     startTransition(async () => {
@@ -123,18 +115,23 @@ export default function SubTopicEditForm({
     });
   }
 
-  function toggleDisplaySection(index: number) {
-    setDisplaySections((prev) => {
-      const next = [...prev];
-      next[index] = !next[index];
-      return next;
+  function toggleSectionVisibility(sectionId: string) {
+    const next = new Set(hiddenIds);
+    if (next.has(sectionId)) next.delete(sectionId);
+    else next.add(sectionId);
+    setHiddenIds(next);
+    setMessage(null);
+    startTransition(async () => {
+      const res = await updateSubTopicHiddenSections(subtopic.id, Array.from(next));
+      setMessage(res);
     });
   }
 
   function addSection() {
     if (!newSectionId) return;
     if (linkedSectionIds.includes(newSectionId)) return;
-    const updated = [...linkedSectionIds, newSectionId];
+    const addedId = newSectionId;
+    const updated = [...linkedSectionIds, addedId];
     setLinkedSectionIds(updated);
     setNewSectionId("");
     startTransition(async () => {
@@ -146,9 +143,19 @@ export default function SubTopicEditForm({
   function removeSection(sectionId: string) {
     const updated = linkedSectionIds.filter((id) => id !== sectionId);
     setLinkedSectionIds(updated);
+    if (hiddenIds.has(sectionId)) {
+      const nextHidden = new Set(hiddenIds);
+      nextHidden.delete(sectionId);
+      setHiddenIds(nextHidden);
+    }
     startTransition(async () => {
       const res = await updateSubTopicSections(subtopic.id, updated);
       setMessage(res);
+      if (!res.ok) return;
+      const hiddenAfter = Array.from(hiddenIds).filter((id) => id !== sectionId);
+      if (hiddenAfter.length !== hiddenIds.size) {
+        await updateSubTopicHiddenSections(subtopic.id, hiddenAfter);
+      }
     });
   }
 
@@ -275,22 +282,6 @@ export default function SubTopicEditForm({
             </select>
           </div>
 
-          {/* Display Section toggles */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-zinc-800">Display Sections</label>
-            {SECTION_LABELS.map((label, i) => (
-              <label key={i} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={displaySections[i] ?? false}
-                  onChange={() => toggleDisplaySection(i)}
-                  className="h-4 w-4 rounded border-zinc-300"
-                />
-                <span className="text-sm text-zinc-700">{label}</span>
-              </label>
-            ))}
-          </div>
-
           {/* Author */}
           <div>
             <label className="block text-sm font-medium text-zinc-800">Author</label>
@@ -366,18 +357,35 @@ export default function SubTopicEditForm({
             Add Section
           </button>
         </div>
+        <p className="text-xs text-zinc-400">
+          Use the switch on each linked Section to show or hide it on the SubTopic page.
+        </p>
         {linkedSections.length > 0 && (
           <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
             {linkedSections.map((s) => (
-              <li key={s.id} className="flex items-center justify-between px-4 py-2.5">
+              <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="text-sm text-zinc-800">{s.title}</span>
-                <button
-                  type="button"
-                  onClick={() => removeSection(s.id)}
-                  className="text-xs font-medium text-red-600 hover:underline"
-                >
-                  Remove
-                </button>
+                <div className="flex items-center gap-4">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={!hiddenIds.has(s.id)}
+                      onChange={() => toggleSectionVisibility(s.id)}
+                      className="h-4 w-4 rounded border-zinc-300"
+                      aria-label={`Show ${s.title} on the SubTopic page`}
+                    />
+                    <span className="text-xs text-zinc-600">
+                      {hiddenIds.has(s.id) ? "Hidden" : "Shown"}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => removeSection(s.id)}
+                    className="text-xs font-medium text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

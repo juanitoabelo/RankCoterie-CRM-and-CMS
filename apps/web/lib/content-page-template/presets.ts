@@ -17,7 +17,183 @@ export interface ContentPageTemplatePreset {
   };
 }
 
+const SEO_SIDEBAR_CONTAINER_SETTINGS: Record<string, unknown> = {
+  width: "full",
+  maxWidth: 1200,
+  minHeight: 0,
+  direction: "column",
+  justifyContent: "flex-start",
+  alignItems: "stretch",
+  gapCol: 0,
+  gapRow: 0,
+  wrap: "nowrap",
+  bgPosition: "center center",
+  bgSize: "cover",
+  bgRepeat: "no-repeat",
+  overlayOpacity: 0,
+  borderStyle: "none",
+  borderWidth: 0,
+  borderRadius: 0,
+  margin: { top: 0, right: 0, bottom: 0, left: 0 },
+  padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  zindex: 0,
+  cssId: "",
+  cssClasses: "",
+};
+
+/** Main (8) + right sidebar (4) section. One H1 in the hero, then H2/H3 blocks. */
+function seoSidebarSection(prefix: string, mainBlocks: unknown[], sideBlocks: unknown[]): Record<string, unknown> {
+  return {
+    id: `${prefix}-section`,
+    type: "section",
+    props: {
+      rows: [
+        {
+          id: `${prefix}-row`,
+          type: "row",
+          props: {
+            columns: [
+              { id: `${prefix}-col-main`, span: 8, blocks: mainBlocks },
+              { id: `${prefix}-col-side`, span: 4, blocks: sideBlocks },
+            ],
+            gap: 24,
+            align: "stretch",
+            stackOnMobile: true,
+            paddingY: 10,
+            width: "full",
+            fullWidth: true,
+          },
+        },
+      ],
+      width: "boxed",
+      maxWidth: 1200,
+      bgImage: "",
+      paddingTop: 10,
+      paddingBottom: 10,
+    },
+  };
+}
+
+/** Hero without body description, so the body shows once in the Overview block. */
+function seoHeroBlock(id: string): Record<string, unknown> {
+  return {
+    id,
+    type: "cpHero",
+    props: {
+      layout: "standard",
+      showImage: true,
+      showBreadcrumb: true,
+      showDescription: false,
+      showAuthor: true,
+    },
+  };
+}
+
+function seoSidebarBlock(id: string, widgets: unknown[]): Record<string, unknown> {
+  return {
+    id,
+    type: "cpSidebar",
+    props: { width: 320, widgets },
+  };
+}
+
+const SEO_SUBTOPIC_PRESET: ContentPageTemplatePreset = {
+  name: "SubTopic Right Sidebar — SEO Guide",
+  kind: "subtopic",
+  layout: "SIDEBAR",
+  isDefault: false,
+  data: {
+    blocks: [
+      seoSidebarSection(
+        "cp-seo-subtopic",
+        [
+          seoHeroBlock("cp-seo-subtopic-hero"),
+          {
+            id: "cp-seo-subtopic-content",
+            type: "cpContent",
+            props: { showHeading: true, heading: "Overview", content: "", maxWidth: 760 },
+          },
+          {
+            id: "cp-seo-subtopic-sections",
+            type: "cpSections",
+            props: { showHeading: true, heading: "In this section" },
+          },
+          {
+            id: "cp-seo-subtopic-topic-link",
+            type: "subtopicTopicLink",
+            props: { heading: "Part of", showDescription: false },
+          },
+        ],
+        [
+          seoSidebarBlock("cp-seo-subtopic-sidebar", [
+            { type: "sections", heading: "On this page" },
+            { type: "custom", heading: "About", content: "<p>Hand-reviewed content, updated regularly.</p>" },
+          ]),
+        ],
+      ),
+    ],
+    containerSettings: SEO_SIDEBAR_CONTAINER_SETTINGS,
+  },
+};
+
+const SEO_TOPIC_PRESET: ContentPageTemplatePreset = {
+  name: "Topic Right Sidebar — SEO Guide",
+  kind: "topic",
+  layout: "SIDEBAR",
+  isDefault: false,
+  data: {
+    blocks: [
+      seoSidebarSection(
+        "cp-seo-topic",
+        [
+          seoHeroBlock("cp-seo-topic-hero"),
+          {
+            id: "cp-seo-topic-content",
+            type: "cpContent",
+            props: { showHeading: true, heading: "Overview", content: "", maxWidth: 760 },
+          },
+          {
+            id: "cp-seo-topic-sections",
+            type: "cpSections",
+            props: { showHeading: true, heading: "In this guide" },
+          },
+          {
+            id: "cp-seo-topic-subtopics",
+            type: "topicSubTopics",
+            props: {
+              heading: "Related SubTopics",
+              limit: 50,
+              columnsDesktop: 2,
+              showDescription: true,
+            },
+          },
+          {
+            id: "cp-seo-topic-geo",
+            type: "topicGeoWidget",
+            props: {
+              heading: "Programs by location",
+              showDescription: true,
+              showCount: true,
+              columns: 3,
+              showBrowseLink: true,
+            },
+          },
+        ],
+        [
+          seoSidebarBlock("cp-seo-topic-sidebar", [
+            { type: "sections", heading: "On this page" },
+            { type: "custom", heading: "About", content: "<p>Hand-reviewed content, updated regularly.</p>" },
+          ]),
+        ],
+      ),
+    ],
+    containerSettings: SEO_SIDEBAR_CONTAINER_SETTINGS,
+  },
+};
+
 export const CONTENT_PAGE_TEMPLATE_PRESETS: ContentPageTemplatePreset[] = [
+  SEO_SUBTOPIC_PRESET,
+  SEO_TOPIC_PRESET,
   {
     name: "SubTopic Fullwidth — Default",
     kind: "subtopic",

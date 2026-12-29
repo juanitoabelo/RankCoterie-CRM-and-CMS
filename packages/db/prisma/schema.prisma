@@ -647,7 +647,7 @@ model ContentTemplate {
   authorUser           User?             @relation("ContentTemplateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   featuredImageAssetId String?           @unique // FK to Asset for featured image
   featuredImage        Asset?            @relation(fields: [featuredImageAssetId], references: [id])
-  displaySections      Json? // boolean array [s1, s2, s3, s4, s5] for topic section visibility
+  displaySections      Json? // { hiddenSectionIds: string[] } — linked sub-topic sections hidden on the SubTopic page
   categoryId           String?
   category             Category?         @relation(fields: [categoryId], references: [id])
   categories           ContentTemplateCategory[]

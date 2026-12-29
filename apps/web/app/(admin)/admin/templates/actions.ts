@@ -135,7 +135,7 @@ export async function createSubTopic(formData: FormData): Promise<ActionResult> 
         body: body ? sanitizeHtml(body) : "",
         categoryId: categoryId || undefined,
         author,
-        displaySections: JSON.stringify([false, false, false, false, false]),
+        displaySections: JSON.stringify({ hiddenSectionIds: [] }),
         status: "DRAFT",
       },
     });
@@ -172,11 +172,27 @@ export async function updateSubTopic(id: string, formData: FormData): Promise<Ac
     ? (statusRaw as ContentStatus)
     : undefined;
 
-  let displaySections: (string | boolean)[];
+  let displaySections: Prisma.InputJsonValue;
   try {
-    displaySections = JSON.parse(displaySectionsRaw);
+    const parsed: unknown = JSON.parse(displaySectionsRaw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      Array.isArray((parsed as { hiddenSectionIds?: unknown }).hiddenSectionIds)
+    ) {
+      const ids = ((parsed as { hiddenSectionIds: unknown[] }).hiddenSectionIds).filter(
+        (item): item is string => typeof item === "string",
+      );
+      displaySections = { hiddenSectionIds: ids };
+    } else if (Array.isArray(parsed)) {
+      // Legacy boolean array kept as-is.
+      displaySections = parsed as Prisma.InputJsonValue;
+    } else {
+      displaySections = { hiddenSectionIds: [] };
+    }
   } catch {
-    displaySections = [false, false, false, false, false];
+    displaySections = { hiddenSectionIds: [] };
   }
 
   try {
@@ -199,7 +215,7 @@ export async function updateSubTopic(id: string, formData: FormData): Promise<Ac
         categoryId: categoryId || null,
         author,
         featuredImageAssetId: featuredImageAssetId || null,
-        displaySections: displaySections as unknown as Prisma.InputJsonValue,
+        displaySections: displaySections as Prisma.InputJsonValue,
         ...(status ? { status } : {}),
       },
     });
@@ -243,6 +259,30 @@ export async function updateSubTopicSections(id: string, sectionIds: string[]): 
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Failed to save sections." };
+  }
+}
+
+export async function updateSubTopicHiddenSections(id: string, hiddenIds: string[]): Promise<ActionResult> {
+  const actor = await requireSection("templates");
+  try {
+    const clean = hiddenIds.filter((item): item is string => typeof item === "string");
+    await prisma.contentTemplate.update({
+      where: { id },
+      data: { displaySections: { hiddenSectionIds: clean } as Prisma.InputJsonValue },
+    });
+    await logAudit({
+      action: "TEMPLATE_UPDATE",
+      entity: "ContentTemplate",
+      entityId: id,
+      meta: { field: "displaySections" },
+      actorId: actor.id,
+    });
+    revalidatePath(`/admin/templates/${id}/edit`);
+    const row = await prisma.contentTemplate.findFirst({ where: { id }, select: { slug: true } });
+    if (row?.slug) revalidatePath(`/subtopic/${row.slug}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to save section visibility." };
   }
 }
 
