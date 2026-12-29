@@ -50,7 +50,6 @@ vi.mock("@/lib/seo/publicCompanyIdentity", () => ({
 function regionProps(category: string, region: string) {
   return {
     params: Promise.resolve({ category, region }),
-    searchParams: Promise.resolve({}),
   };
 }
 
@@ -88,7 +87,6 @@ describe("/g/ pagination page metadata wiring", () => {
 describe("/g/ region page FAQ wiring", () => {
   const bodyProps = (region: string) => ({
     params: Promise.resolve({ category: "wilderness-therapy", region }),
-    searchParams: Promise.resolve({}),
   });
 
   /** Cycle-safe deep collection of every string in a React element tree
@@ -164,7 +162,6 @@ describe("/g/ runtime auto JSON-LD wiring", () => {
     const tree = allStrings(
       await RegionPage({
         params: Promise.resolve({ category: "wilderness-therapy", region: "San-Diego-California-CA" }),
-        searchParams: Promise.resolve({}),
       }),
     ).join("\n");
 
@@ -221,7 +218,6 @@ describe("/g/ position image rendering", () => {
 
   const regionProps = (category: string, region: string) => ({
     params: Promise.resolve({ category, region }),
-    searchParams: Promise.resolve({}),
   });
 
   it("renders the STATE image with Media Library text on a state page", async () => {
