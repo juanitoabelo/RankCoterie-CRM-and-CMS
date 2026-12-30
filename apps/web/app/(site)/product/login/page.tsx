@@ -29,6 +29,11 @@ export default async function ProductLoginPage({
           <Link href="/listing/login" className="font-medium text-zinc-700 underline">
             Listing login
           </Link>
+          <br />
+          No account yet?{" "}
+          <Link href="/apply/company" className="font-medium text-zinc-700 underline">
+            Create account
+          </Link>
         </>
       }
     />

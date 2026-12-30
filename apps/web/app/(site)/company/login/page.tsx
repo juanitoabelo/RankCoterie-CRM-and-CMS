@@ -29,6 +29,11 @@ export default async function CompanyLoginPage({
           <Link href="/apply/company" className="font-medium text-zinc-700 underline">
             Apply here
           </Link>
+          <br />
+          No account yet?{" "}
+          <Link href="/apply/company" className="font-medium text-zinc-700 underline">
+            Create account
+          </Link>
         </>
       }
     />

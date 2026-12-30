@@ -29,6 +29,11 @@ export default async function ListingLoginPage({
           <Link href="/apply" className="font-medium text-zinc-700 underline">
             Apply to get listed
           </Link>
+          <br />
+          No account yet?{" "}
+          <Link href="/apply" className="font-medium text-zinc-700 underline">
+            Create account
+          </Link>
         </>
       }
     />
