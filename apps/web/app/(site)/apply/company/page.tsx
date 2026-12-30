@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default async function ApplyCompanyPage() {
   const options = await getCompanyApplyFormOptions();
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl px-4 pt-10 pb-20">
       <ApplyCompanyForm initialOptions={options} />
     </div>
   );

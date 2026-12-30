@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma, TENANT_ID } from "@/modules/shared";
 import { rateLimitShared } from "@/lib/rate-limit-shared";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 import { MAX_UPLOAD_BYTES, uploadSizeError } from "@/lib/upload-limits";
 import { sendEmail } from "@/lib/email/send";
 import { captureLead } from "@/modules/leads/capture";
@@ -76,9 +77,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (contentLength > (isMultipart ? MAX_UPLOAD_BYTES + 512_000 : 256_000)) {
     return NextResponse.json({ error: "Form submission is too large." }, { status: 413 });
   }
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || request.headers.get("x-real-ip")
-    || "unknown";
+  const ip = clientIpFromHeaders(request.headers) ?? "unknown";
   const limit = await rateLimitShared(`customForm:${id}:${ip}`, 5, 60_000);
   if (!limit.ok) {
     return NextResponse.json({ error: `Too many submissions. Try again in ${limit.retryAfterSeconds}s.` }, { status: 429 });

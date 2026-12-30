@@ -13,7 +13,7 @@ export async function listingLogin(formData: FormData): Promise<void> {
   const password = String(formData.get("password") ?? "");
   const result = await authenticatePortalUser(identifier, password);
   if (!result.ok) {
-    redirect(`/listing/login?error=${encodeURIComponent(result.error)}`);
+    redirect(`/listing/login?error=${result.code}`);
   }
   await startPortalSession(result.user.id);
   redirect("/admin/my-listing");

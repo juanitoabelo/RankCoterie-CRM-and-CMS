@@ -1,5 +1,6 @@
 import { LoginForm } from "./LoginForm";
 import Image from "next/image";
+import { loginErrorMessage } from "@/lib/auth/login-messages";
 
 export default async function AdminLoginPage({
   searchParams,
@@ -42,7 +43,7 @@ export default async function AdminLoginPage({
               Sign in with your email or username to continue to your workspace.
             </p>
           </div>
-          <LoginForm error={error ?? null} />
+          <LoginForm error={loginErrorMessage(error)} />
           <p className="mt-6 border-t border-[#E2E8F0] pt-5 text-center text-xs leading-5 text-[#64748B]">
             Authorized team members only. If you need access, contact your system administrator.
           </p>

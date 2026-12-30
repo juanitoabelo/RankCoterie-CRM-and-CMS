@@ -63,6 +63,8 @@ async function verifyToken(payload: string, sig: string): Promise<boolean> {
 export interface SessionPayload {
   uid: string;
   exp: number;
+  /** User.sessionVersion at issue time; used for server-side revocation. */
+  sv?: number;
 }
 
 export function encodeSessionPayload(p: SessionPayload): string {
@@ -82,9 +84,11 @@ export function decodeSessionPayload(str: string): SessionPayload | null {
 }
 
 /**
- * Validate a signed token value and return its uid, or null if invalid/expired.
+ * Validate a signed token value and return its payload, or null if invalid/expired.
  */
-export async function readSessionValue(value: string | undefined | null): Promise<string | null> {
+export async function readSessionPayload(
+  value: string | undefined | null,
+): Promise<SessionPayload | null> {
   if (!value) return null;
   const dot = value.lastIndexOf(".");
   if (dot <= 0) return null;
@@ -94,5 +98,13 @@ export async function readSessionValue(value: string | undefined | null): Promis
   const payload = decodeSessionPayload(payloadStr);
   if (!payload) return null;
   if (payload.exp < Date.now()) return null;
-  return payload.uid;
+  return payload;
+}
+
+/**
+ * Validate a signed token value and return its uid, or null if invalid/expired.
+ */
+export async function readSessionValue(value: string | undefined | null): Promise<string | null> {
+  const payload = await readSessionPayload(value);
+  return payload?.uid ?? null;
 }

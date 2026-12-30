@@ -1,22 +1,13 @@
-import { headers } from "next/headers";
 import { rateLimitShared } from "@/lib/rate-limit-shared";
+import { getClientIp as readClientIp } from "@/lib/client-ip";
 
 /**
  * Best-effort client IP for abuse damping. Behind a proxy/CDN this reads the
- * standard forwarding headers; in dev they're absent and we fall back to a
+ * trusted platform headers; in dev they're absent and we fall back to a
  * shared bucket.
  */
 export async function getClientIp(): Promise<string> {
-  try {
-    const h = await headers();
-    const fwd = h.get("x-forwarded-for");
-    if (fwd) return fwd.split(",")[0].trim();
-    const real = h.get("x-real-ip");
-    if (real) return real.trim();
-  } catch {
-    // headers() outside a request scope
-  }
-  return "unknown";
+  return (await readClientIp()) ?? "unknown";
 }
 
 /**

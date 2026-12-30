@@ -24,7 +24,7 @@
  */
 import { prisma } from "@/lib/directory/prismaCatalog";
 import { TENANT_ID } from "@/lib/tenant";
-import { getSessionUid } from "./session";
+import { getSessionPayload } from "./session";
 import { isSuperAdmin, canAccessSectionWithOverrides, canAccessTool } from "./permissions";
 import { toolForPath } from "./tools";
 import type { ToolPermissionOverrides } from "./permissions";
@@ -56,10 +56,6 @@ export { SESSION_COOKIE } from "./session";
 /** Session TTL in seconds */
 export { SESSION_TTL_SECONDS } from "./session";
 
-// Simple in-memory cache for user lookups (avoids repeated DB hits within same request)
-const userCache = new Map<string, { user: AdminUser | null; expiresAt: number }>();
-const USER_CACHE_TTL_MS = 30_000; // 30 seconds - short TTL to respect permission changes
-
 // Tool-permission overrides are read on every admin page load. Cache for a
 // short window and invalidate explicitly from saveRolePermissions.
 const overridesCache = new Map<string, { value: ToolPermissionOverrides; expiresAt: number }>();
@@ -69,67 +65,33 @@ export function invalidateToolPermissionOverridesCache(): void {
   overridesCache.clear();
 }
 
-function getCachedUser(uid: string): AdminUser | null | undefined {
-  const cached = userCache.get(uid);
-  if (!cached) return undefined;
-  if (Date.now() > cached.expiresAt) {
-    userCache.delete(uid);
-    return undefined;
-  }
-  return cached.user;
-}
-
-function setCachedUser(uid: string, user: AdminUser | null): void {
-  userCache.set(uid, { user, expiresAt: Date.now() + USER_CACHE_TTL_MS });
-  // Evict stale entries periodically
-  if (userCache.size > 100) {
-    const now = Date.now();
-    for (const [key, val] of userCache) {
-      if (now > val.expiresAt) userCache.delete(key);
-    }
-  }
-}
-
 /**
  * Load the current session user with fresh roles from the DB, or null.
- * 
- * Uses in-memory cache with 30-second TTL to avoid repeated DB hits.
- * 
+ *
+ * The session cookie carries the user's `sessionVersion`; if it no longer
+ * matches the row (logout, password change, deactivation) the session is
+ * rejected. Always read the row so revocation takes effect immediately.
+ *
  * @returns The authenticated user or null if not logged in
- * 
- * @example
- * ```tsx
- * const user = await getCurrentUser();
- * if (!user) {
- *   // Not logged in
- * }
- * ```
  */
 export async function getCurrentUser(): Promise<AdminUser | null> {
-  const uid = await getSessionUid();
-  if (!uid) return null;
-  
-  // Check cache first
-  const cached = getCachedUser(uid);
-  if (cached !== undefined) return cached;
-  
+  const session = await getSessionPayload();
+  if (!session) return null;
+
   const user = await prisma.user.findUnique({
-    where: { id: uid },
+    where: { id: session.uid },
     include: { roles: true },
   });
-  if (!user || !user.active) {
-    setCachedUser(uid, null);
-    return null;
-  }
-  const result: AdminUser = {
+  if (!user || !user.active) return null;
+  if ((session.sv ?? 0) !== user.sessionVersion) return null;
+
+  return {
     id: user.id,
     email: user.email,
     firstName: user.firstName,
     lastName: user.lastName,
     roles: user.roles.map((r) => r.role),
   };
-  setCachedUser(uid, result);
-  return result;
 }
 
 /**

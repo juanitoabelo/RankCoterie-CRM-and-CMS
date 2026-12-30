@@ -2,6 +2,7 @@ import Link from "next/link";
 import LoginCard from "@/components/auth/LoginCard";
 import { companyLogin } from "./actions";
 import type { Metadata } from "next";
+import { loginErrorMessage } from "@/lib/auth/login-messages";
 
 export const metadata: Metadata = { title: "Company Login | Rank Coterie" };
 
@@ -16,7 +17,7 @@ export default async function CompanyLoginPage({
       title="Company Login"
       subtitle="Manage your company page and invoices."
       action={companyLogin}
-      serverError={error ?? null}
+      serverError={loginErrorMessage(error)}
       help={
         <>
           Directory owner?{" "}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import LoginCard from "@/components/auth/LoginCard";
 import { listingLogin } from "./actions";
 import type { Metadata } from "next";
+import { loginErrorMessage } from "@/lib/auth/login-messages";
 
 export const metadata: Metadata = { title: "Listing Login | Rank Coterie" };
 
@@ -16,7 +17,7 @@ export default async function ListingLoginPage({
       title="Listing Login"
       subtitle="Sign in to manage your directory listing."
       action={listingLogin}
-      serverError={error ?? null}
+      serverError={loginErrorMessage(error)}
       help={
         <>
           Own a company page?{" "}

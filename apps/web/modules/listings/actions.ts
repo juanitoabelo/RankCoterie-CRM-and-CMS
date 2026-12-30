@@ -12,7 +12,7 @@ import { prisma } from "@/lib/directory/prismaCatalog";
 import { logAudit } from "@/lib/audit";
 import { sanitizeHtml } from "@/lib/style-guide";
 import { createSession, requireSection, requireUser } from "@/modules/auth";
-import { hashPassword } from "@/lib/passwords";
+import { hashPassword, verifyPassword } from "@/lib/passwords";
 import { throttle } from "@/lib/throttle";
 import type { ListingTier, ListingStatus } from "@/lib/directory/visibility";
 import { TENANT_ID } from "@/lib/tenant";
@@ -618,6 +618,7 @@ export async function completeClaim(formData: FormData): Promise<ActionResult> {
       tier: true,
       status: true,
       slug: true,
+      email: true,
       verifiedAt: true,
       claimedById: true,
       freeGraceUntil: true,
@@ -630,6 +631,14 @@ export async function completeClaim(formData: FormData): Promise<ActionResult> {
   if (listing.claimedById) {
     return { ok: false, error: "This listing has already been claimed." };
   }
+  // The claimant must use the business contact email on the listing. This is
+  // the address that received the verification link, so ownership is proven.
+  if (!listing.email || listing.email.trim().toLowerCase() !== email) {
+    return {
+      ok: false,
+      error: "Use the email address listed on this business profile to claim it.",
+    };
+  }
 
   let accountId: string;
   try {
@@ -637,6 +646,15 @@ export async function completeClaim(formData: FormData): Promise<ActionResult> {
       where: { email, tenantId: TENANT_ID },
       include: { roles: true },
     });
+    if (existingUser) {
+      // Never sign in to an existing account without proving its password.
+      if (!verifyPassword(existingUser.passwordHash, password)) {
+        return {
+          ok: false,
+          error: "An account already exists for this email. Enter its current password to claim this listing.",
+        };
+      }
+    }
     const usernameOwner = await prisma.user.findFirst({
       where: { tenantId: TENANT_ID, username },
       select: { id: true },

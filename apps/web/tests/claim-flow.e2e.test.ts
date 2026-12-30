@@ -61,6 +61,18 @@ test.describe("Claim flow", () => {
         verificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
       },
     });
+    await prisma.listingLead.create({
+      data: {
+        tenantId: "tenant-masternet",
+        listingId: listing.id,
+        name: "Claim Test",
+        email: listing.email,
+        message: "Claim request",
+        source: "claim",
+        status: "NEW",
+        metadata: { claimToken: token },
+      },
+    });
 
     await page.goto(`/api/claim/verify?token=${token}&slug=${listing.slug}`);
 

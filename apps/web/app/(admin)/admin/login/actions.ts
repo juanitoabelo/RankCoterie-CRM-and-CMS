@@ -14,16 +14,18 @@ export async function adminLogin(formData: FormData): Promise<void> {
 
   const result = await authenticatePortalUser(identifier, password);
   if (!result.ok) {
-    redirect(`/admin/login?error=${encodeURIComponent(result.error)}`);
+    redirect(`/admin/login?error=${result.code}`);
   }
   const user = result.user;
 
-  await startPortalSession(user.id);
-  // Subscribers (directory owners) land on the owner area; staff go to /admin.
-  // Company owners manage pages via the /company/login portal.
-  if (user.roles.length === 1 && user.roles[0].role === Role.SUBSCRIBER) {
-    redirect("/admin/my-listing");
+  // The admin portal is for staff only. Directory/company owners use
+  // /listing/login or /company/login instead.
+  const isStaff = user.roles.some((r) => r.role !== Role.SUBSCRIBER);
+  if (!isStaff) {
+    redirect("/admin/login?error=forbidden");
   }
+
+  await startPortalSession(user.id);
   redirect("/admin");
 }
 

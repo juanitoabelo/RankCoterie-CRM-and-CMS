@@ -23,8 +23,8 @@ export default function LoginCard({
   const [pending, setPending] = useState(false);
 
   return (
-    <div className="mx-auto mt-16 max-w-sm">
-      <div className="rounded-xl border border-zinc-200 bg-white p-8 shadow-sm">
+    <div className="mx-auto flex min-h-[60vh] max-w-sm flex-col justify-center py-16">
+      <div className="rounded-2xl border border-zinc-200 bg-white p-8 shadow-lg">
         <h1 className="text-2xl font-semibold text-zinc-900">{title}</h1>
         <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>
 
@@ -77,7 +77,7 @@ export default function LoginCard({
           </button>
         </form>
 
-        <div className="mt-6 border-t border-zinc-100 pt-4 text-sm text-zinc-500">{help}</div>
+        <div className="mt-8 border-t border-zinc-100 pt-4 text-sm text-zinc-500">{help}</div>
       </div>
     </div>
   );

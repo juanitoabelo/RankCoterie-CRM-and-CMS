@@ -55,7 +55,7 @@ async function createSubscriberWithListing() {
 }
 
 async function loginAsSubscriber(page: Page, email: string) {
-  await goto(page, "/admin/login");
+  await goto(page, "/listing/login");
 
   await page.locator('input[name="email"], input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(SUB_PASSWORD);

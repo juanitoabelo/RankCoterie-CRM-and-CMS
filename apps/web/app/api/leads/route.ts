@@ -12,6 +12,7 @@ import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { consumeLeadCredit, enqueueLeadCreatedDeliveries } from "@/lib/billing/lead-credit";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import { captureLead } from "@/modules/leads/capture";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,11 +22,7 @@ const MAX_MESSAGE = 4000;
 const MAX_FIELD = 200;
 
 function clientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
+  return clientIpFromHeaders(request.headers) ?? "unknown";
 }
 
 /** Only allow same-site relative redirects back to the listing page. */
@@ -69,7 +66,7 @@ export async function POST(request: NextRequest) {
   const subject = get("subject").slice(0, MAX_FIELD);
   const message = get("message").slice(0, MAX_MESSAGE);
   const listingId = get("listingId");
-  const source = get("source") || "listing";
+  const source = (get("source") || "listing").slice(0, MAX_FIELD);
   const redirectTo = safeRedirect(get("redirectTo"), "/");
 
   const back = (params: Record<string, string>) => redirectWith(request, redirectTo, params);
@@ -79,6 +76,26 @@ export async function POST(request: NextRequest) {
   }
   if (!EMAIL_RE.test(email)) {
     return back({ lead: "error", leadError: "Enter a valid email address." });
+  }
+
+  // Reject cross-site submissions when the browser sends an Origin header.
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host;
+      const host =
+        request.headers.get("x-forwarded-host") || request.headers.get("host") || request.nextUrl.host;
+      if (originHost !== host) {
+        return back({ lead: "error", leadError: "Spam check failed. Please try again." });
+      }
+    } catch {
+      return back({ lead: "error", leadError: "Spam check failed. Please try again." });
+    }
+  }
+
+  // Honeypot: real forms do not fill this field.
+  if (get("website")) {
+    return back({ lead: "sent" });
   }
 
   const recaptcha = await verifyRecaptchaToken(get("recaptchaToken"), ip);

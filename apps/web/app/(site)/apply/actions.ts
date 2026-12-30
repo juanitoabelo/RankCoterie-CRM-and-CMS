@@ -5,7 +5,7 @@ import Stripe from "stripe";
 import { Role } from "@prisma/client";
 import { prisma } from "@/modules/shared";
 import { logAudit } from "@/lib/audit";
-import { hashPassword } from "@/lib/passwords";
+import { hashPassword, verifyPassword } from "@/lib/passwords";
 import { TENANT_ID } from "@/modules/shared";
 import {
   buildCheckoutParams,
@@ -141,6 +141,12 @@ export async function applyListing(formData: FormData): Promise<ApplyResult> {
     where: { email, tenantId: TENANT_ID },
     include: { roles: true },
   });
+  if (existingUser && !verifyPassword(existingUser.passwordHash, password)) {
+    return {
+      ok: false,
+      error: "An account with this email already exists. Sign in with its password or use a different email.",
+    };
+  }
   const usernameOwner = await prisma.user.findFirst({
     where: { tenantId: TENANT_ID, username },
     select: { id: true },

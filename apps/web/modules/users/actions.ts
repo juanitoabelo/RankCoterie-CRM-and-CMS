@@ -195,6 +195,7 @@ export async function updateUser(id: string, formData: FormData): Promise<Action
       });
       if (usernameOwner) throw new Error("That username is already taken.");
       await tx.userRole.deleteMany({ where: { userId: id } });
+      const revokeSessions = Boolean(newPassword) || !active;
       await tx.user.update({
         where: { id, tenantId: TENANT_ID },
         data: {
@@ -222,6 +223,7 @@ export async function updateUser(id: string, formData: FormData): Promise<Action
           quickBiography,
           generalSkillsInfo,
           ...(newPassword ? { passwordHash: hashPassword(newPassword) } : {}),
+          ...(revokeSessions ? { sessionVersion: { increment: 1 } } : {}),
           roles: { create: roles.map((role) => ({ role })) },
         },
       });

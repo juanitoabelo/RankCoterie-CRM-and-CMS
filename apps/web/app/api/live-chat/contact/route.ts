@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimitShared } from "@/lib/rate-limit-shared";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 import { getRecaptchaConfig, isRecaptchaActive, verifyRecaptchaToken } from "@/lib/recaptcha";
 import { TENANT_ID } from "@/modules/shared";
 import { captureLead } from "@/modules/leads/capture";
@@ -11,11 +12,7 @@ export const dynamic = "force-dynamic";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function clientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
+  return clientIpFromHeaders(request.headers) ?? "unknown";
 }
 
 export async function POST(request: NextRequest) {

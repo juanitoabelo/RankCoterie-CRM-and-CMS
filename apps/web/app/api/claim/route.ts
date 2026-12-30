@@ -32,22 +32,23 @@ export async function POST(request: NextRequest) {
 
     // Generate verification token
     const token = crypto.randomBytes(32).toString("hex");
-    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
     // Check if email matches listing contact info
-    const emailMatches = listing.email?.toLowerCase() === email;
+    const emailMatches = listing.email?.trim().toLowerCase() === email;
     const phoneMatches = listing.phone?.replace(/\D/g, "") === formData.get("phone")?.toString().replace(/\D/g, "");
 
-    // Store claim request
-    await prisma.listing.update({
-      where: { id: listingId },
-      data: {
-        verificationToken: token,
-        verificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        // Store claimant info temporarily in a JSON field or separate table
-        // For now, we'll use a simple approach - create a lead for tracking
-      },
-    });
+    // Only issue a self-service verification token when the submitted email is
+    // the listing's contact email. Other requests go to the admin for manual
+    // review, so nobody can self-verify a listing they do not control.
+    if (emailMatches) {
+      await prisma.listing.update({
+        where: { id: listingId },
+        data: {
+          verificationToken: token,
+          verificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+    }
 
     // Create lead for tracking
     await prisma.listingLead.create({
@@ -74,7 +75,9 @@ export async function POST(request: NextRequest) {
     const siteUrl = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
     const verifyUrl = `${siteUrl}/api/claim/verify?token=${token}&slug=${slug}`;
 
-    await sendClaimVerificationEmail({ to: email, name, slug, verifyUrl });
+    if (emailMatches) {
+      await sendClaimVerificationEmail({ to: email, name, slug, verifyUrl });
+    }
 
     // Also notify admin
     await sendClaimAdminNotification({
@@ -89,7 +92,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Verification email sent. Please check your inbox.",
+      message: emailMatches
+        ? "Verification email sent. Please check your inbox."
+        : "Your claim request was sent to our team for review. We will contact you soon.",
     });
   } catch (error) {
     console.error("Claim request error:", error);

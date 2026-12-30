@@ -10,7 +10,7 @@ export async function companyLogin(formData: FormData): Promise<void> {
   const password = String(formData.get("password") ?? "");
   const result = await authenticatePortalUser(identifier, password);
   if (!result.ok) {
-    redirect(`/company/login?error=${encodeURIComponent(result.error)}`);
+    redirect(`/company/login?error=${result.code}`);
   }
   await startPortalSession(result.user.id);
   redirect("/company");
