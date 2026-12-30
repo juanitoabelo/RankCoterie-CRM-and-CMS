@@ -1,10 +1,13 @@
 import ProductBulkClient from "@/components/admin/product/ProductBulkClient";
 import { getProducts } from "@/modules/ecommerce/queries";
+import { getCurrentUser, isSuperAdmin } from "@/modules/auth";
 
 export const revalidate = 0;
 
 export default async function BulkActionsPage() {
-  const { items } = await getProducts({ pageSize: 100, sortBy: "name", sortOrder: "asc" });
+  const user = await getCurrentUser();
+  const vendorId = user && !isSuperAdmin(user) ? user.id : undefined;
+  const { items } = await getProducts({ pageSize: 100, sortBy: "name", sortOrder: "asc", vendorId });
 
   return (
     <ProductBulkClient

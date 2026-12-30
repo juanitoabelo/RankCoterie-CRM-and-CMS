@@ -8,6 +8,7 @@ import Link from "next/link";
 import DeleteProductButton from "@/components/admin/product/DeleteProductButton";
 import PageSizeSelect from "@/components/admin/PageSizeSelect";
 import { getProducts } from "@/modules/ecommerce/queries";
+import { getCurrentUser, isSuperAdmin } from "@/modules/auth";
 import { deleteProduct } from "./actions";
 
 export const revalidate = 0;
@@ -67,11 +68,19 @@ export default async function ProductsAdminPage({
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
   const pageSize = parseInt(sp.pageSize ?? "20", 10);
 
+  // Scope the list to the signed-in user's own products unless they are a
+  // Super Admin (who manages every vendor's products). This does not depend
+  // on a URL parameter, so removing the parameter cannot leak other vendors'
+  // products.
+  const user = await getCurrentUser();
+  const vendorId = user && !isSuperAdmin(user) ? user.id : undefined;
+
   const { items, total, totalPages } = await getProducts({
     search: q || undefined,
     type: type as never,
     status: status as never,
     visibility: visibility as never,
+    vendorId,
     page,
     pageSize: parseInt(sp.pageSize ?? "20", 10),
   });

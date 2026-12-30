@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ProductLinkType, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/directory/prismaCatalog";
 import { TENANT_ID } from "@/lib/tenant";
-import { requireSection } from "@/modules/auth";
+import { requireSection, isSuperAdmin } from "@/modules/auth";
 import { logAudit } from "@/lib/audit";
 import {
   parseProductFormData,
@@ -270,12 +270,15 @@ async function syncProductLinks(
 }
 
 export async function createProduct(formData: FormData): Promise<ActionResult> {
-  await requireSection("products");
+  const user = await requireSection("products");
   try {
     const name = String(formData.get("name") ?? "").trim();
     if (!name) return fail("Product name is required.");
 
     const { data, relations } = parseProductFormData(formData);
+    // A non-Super-Admin vendor may only create products attributed to their
+    // own account; never trust a posted vendorId from them.
+    if (!isSuperAdmin(user)) data.vendorId = user.id;
     if (!data.slug) data.slug = await uniqueSlug(name);
 
     const referenceError = await validateProductReferences(data);
@@ -322,15 +325,20 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
 }
 
 export async function updateProduct(id: string, formData: FormData): Promise<ActionResult> {
-  await requireSection("products");
+  const user = await requireSection("products");
   try {
     const existing = await prisma.product.findFirst({
       where: { id, tenantId: TENANT_ID },
-      select: { id: true, slug: true, status: true, publishedAt: true },
+      select: { id: true, slug: true, status: true, publishedAt: true, vendorId: true },
     });
     if (!existing) return fail("Product not found.");
+    // Non-Super-Admin users may only edit their own products.
+    if (!isSuperAdmin(user) && existing.vendorId !== user.id) {
+      return fail("Product not found.");
+    }
 
     const { data, relations } = parseProductFormData(formData);
+    if (!isSuperAdmin(user)) data.vendorId = user.id;
 
     if (!data.slug) data.slug = await uniqueSlug(data.name || existing.slug, existing.id);
 
@@ -384,13 +392,16 @@ export async function saveProduct(formData: FormData): Promise<ActionResult> {
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {
-  await requireSection("products");
+  const user = await requireSection("products");
   try {
     const existing = await prisma.product.findFirst({
       where: { id, tenantId: TENANT_ID },
-      select: { id: true, name: true, slug: true },
+      select: { id: true, name: true, slug: true, vendorId: true },
     });
     if (!existing) return fail("Product not found.");
+    if (!isSuperAdmin(user) && existing.vendorId !== user.id) {
+      return fail("Product not found.");
+    }
 
     await prisma.product.delete({ where: { id: existing.id } });
 

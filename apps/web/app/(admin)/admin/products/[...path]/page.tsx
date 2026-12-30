@@ -8,6 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductLinkType } from "@prisma/client";
 import { prisma, TENANT_ID } from "@/modules/shared";
+import { getCurrentUser, isSuperAdmin } from "@/modules/auth";
 import ProductForm from "@/components/admin/product/ProductForm";
 import ProductReviewModeration from "@/components/admin/product/ProductReviewModeration";
 import {
@@ -206,6 +207,13 @@ export default async function ProductFormPage({
         : Promise.resolve([]),
     ]);
 
+  // Non-Super-Admin users may only open their own products.
+  if (id && product) {
+    const user = await getCurrentUser();
+    if (user && !isSuperAdmin(user) && product.vendorId !== user.id) {
+      notFound();
+    }
+  }
   if (id && !product) notFound();
 
   const productForForm = product ? mapToFormInput(product, links) : null;

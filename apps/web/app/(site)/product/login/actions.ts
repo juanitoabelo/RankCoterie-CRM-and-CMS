@@ -22,7 +22,7 @@ export async function productLogin(formData: FormData): Promise<void> {
     redirect(`/product/login?error=forbidden`);
   }
   await startPortalSession(user.id);
-  redirect("/admin/products?vendor=1");
+  redirect("/admin/products");
 }
 
 export async function productLogout(): Promise<void> {
