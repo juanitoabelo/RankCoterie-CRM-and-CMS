@@ -25,6 +25,7 @@ export default function LiveChatWidget({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
   const [consent, setConsent] = useState(false);
@@ -121,7 +122,7 @@ export default function LiveChatWidget({
       const response = await fetch("/api/live-chat/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, message, website, recaptchaToken }),
+        body: JSON.stringify({ name, email, phone, message, website, recaptchaToken }),
       });
       const payload = (await response.json()) as { error?: string; conversationId?: string; visitorToken?: string };
       if (!response.ok) throw new Error(payload.error ?? "Could not start chat.");
@@ -226,16 +227,27 @@ export default function LiveChatWidget({
                   placeholder="Your name"
                   className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
                 />
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  maxLength={200}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
-                  className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                />
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    maxLength={200}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email address"
+                    className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                  />
+                  <input
+                    name="phone"
+                    type="tel"
+                    maxLength={50}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Phone number"
+                    className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                  />
+                </div>
                 <textarea
                   name="message"
                   required
