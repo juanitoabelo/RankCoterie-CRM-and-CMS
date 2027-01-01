@@ -45,11 +45,13 @@ async function notifyStaff(title: string, body: string, link: string): Promise<v
 export async function startConversation(input: {
   name: string;
   email: string;
+  phone?: string;
   message: string;
   source?: string;
 }): Promise<{ conversationId: string; visitorToken: string; leadId: string | null }> {
   const name = input.name.trim().slice(0, 200);
   const email = input.email.trim().slice(0, 200);
+  const phone = input.phone?.trim() || "";
   const message = input.message.trim().slice(0, 4000);
   const visitorToken = randomUUID();
 
@@ -60,6 +62,7 @@ export async function startConversation(input: {
       tenantId: TENANT_ID,
       name,
       email,
+      phone,
       message,
       source: input.source ?? "live-chat",
     });

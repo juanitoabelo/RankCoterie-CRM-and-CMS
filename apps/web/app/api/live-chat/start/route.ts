@@ -37,9 +37,13 @@ export async function POST(request: NextRequest) {
 
   const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 200) : "";
   const email = typeof raw.email === "string" ? raw.email.trim().slice(0, 200) : "";
+  const phone = typeof raw.phone === "string" ? raw.phone.trim() : "";
   const message = typeof raw.message === "string" ? raw.message.trim().slice(0, 4000) : "";
   if (!name || !email || !message) {
     return NextResponse.json({ error: "Name, email, and message are required." }, { status: 400 });
+  }
+  if (!/^\d+$/.test(phone.replace(/\D/g, ""))) {
+    return NextResponse.json({ error: "Enter a valid phone number." }, { status: 400 });
   }
   if (!EMAIL_RE.test(email)) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
@@ -59,7 +63,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const result = await startConversation({ name, email, message, source: settings.leadSource });
+  const result = await startConversation({ name, email, phone, message, source: settings.leadSource });
   after(() => generateBotReply(result.conversationId));
   return NextResponse.json({ ok: true, conversationId: result.conversationId, visitorToken: result.visitorToken });
 }

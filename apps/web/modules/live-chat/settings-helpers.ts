@@ -7,6 +7,8 @@ export interface LiveChatSettings {
   position: "bottom-right" | "bottom-left";
   accentColor: string;
   leadSource: string;
+  logoUrl: string;
+  companyDescription: string;
   botEnabled: boolean;
   botPrompt: string;
   botFallbackText: string;
@@ -23,6 +25,8 @@ export const DEFAULT_LIVE_CHAT_SETTINGS: LiveChatSettings = {
   position: "bottom-right",
   accentColor: "#2563eb",
   leadSource: "live-chat",
+  logoUrl: "",
+  companyDescription: "",
   botEnabled: false,
   botPrompt:
     "You are the live chat assistant for this website. Help visitors with general questions about the site and its services.",
@@ -63,6 +67,8 @@ export function normalizeLiveChatSettings(value: unknown): LiveChatSettings {
     position,
     accentColor: HEX_COLOR.test(color) ? color : DEFAULT_LIVE_CHAT_SETTINGS.accentColor,
     leadSource: text(raw.leadSource, 80) || DEFAULT_LIVE_CHAT_SETTINGS.leadSource,
+    logoUrl: text(raw.logoUrl, 200) || DEFAULT_LIVE_CHAT_SETTINGS.logoUrl,
+    companyDescription: text(raw.companyDescription, 500) || DEFAULT_LIVE_CHAT_SETTINGS.companyDescription,
     botEnabled: raw.botEnabled === true,
     botPrompt: text(raw.botPrompt, BOT_PROMPT_MAX) || DEFAULT_LIVE_CHAT_SETTINGS.botPrompt,
     botFallbackText:
@@ -86,6 +92,8 @@ export function validateLiveChatSettings(settings: LiveChatSettings): string[] {
   if (settings.greeting.length > 400) errors.push("Greeting must be 400 characters or fewer.");
   if (settings.hoursText.length > 200) errors.push("Hours text must be 200 characters or fewer.");
   if (settings.consentText.length > 400) errors.push("Consent text must be 400 characters or fewer.");
+  if (settings.logoUrl.length > 200) errors.push("Logo URL must be 200 characters or fewer.");
+  if (settings.companyDescription.length > 500) errors.push("Company description must be 500 characters or fewer.");
   if (!HEX_COLOR.test(settings.accentColor)) errors.push("Accent color must be a 6-digit hex color.");
   if (settings.position !== "bottom-right" && settings.position !== "bottom-left") {
     errors.push("Position must be bottom-right or bottom-left.");

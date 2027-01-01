@@ -187,10 +187,12 @@ export default function LiveChatWidget({
           style={{ maxHeight: "70vh" }}
         >
           <header className="flex items-center justify-between gap-3 px-4 py-3 text-white" style={{ backgroundColor: settings.accentColor }}>
-            <div>
+            <div className="flex items-center gap-2">
+              {settings.logoUrl && <img src={settings.logoUrl} alt="Company logo" className="h-6 w-auto" />}
               <p className="font-semibold">{settings.title}</p>
-              <p className="text-xs text-white/80">{settings.hoursText}</p>
             </div>
+            <p className="text-xs text-white/80">{settings.hoursText}</p>
+            {settings.companyDescription && <p className="text-xs text-white/70 mt-1">{settings.companyDescription}</p>}
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-full p-1 hover:bg-white/20">
               ✕
             </button>
