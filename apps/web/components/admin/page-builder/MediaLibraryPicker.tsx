@@ -32,10 +32,12 @@ export default function MediaLibraryPicker({
   value,
   onChange,
   label,
+  fullPreview = false,
 }: {
   value: string;
   onChange: (url: string) => void;
   label: string;
+  fullPreview?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
@@ -215,11 +217,15 @@ export default function MediaLibraryPicker({
         <span className="block text-xs font-medium text-zinc-600">{label}</span>
 
         {value && (
-          <div className="relative">
+          <div className={`relative ${fullPreview ? "max-w-[300px]" : ""}`}>
             <img
               src={value}
               alt=""
-              className="h-28 w-full rounded-lg border border-zinc-200 object-cover"
+              className={
+                fullPreview
+                  ? "block h-auto w-full rounded-lg border border-zinc-200 object-contain"
+                  : "h-28 w-full rounded-lg border border-zinc-200 object-cover"
+              }
             />
             <button
               type="button"

@@ -5,6 +5,7 @@ import { getCrmAccessForUser } from "@/modules/crm/access";
 import { FlashBanner } from "@/components/admin/FlashBanner";
 import { getLiveChatSettings } from "@/modules/live-chat/settings";
 import { saveLiveChatSettings } from "@/modules/live-chat/actions";
+import LiveChatLogoField from "@/components/admin/LiveChatLogoField";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -69,9 +70,14 @@ export default async function LiveChatPage({
               <input name="accentColor" type="color" defaultValue={settings.accentColor} className={inputCls} />
             </label>
           </div>
+          <div className="block text-sm text-zinc-600">
+            <span>Logo</span>
+            <LiveChatLogoField name="logoUrl" defaultValue={settings.logoUrl} maxLength={200} />
+            <p className="mt-2 text-xs text-zinc-500">Enter a URL or select from media library</p>
+          </div>
           <label className="block text-sm text-zinc-600">
-            Lead source
-            <input name="leadSource" required maxLength={80} defaultValue={settings.leadSource} className={inputCls} />
+            Company description
+            <textarea name="companyDescription" rows={2} maxLength={500} defaultValue={settings.companyDescription} className={inputCls} />
           </label>
           <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
             <p className="text-sm font-medium text-zinc-800">Chat bot (optional)</p>

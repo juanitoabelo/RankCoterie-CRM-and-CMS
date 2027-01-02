@@ -21,6 +21,8 @@ export async function saveLiveChatSettings(formData: FormData): Promise<void> {
     position: String(formData.get("position") ?? "bottom-right"),
     accentColor: String(formData.get("accentColor") ?? ""),
     leadSource: String(formData.get("leadSource") ?? ""),
+    logoUrl: String(formData.get("logoUrl") ?? ""),
+    companyDescription: String(formData.get("companyDescription") ?? ""),
     botEnabled: formData.get("botEnabled") === "on",
     botPrompt: String(formData.get("botPrompt") ?? ""),
     botFallbackText: String(formData.get("botFallbackText") ?? ""),
