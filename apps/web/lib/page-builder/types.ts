@@ -1116,10 +1116,14 @@ export interface CustomAdvanceFormBlock extends BlockBase {
   };
 }
 
+export type BlogCategoriesSource = "articles" | "products" | "listings" | "customPosts";
+
 export interface BlogCategoriesBlock extends BlockBase {
   type: "blogCategories";
   props: {
     heading: string;
+    source?: BlogCategoriesSource;
+    postTypeId?: string;
     limit: number;
     showCounts: boolean;
     countSuffix: string;
@@ -2427,10 +2431,12 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
   },
   {
     type: "blogCategories",
-    label: "Blog Categories",
+    label: "Content Categories",
     icon: "📚",
     defaults: {
       heading: "Blog categories",
+      source: "articles",
+      postTypeId: "",
       limit: 10,
       showCounts: true,
       countSuffix: "+",

@@ -396,14 +396,35 @@ function CustomAdvanceFormView({ block, ctx }: { block: CustomAdvanceFormBlock; 
 
 /* ── Blog categories ───────────────────────────────────────────────────────── */
 
-type BlogCategoryRow = { id: string; title: string; slug: string; articleCount: number };
+type ContentCategoryRow = { id: string; title: string; slug: string; count: number };
+
+const CATEGORY_SOURCE_DEFAULT_BASE: Record<string, string> = {
+  articles: "/topic/",
+  products: "/shop?category=",
+  listings: "/g/",
+  customPosts: "/custom-post/",
+};
+
+function categoryHref(basePath: string, slug: string): string {
+  const encoded = encodeURIComponent(slug);
+  if (basePath.includes("?")) return `${basePath}${encoded}`;
+  return `${basePath}${slug}/`;
+}
 
 function BlogCategoriesView({ block, ctx }: { block: BlogCategoriesBlock; ctx: RegionContext }) {
   const p = block.props;
-  const [cats, setCats] = useState<BlogCategoryRow[]>([]);
+  const source = p.source ?? "articles";
+  const postTypeId = p.postTypeId ?? "";
+  const [cats, setCats] = useState<ContentCategoryRow[]>([]);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/blog-categories")
+    const params = new URLSearchParams({ source });
+    if (source === "customPosts" && postTypeId) params.set("postTypeId", postTypeId);
+    if (source === "customPosts" && !postTypeId) {
+      setCats([]);
+      return;
+    }
+    fetch(`/api/blog-categories?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
         if (!cancelled) setCats(Array.isArray(data) ? data : []);
@@ -412,8 +433,8 @@ function BlogCategoriesView({ block, ctx }: { block: BlogCategoriesBlock; ctx: R
     return () => {
       cancelled = true;
     };
-  }, []);
-  const basePath = p.basePath || "/topic/";
+  }, [source, postTypeId]);
+  const basePath = p.basePath || CATEGORY_SOURCE_DEFAULT_BASE[source] || "/topic/";
   const shown = cats.slice(0, p.limit || 10);
   return (
     <Leaf block={block}>
@@ -433,16 +454,16 @@ function BlogCategoriesView({ block, ctx }: { block: BlogCategoriesBlock; ctx: R
             {shown.map((c) => (
               <li key={c.id} className="border-b border-zinc-200" data-lp-el="item">
                 <a
-                  href={`${basePath}${c.slug}/`}
+                  href={categoryHref(basePath, c.slug)}
                   className="flex items-center justify-between gap-4 py-4 text-lg text-[#2c3e50] transition-colors hover:text-zinc-600"
                 >
                   <span data-lp-el="chip">{renderLocalizedContent(c.title, ctx)}</span>
-                  {p.showCounts !== false && c.articleCount > 0 ? (
+                  {p.showCounts !== false && c.count > 0 ? (
                     <span
                       className="inline-flex min-w-[2.75rem] items-center justify-center rounded-full bg-[#7a828a] px-2.5 py-1 text-sm font-bold text-white"
                       data-lp-el="badge"
                     >
-                      {c.articleCount}{p.countSuffix ?? "+"}
+                      {c.count}{p.countSuffix ?? "+"}
                     </span>
                   ) : null}
                 </a>

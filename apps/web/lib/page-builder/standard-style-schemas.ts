@@ -266,7 +266,7 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
   },
   blogCategories: {
     blockType: "blogCategories",
-    blockLabel: "Blog Categories",
+    blockLabel: "Content Categories",
     elements: [
       { key: "container", label: "Container", fields: CONTAINER_FIELDS },
       { key: "heading", label: "Heading", fields: HEADING_FIELD },

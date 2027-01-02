@@ -294,20 +294,76 @@ function CustomAdvanceFormEditor(props: SharedEditorProps) {
   );
 }
 
-/* ── Blog categories ───────────────────────────────────────────────────────── */
+/* ── Blog / content categories ─────────────────────────────────────────────── */
+
+const CATEGORY_SOURCE_OPTIONS = [
+  { value: "articles", label: "Articles" },
+  { value: "products", label: "Products" },
+  { value: "listings", label: "Listings" },
+  { value: "customPosts", label: "Custom Post Types" },
+];
+
+const CATEGORY_SOURCE_DEFAULTS: Record<string, { basePath: string; placeholder: string; noun: string }> = {
+  articles: { basePath: "/topic/", placeholder: "/topic/", noun: "articles" },
+  products: { basePath: "/shop?category=", placeholder: "/shop?category=", noun: "products" },
+  listings: { basePath: "/g/", placeholder: "/g/", noun: "listings" },
+  customPosts: { basePath: "/custom-post/", placeholder: "/custom-post/", noun: "posts" },
+};
 
 function BlogCategoriesEditor(props: SharedEditorProps) {
   const { p, set } = useEditor(props);
+  const source = (p.source as string) ?? "articles";
+  const defaults = CATEGORY_SOURCE_DEFAULTS[source] ?? CATEGORY_SOURCE_DEFAULTS.articles;
+  const [postTypes, setPostTypes] = useState<Array<{ id: string; name: string; slug: string }>>([]);
+
+  useEffect(() => {
+    if (source !== "customPosts") return;
+    let cancelled = false;
+    fetch("/api/custom-post-types")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!cancelled) setPostTypes(Array.isArray(data) ? data : []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
+
   return (
     <div className="space-y-3">
       <TextInput label="Heading" value={p.heading as string} onChange={(v) => set({ heading: v })} />
+      <SelectInput
+        label="Content type"
+        value={source}
+        options={CATEGORY_SOURCE_OPTIONS}
+        onChange={(v) => {
+          const nextDefaults = CATEGORY_SOURCE_DEFAULTS[v] ?? CATEGORY_SOURCE_DEFAULTS.articles;
+          set({ source: v, postTypeId: "", basePath: nextDefaults.basePath });
+        }}
+      />
+      {source === "customPosts" ? (
+        <SelectInput
+          label="Custom post type"
+          value={(p.postTypeId as string) ?? ""}
+          options={[{ value: "", label: "— Select a post type —" }, ...postTypes.map((t) => ({ value: t.id, label: t.name }))]}
+          onChange={(v) => set({ postTypeId: v })}
+        />
+      ) : null}
       <NumberInput label="Maximum categories" value={(p.limit as number) ?? 10} min={1} max={30} onChange={(v) => set({ limit: v })} />
-      <TextInput label="Link base path" value={(p.basePath as string) ?? "/topic/"} onChange={(v) => set({ basePath: v })} placeholder="/topic/" />
-      <ToggleRow label="Show article count badge" value={p.showCounts !== false} onChange={(v) => set({ showCounts: v })} />
+      <TextInput
+        label="Link base path"
+        value={(p.basePath as string) ?? defaults.basePath}
+        onChange={(v) => set({ basePath: v })}
+        placeholder={defaults.placeholder}
+      />
+      <ToggleRow label={`Show ${defaults.noun} count badge`} value={p.showCounts !== false} onChange={(v) => set({ showCounts: v })} />
       {p.showCounts !== false ? (
         <TextInput label="Count suffix" value={(p.countSuffix as string) ?? "+"} onChange={(v) => set({ countSuffix: v })} placeholder="+" />
       ) : null}
-      <p className="text-[11px] leading-snug text-zinc-500">Lists live blog categories with the number of published articles in each.</p>
+      <p className="text-[11px] leading-snug text-zinc-500">
+        Lists live categories for the selected content type with the number of published {defaults.noun} in each.
+      </p>
     </div>
   );
 }
