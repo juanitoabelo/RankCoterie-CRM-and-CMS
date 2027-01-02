@@ -264,6 +264,16 @@ export const SHARED_BLOCK_STYLE_SCHEMAS: Record<string, BlockStyleSchema> = {
       { key: "button", label: "Submit button", fields: BUTTON_FIELDS },
     ],
   },
+  blogCategories: {
+    blockType: "blogCategories",
+    blockLabel: "Blog Categories",
+    elements: [
+      { key: "container", label: "Container", fields: CONTAINER_FIELDS },
+      { key: "heading", label: "Heading", fields: HEADING_FIELD },
+      { key: "item", label: "Category row", fields: fields(CONTENT, ...BORDER_FIELDS, ...PADDING_FIELDS) },
+      { key: "badge", label: "Count badge", fields: fields(CONTENT, ...PADDING_FIELDS) },
+    ],
+  },
   stats: {
     blockType: "stats",
     blockLabel: "Stats / Counters",

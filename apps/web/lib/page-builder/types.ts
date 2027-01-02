@@ -1116,6 +1116,18 @@ export interface CustomAdvanceFormBlock extends BlockBase {
   };
 }
 
+export interface BlogCategoriesBlock extends BlockBase {
+  type: "blogCategories";
+  props: {
+    heading: string;
+    limit: number;
+    showCounts: boolean;
+    countSuffix: string;
+    basePath: string;
+    style?: StyleBreakpoints;
+  };
+}
+
 export interface StatsBlock extends BlockBase {
   type: "stats";
   props: {
@@ -1532,6 +1544,7 @@ export type Block =
   | PricingBlock
   | LeadFormBlock
   | CustomAdvanceFormBlock
+  | BlogCategoriesBlock
   | StatsBlock
   | LogosBlock
   | LogoBlock
@@ -1617,6 +1630,7 @@ export const LEAF_BLOCK_TYPES: BlockType[] = [
   "pricing",
   "leadForm",
   "customAdvanceForm",
+  "blogCategories",
   "stats",
   "logos",
   "logo",
@@ -1655,6 +1669,7 @@ export const SHARED_BLOCK_TYPES: BlockType[] = [
   "pricing",
   "leadForm",
   "customAdvanceForm",
+  "blogCategories",
   "stats",
   "logos",
   "tabs",
@@ -2407,6 +2422,19 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       heading: "",
       submitLabel: "Submit",
       successMessage: "Thanks! Your response has been submitted.",
+      style: {},
+    },
+  },
+  {
+    type: "blogCategories",
+    label: "Blog Categories",
+    icon: "📚",
+    defaults: {
+      heading: "Blog categories",
+      limit: 10,
+      showCounts: true,
+      countSuffix: "+",
+      basePath: "/topic/",
       style: {},
     },
   },

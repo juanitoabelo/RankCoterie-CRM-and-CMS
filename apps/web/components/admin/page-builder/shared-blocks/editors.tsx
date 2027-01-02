@@ -294,6 +294,24 @@ function CustomAdvanceFormEditor(props: SharedEditorProps) {
   );
 }
 
+/* ── Blog categories ───────────────────────────────────────────────────────── */
+
+function BlogCategoriesEditor(props: SharedEditorProps) {
+  const { p, set } = useEditor(props);
+  return (
+    <div className="space-y-3">
+      <TextInput label="Heading" value={p.heading as string} onChange={(v) => set({ heading: v })} />
+      <NumberInput label="Maximum categories" value={(p.limit as number) ?? 10} min={1} max={30} onChange={(v) => set({ limit: v })} />
+      <TextInput label="Link base path" value={(p.basePath as string) ?? "/topic/"} onChange={(v) => set({ basePath: v })} placeholder="/topic/" />
+      <ToggleRow label="Show article count badge" value={p.showCounts !== false} onChange={(v) => set({ showCounts: v })} />
+      {p.showCounts !== false ? (
+        <TextInput label="Count suffix" value={(p.countSuffix as string) ?? "+"} onChange={(v) => set({ countSuffix: v })} placeholder="+" />
+      ) : null}
+      <p className="text-[11px] leading-snug text-zinc-500">Lists live blog categories with the number of published articles in each.</p>
+    </div>
+  );
+}
+
 /* ── Stats ─────────────────────────────────────────────────────────────────── */
 
 function StatsEditor(props: SharedEditorProps) {
@@ -1509,6 +1527,7 @@ export const SHARED_EDITORS: Record<string, React.ComponentType<SharedEditorProp
   pricing: PricingEditor,
   leadForm: LeadFormEditor,
   customAdvanceForm: CustomAdvanceFormEditor,
+  blogCategories: BlogCategoriesEditor,
   stats: StatsEditor,
   logos: LogosEditor,
   tabs: TabsEditor,

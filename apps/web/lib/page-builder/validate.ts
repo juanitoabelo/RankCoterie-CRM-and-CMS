@@ -190,6 +190,8 @@ export function validateBlock(block: Block): string[] {
     case "pricing":
       if (block.props.plans.length === 0) errors.push("Add at least one pricing plan.");
       break;
+    case "blogCategories":
+      break;
     case "stats":
       if (block.props.items.length === 0) errors.push("Add at least one stat.");
       break;

@@ -19,6 +19,7 @@ import type {
   PricingBlock,
   LeadFormBlock,
   CustomAdvanceFormBlock,
+  BlogCategoriesBlock,
   StatsBlock,
   LogosBlock,
   TabsBlock,
@@ -388,6 +389,67 @@ function CustomAdvanceFormView({ block, ctx }: { block: CustomAdvanceFormBlock; 
                   </button>
                 </div>
               </form>}
+      </div>
+    </Leaf>
+  );
+}
+
+/* ── Blog categories ───────────────────────────────────────────────────────── */
+
+type BlogCategoryRow = { id: string; title: string; slug: string; articleCount: number };
+
+function BlogCategoriesView({ block, ctx }: { block: BlogCategoriesBlock; ctx: RegionContext }) {
+  const p = block.props;
+  const [cats, setCats] = useState<BlogCategoryRow[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/blog-categories")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!cancelled) setCats(Array.isArray(data) ? data : []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const basePath = p.basePath || "/topic/";
+  const shown = cats.slice(0, p.limit || 10);
+  return (
+    <Leaf block={block}>
+      <div className="max-w-md" data-lp-el="container">
+        {p.heading ? (
+          <div className="mb-2" data-lp-el="heading">
+            <h2 className="text-3xl font-bold tracking-tight text-[#2c3e50] sm:text-4xl">
+              {renderLocalizedContent(p.heading, ctx)}
+            </h2>
+            <div className="mt-4 h-px w-2/5 bg-[#2c3e50]" aria-hidden />
+          </div>
+        ) : null}
+        {shown.length === 0 ? (
+          <p className="mt-6 text-sm text-zinc-400">No categories published yet.</p>
+        ) : (
+          <ul className="mt-2">
+            {shown.map((c) => (
+              <li key={c.id} className="border-b border-zinc-200" data-lp-el="item">
+                <a
+                  href={`${basePath}${c.slug}/`}
+                  className="flex items-center justify-between gap-4 py-4 text-lg text-[#2c3e50] transition-colors hover:text-zinc-600"
+                >
+                  <span data-lp-el="chip">{renderLocalizedContent(c.title, ctx)}</span>
+                  {p.showCounts !== false && c.articleCount > 0 ? (
+                    <span
+                      className="inline-flex min-w-[2.75rem] items-center justify-center rounded-full bg-[#7a828a] px-2.5 py-1 text-sm font-bold text-white"
+                      data-lp-el="badge"
+                    >
+                      {c.articleCount}{p.countSuffix ?? "+"}
+                    </span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </Leaf>
   );
@@ -2379,6 +2441,7 @@ export const SHARED_RENDERERS: Record<string, React.ComponentType<RenderProps>> 
   pricing: (props) => <PricingView {...(props as { block: PricingBlock; ctx: RegionContext })} />,
   leadForm: (props) => <LeadFormView {...(props as { block: LeadFormBlock; ctx: RegionContext })} />,
   customAdvanceForm: (props) => <CustomAdvanceFormView {...(props as { block: CustomAdvanceFormBlock; ctx: RegionContext })} />,
+  blogCategories: (props) => <BlogCategoriesView {...(props as { block: BlogCategoriesBlock; ctx: RegionContext })} />,
   stats: (props) => <StatsView {...(props as { block: StatsBlock; ctx: RegionContext })} />,
   logos: (props) => <LogosView {...(props as { block: LogosBlock; ctx: RegionContext })} />,
   tabs: (props) => <TabsView {...(props as { block: TabsBlock; ctx: RegionContext })} />,

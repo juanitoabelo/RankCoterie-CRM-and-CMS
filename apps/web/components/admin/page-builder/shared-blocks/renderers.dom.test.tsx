@@ -116,7 +116,7 @@ describe("shared block renderers", () => {
 
   it("registers every advertised shared block type", () => {
     const expected: BlockType[] = [
-      "pricing", "leadForm", "stats", "logos", "tabs", "searchHero",
+      "pricing", "leadForm", "blogCategories", "stats", "logos", "tabs", "searchHero",
       "listingCategories", "featuredListings", "mapListings", "toc",
       "relatedPosts", "authorBio", "shareButtons", "postMeta", "newsletter",
       "productCategories", "productSpotlight", "announcement", "breadcrumbs",
